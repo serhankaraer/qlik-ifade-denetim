@@ -14,12 +14,16 @@ export interface KuralBilgisi {
 }
 
 /** Oturum düşerse (401) arayüz giriş ekranına döner */
-export class LoginRequired extends Error {}
+export class LoginRequired extends Error {
+  constructor(m: string, readonly mode: string) {
+    super(m);
+  }
+}
 
 async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, { method, credentials: 'same-origin', headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
   const b = await r.json().catch(() => ({}));
-  if (r.status === 401 && b?.code === 'LOGIN_REQUIRED') throw new LoginRequired(b.error);
+  if (r.status === 401 && b?.code === 'LOGIN_REQUIRED') throw new LoginRequired(b.error, b.mode);
   if (!r.ok) throw new Error(b?.error ?? b?.message ?? `HTTP ${r.status}`);
   return b as T;
 }
@@ -34,4 +38,3 @@ export const fetchDenetim = (ortam: string, app: string) => call<Sonuc>('GET', `
 export const fetchKurallar = () => call<KuralBilgisi>('GET', 'api/kurallar');
 export const ayarKaydet = (a: DenetimAyari) => call<{ ayar: DenetimAyari }>('POST', 'api/ayar', a);
 export const kararVer = (x: { ortam: string; app: string; bulgu: string; kapsam?: 'nesne' | 'app'; not?: string; kaldir?: boolean }) => call<{ ok: boolean }>('POST', 'api/karar', x);
-export const csvAdresi = (ortam: string, app: string) => `api/csv?${q({ ortam, app })}`;

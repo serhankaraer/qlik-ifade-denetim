@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { kararVer } from '../api';
-import { TUR_AD, zaman } from '../suz';
-import type { Bulgu, Kural, Sonuc } from '../tipler';
+import { nesneAdresi, TUR_AD, zaman } from '../suz';
+import type { Bulgu, IfadeOzet, Kural, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
 import { Kopyala, Onemli } from './Parcalar';
 
@@ -14,16 +14,20 @@ export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Son
   return (
     <div className="details">
       <h3>{n?.baslik}</h3>
-      <div className="muted">
-        {[n?.tip, n?.sayfa, i && [i.yer, i.etiket].filter(Boolean).join(': '), i?.kutuphane && 'ana öğe'].filter(Boolean).join(' · ')}
-        {hubUrl && n?.sayfaId && (
-          <>
-            {' · '}
-            <a href={`${hubUrl}/sense/app/${encodeURIComponent(s.app.id)}/sheet/${encodeURIComponent(n.sayfaId)}/state/analysis`} target="_blank" rel="noreferrer">Qlik'te aç</a>
-          </>
-        )}
-      </div>
-      {!!n?.boyutlar.length && <div className="muted">Boyut: {n.boyutlar.join(', ')}</div>}
+      <dl className="nerede">
+        <dt>Nesne</dt>
+        <dd>
+          {n?.tip} {n && (!n.grup || n.grup === 'anaNesne') && <code className="muted">{n.id}</code>}
+          {hubUrl && n && (!n.grup || n.grup === 'anaNesne') && n.id !== n.sayfaId && (
+            <> <a href={nesneAdresi(hubUrl, s.app.id, n.id)} target="_blank" rel="noreferrer" title="Yalnız bu nesneyi Qlik'te açar">Nesneyi aç</a></>
+          )}
+        </dd>
+        <dt>{n?.grup ? 'Yeri' : 'Sayfa'}</dt>
+        <dd>{n?.sayfa}</dd>
+        <dt>Bölüm</dt>
+        <dd>{i ? <BolumYazi i={i} /> : 'Nesne ayarı'}</dd>
+        {!!n?.boyutlar.length && n.grup !== 'yerImi' && <><dt>Boyutlar</dt><dd>{n.boyutlar.join(', ')}</dd></>}
+      </dl>
 
       {i && (
         <>
@@ -64,6 +68,20 @@ export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Son
       )}
       <KararKutusu key={b.id} s={s} b={b} onDegisti={onDegisti} />
     </div>
+  );
+}
+
+/** İfadenin nesne içinde yazıldığı yer: "Ölçü 2: Tahsilat", "Ölçü 2: Tahsilat › Sıralama", "Başlık/metin (title)" */
+function BolumYazi({ i }: { i: IfadeOzet }) {
+  const k = i.konum;
+  const satir = !!k && /^(Ölçü|Boyut|Liste alanı)( \d+)?(:|$)/.test(k);
+  return (
+    <>
+      <b>{satir ? k : [i.yer, i.etiket].filter(Boolean).join(': ')}</b>
+      {satir && !k!.startsWith(i.yer) && !(i.yer === 'Boyut') && <> › {i.yer}</>}
+      {k && !satir && <> <code className="muted">{k}</code></>}
+      {i.kutuphane && <span className="muted"> (ana öğe: {i.kutuphane})</span>}
+    </>
   );
 }
 

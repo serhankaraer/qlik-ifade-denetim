@@ -30,3 +30,14 @@ it('metadata yanıtını modele çevirir', () => {
   expect(modelCevir({ fields: [{ name: 'A', src_tables: ['T', '$Syn 1 Table'], cardinal: 3 }], tables: [{ name: 'T', no_of_rows: 9 }, { name: '$Syn 1 Table', no_of_rows: 1 }] })).toEqual({ tablolar: [{ ad: 'T', satir: 9 }], alanlar: [{ ad: 'A', tablolar: ['T'], farkli: 3, sistem: undefined }] });
   expect(() => modelCevir({})).toThrow();
 });
+
+it('ifadenin nesnedeki yeri', () => {
+  const n = cikar({
+    qInfo: { qId: 'k', qType: 'table' }, title: { qStringExpression: { qExpr: "='x'" } }, color: { colorExpression: '=Red()' },
+    qHyperCubeDef: { qDimensions: [{ qDef: { qFieldDefs: ['=Year(T)'], qFieldLabels: ['Yıl'] } }], qMeasures: [{ qDef: { qDef: 'Sum(A)', qLabel: 'A' } }, { qDef: { qDef: 'Sum(B)', qLabel: 'B' }, qAttributeExpressions: [{ qExpression: 'Sum(C)' }] }], qCalcCondition: { qCond: { qv: '1=1' } } },
+  })[0];
+  expect(n.ifadeler.map((i) => [i.metin, i.yer, i.konum])).toEqual([
+    ["='x'", 'Başlık/metin', 'title'], ['=Red()', 'Renk/öznitelik', 'color.colorExpression'], ['=Year(T)', 'Boyut', 'Boyut 1: Yıl'],
+    ['Sum(A)', 'Ölçü', 'Ölçü 1: A'], ['Sum(B)', 'Ölçü', 'Ölçü 2: B'], ['Sum(C)', 'Renk/öznitelik', 'Ölçü 2: B'], ['1=1', 'Hesaplama koşulu', undefined],
+  ]);
+});

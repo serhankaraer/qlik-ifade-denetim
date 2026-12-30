@@ -15,12 +15,14 @@ export interface Kural {
 }
 
 // ---------- app'ten okunan ham veri ----------
-export type Yer = 'Ölçü' | 'Boyut' | 'Sıralama' | 'Renk/öznitelik' | 'Başlık/metin' | 'Hesaplama koşulu' | 'Gösterme koşulu' | 'Sınırlama' | 'Değişken';
+export type Yer = 'Ölçü' | 'Boyut' | 'Sıralama' | 'Renk/öznitelik' | 'Başlık/metin' | 'Hesaplama koşulu' | 'Gösterme koşulu' | 'Sınırlama' | 'Değişken' | 'Arama';
 
 export interface HamIfade {
   yer: Yer;
   etiket?: string;
   metin: string;
+  /** nesnenin neresinde: "Ölçü 2: Tahsilat", "Boyut 1: Avukat" ya da özellik yolu (title, showCondition) */
+  konum?: string;
   /** ana ölçü/boyuttan geliyorsa adı */
   kutuphane?: string;
 }
@@ -29,6 +31,24 @@ export interface HamBoyut {
   /** alan adları ya da =ifade (drill-down'da birden çok) */
   alanlar: string[];
   kutuphane?: string;
+}
+/** Sayfada durmayan öğe türü */
+export type OgeGrubu = 'anaOlcu' | 'anaBoyut' | 'anaNesne' | 'degisken' | 'yerImi';
+/** Yer iminin sakladığı seçim. Seçili değerlerin kendisi okunmaz (veri içerir), yalnız sayısı ve arama metni */
+export interface YerImiSecimi {
+  /** alternatif durum adı; varsayılan durumda boş */
+  durum?: string;
+  /** alan adı ya da =ifade */
+  alan: string;
+  sayi?: number;
+  arama?: string;
+}
+export interface HamYerImi {
+  id: string;
+  ad: string;
+  aciklama?: string;
+  durum: 'genel' | 'topluluk' | 'kisisel';
+  secimler: YerImiSecimi[];
 }
 export interface HamNesne {
   id: string;
@@ -45,6 +65,7 @@ export interface HamNesne {
   ifadeler: HamIfade[];
   /** nesne bir ana görselleştirmeden geliyorsa */
   anaNesne?: string;
+  grup?: OgeGrubu;
 }
 export interface HamDegisken {
   ad: string;
@@ -71,6 +92,7 @@ export interface AppIcerik {
   degiskenler: HamDegisken[];
   anaOlculer: { id: string; ad: string; ifade: string }[];
   anaBoyutlar: { id: string; ad: string; alanlar: string[] }[];
+  yerImleri: HamYerImi[];
   model?: Model;
   modelHata?: string;
   /** ifade metni → Engine CheckExpression sözdizimi hatası */
@@ -96,6 +118,8 @@ export interface Bulgu {
   degisken?: string;
   /** bu duruma özel açıklama */
   aciklama: string;
+  /** D7, D8: bulgunun ait olduğu boyut (aynı ölçünün bulguları listede ayırt edilsin) */
+  boyut?: string;
   /** bu ifadeye özel öneri (yeniden yazım) */
   oneri?: string;
   /** app genelinde aynı parçayı tanıyan anahtar */
@@ -108,6 +132,8 @@ export interface IfadeOzet {
   nesneId: string;
   yer: Yer;
   etiket?: string;
+  /** nesnenin neresinde: "Ölçü 2: Tahsilat", "Boyut 1: Avukat" ya da özellik yolu (title, showCondition) */
+  konum?: string;
   /** yazıldığı gibi */
   metin: string;
   /** değişkenler açılmış (yalnız farklıysa) */
@@ -127,6 +153,14 @@ export interface NesneOzet {
   boyutlar: string[];
   anaNesne?: string;
   ifadeSayisi: number;
+  /** sayfada durmayan öğe; aşağıdakiler yalnız bunlarda dolu */
+  grup?: OgeGrubu;
+  /** değişkenin tanımı, ana ölçünün ifadesi, ana boyutun alanları */
+  tanim?: string;
+  /** öğeyi kullanan nesne ve öteki öğeler */
+  kullanan?: string[];
+  secimler?: YerImiSecimi[];
+  aciklama?: string;
 }
 export interface ModelIsi {
   anahtar: string;
@@ -166,6 +200,8 @@ export interface AppOzet {
   ad: string;
   stream?: string;
   sahip?: string;
+  /** ifadeleri taşıyan nesnelerde son değişikliği yapan kişi */
+  degistiren?: string;
   sonYukleme?: string;
   degisti?: string;
   boyut?: number;

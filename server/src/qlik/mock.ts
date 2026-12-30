@@ -19,11 +19,15 @@ interface MockApp {
   ad: string;
   stream: string;
   sahip: string;
+  degistiren: string;
   dakikaOnce: number;
   boyut: number;
   sayfalar: { id: string; ad: string; durum: HamNesne['sayfaDurum']; grafikler: Grafik[] }[];
   degiskenler: Record<string, string>;
   model?: Model;
+  anaOlculer?: AppIcerik['anaOlculer'];
+  anaBoyutlar?: AppIcerik['anaBoyutlar'];
+  yerImleri?: AppIcerik['yerImleri'];
 }
 
 function agac(id: string, ad: string, g: Grafik[]): NesneAgaci {
@@ -39,7 +43,7 @@ function agac(id: string, ad: string, g: Grafik[]): NesneAgaci {
           ? {
               qHyperCubeDef: {
                 qDimensions: (x.boyut ?? []).map((b) => ({ qDef: { qFieldDefs: [typeof b === 'string' ? b : b[1]], qFieldLabels: [typeof b === 'string' ? '' : b[0]] } })),
-                qMeasures: (x.olcu ?? []).map(([l, d], i) => ({ qDef: { qLabel: l, qDef: d }, ...(x.renk && !i ? { qAttributeExpressions: [{ qExpression: x.renk }] } : {}) })),
+                qMeasures: (x.olcu ?? []).map(([l, d], i) => ({ ...(d.startsWith('ana:') ? { qLibraryId: d.slice(4) } : { qDef: { qLabel: l, qDef: d } }), ...(x.renk && !i ? { qAttributeExpressions: [{ qExpression: x.renk }] } : {}) })),
                 ...(x.kosul ? { qCalcCondition: { qCond: { qv: x.kosul } } } : {}),
               },
             }
@@ -70,8 +74,17 @@ const OLAY: Model = {
 
 const APPLER: MockApp[] = [
   {
-    id: '1c0a7f52-0001-4d3e-9a10-000000000001', ad: 'Tahsilat Panosu', stream: 'Operasyon', sahip: 'Ekip A', dakikaOnce: 95, boyut: 812_000_000, model: TAHSILAT,
-    degiskenler: { vOlcu: 'Tutar', vTutar: "Sum({<DosyaDurum={'$1'}>} TahsilatTutari)", vToplam: '=Sum(TahsilatTutari)', vOran: '$(vTutar(Açık))/$(vToplam)', vRenk: "If(Sum(TahsilatTutari)>1000,Green(),Red())" },
+    id: '1c0a7f52-0001-4d3e-9a10-000000000001', ad: 'Tahsilat Panosu', stream: 'Operasyon', sahip: 'Ekip A', degistiren: 'ayse.y', dakikaOnce: 95, boyut: 812_000_000, model: TAHSILAT,
+    degiskenler: { vOlcu: 'Tutar', vTutar: "Sum({<DosyaDurum={'$1'}>} TahsilatTutari)", vToplam: '=Sum(TahsilatTutari)', vOran: '$(vTutar(Açık))/$(vToplam)', vYil: '2026', vRenk: "If(Sum(TahsilatTutari)>1000,Green(),Red())" },
+    anaOlculer: [
+      { id: 'mo1', ad: 'Borç', ifade: 'Sum(BorcTutari)' },
+      { id: 'mo2', ad: 'Açık borç', ifade: "Sum(If(DosyaDurum='Açık', BorcTutari))" },
+    ],
+    anaBoyutlar: [{ id: 'mb1', ad: 'Dönem', alanlar: ['Yil', 'Ay'] }],
+    yerImleri: [
+      { id: 'bm1', ad: 'Açık hukuk dosyaları', durum: 'genel', secimler: [{ alan: 'DosyaTipi', sayi: 1 }, { alan: 'DosyaDurum', sayi: 2 }] },
+      { id: 'bm2', ad: 'Eski bölge kırılımı', durum: 'topluluk', secimler: [{ alan: 'EskiBolge', sayi: 3 }, { alan: 'Yil', sayi: 1 }] },
+    ],
     sayfalar: [
       {
         id: 'th-ozet', ad: 'Özet', durum: 'genel', grafikler: [
@@ -91,7 +104,7 @@ const APPLER: MockApp[] = [
             olcu: [['Borç', 'Sum(BorcTutari)'], ['Tahsilat', 'Sum(TahsilatTutari)'], ['Net', 'Sum(TahsilatTutari-Masraf)'], ['Oran', "Num(Sum(TahsilatTutari)/Sum(BorcTutari),'#.##0,0%') & ' '"], ['Bölge payı', 'Sum(TahsilatTutari)/Aggr(NODISTINCT Sum(TahsilatTutari), Bolge)']],
           },
           { id: 'thTab2', tip: 'table', ad: 'KPI karnesi', boyut: ['KpiAdi'], olcu: [['Değer', "Pick(Match(KpiAdi,'Tahsilat','Borç','Dosya'), Sum(TahsilatTutari), Sum(BorcTutari), Count(distinct DosyaNo))"]], kosul: 'Count(distinct DosyaNo)<50000' },
-          { id: 'thBar3', tip: 'barchart', ad: 'Kanala göre borç', boyut: ['Kanal'], olcu: [['Borç', 'Sum(BorcTutari)']] },
+          { id: 'thBar3', tip: 'barchart', ad: 'Kanala göre borç', boyut: ['Kanal'], olcu: [['Borç', 'ana:mo1']] },
           { id: 'thBar4', tip: 'barchart', ad: 'Seçilen ölçü', boyut: ['SubeAd'], olcu: [['Seçilen ölçü', "Pick(Match('$(vOlcu)','Tutar','Masraf','Net'), Sum(TahsilatTutari), Sum(Masraf), Sum(Aggr(Sum(TahsilatTutari-Masraf), DosyaNo)))"]] },
         ],
       },
@@ -106,7 +119,7 @@ const APPLER: MockApp[] = [
     ],
   },
   {
-    id: '1c0a7f52-0002-4d3e-9a10-000000000002', ad: 'Olay Yönetimi', stream: 'Operasyon', sahip: 'Ekip B', dakikaOnce: 22, boyut: 265_000_000, model: OLAY,
+    id: '1c0a7f52-0002-4d3e-9a10-000000000002', ad: 'Olay Yönetimi', stream: 'Operasyon', sahip: 'Ekip B', degistiren: 'mehmet.k', dakikaOnce: 22, boyut: 265_000_000, model: OLAY,
     degiskenler: { vSla: '240' },
     sayfalar: [
       {
@@ -121,7 +134,7 @@ const APPLER: MockApp[] = [
     ],
   },
   {
-    id: '1c0a7f52-0003-4d3e-9a10-000000000003', ad: 'Şube Karnesi', stream: 'Finans', sahip: 'Ekip C', dakikaOnce: 640, boyut: 98_000_000,
+    id: '1c0a7f52-0003-4d3e-9a10-000000000003', ad: 'Şube Karnesi', stream: 'Finans', sahip: 'Ekip C', degistiren: 'ayse.y', dakikaOnce: 640, boyut: 98_000_000,
     degiskenler: {},
     sayfalar: [
       {
@@ -142,17 +155,17 @@ export class MockKaynak implements Kaynak {
     return {
       appler: APPLER.map((a): AppKaydi => {
         const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
-        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock2|${a.id}` };
+        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock2|${a.id}` };
       }),
     };
   }
   async tam(app: AppKaydi): Promise<AppIcerik> {
     const a = APPLER.find((x) => x.id === app.id)!;
-    const kut: Kutuphane = { olcu: new Map(), boyut: new Map() };
+    const kut: Kutuphane = { olcu: new Map((a.anaOlculer ?? []).map((o) => [o.id, o])), boyut: new Map((a.anaBoyutlar ?? []).map((b) => [b.id, b])) };
     return {
       nesneler: a.sayfalar.flatMap((s) => nesneleriCikar(agac(s.id, s.ad, s.grafikler), { sayfaId: s.id, sayfa: s.ad, sayfaDurum: s.durum }, kut)),
       degiskenler: Object.entries(a.degiskenler).map(([ad, tanim]) => ({ ad, tanim })),
-      anaOlculer: [], anaBoyutlar: [], model: a.model, modelHata: a.model ? undefined : '/v1/apps/…/data/metadata: HTTP 404 (örnek hata)',
+      anaOlculer: a.anaOlculer ?? [], anaBoyutlar: a.anaBoyutlar ?? [], yerImleri: a.yerImleri ?? [], model: a.model, modelHata: a.model ? undefined : '/v1/apps/…/data/metadata: HTTP 404 (örnek hata)',
     };
   }
   hafif(app: AppKaydi) {

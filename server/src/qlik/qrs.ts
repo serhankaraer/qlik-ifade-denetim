@@ -11,15 +11,18 @@ const TAM_MS = 6 * 3600_000;
 /** İfade taşıyan kayıtlar; yer imi, hikâye ve script değişince ifadeler değişmez */
 const IFADELI = new Set(['sheet', 'masterobject', 'dimension', 'measure', 'genericvariableentry', 'variable']);
 
+/** "SIRKET\ali" → "ali"; yükleme ve eşitleme yapan INTERNAL hesapları kişi sayılmaz */
+export const kisi = (x?: string) => (!x || /^INTERNAL\\/i.test(x) ? undefined : x.replace(/^.*\\/, ''));
+
 /** App listesi ve app nesnelerinin sürümleri: ilk okumadan sonra yalnız değişen kayıtlar istenir (bkz. SyncedList) */
 export class QrsListesi {
   private readonly log = new Logger('QRS');
   private readonly appler = new SyncedList<QrsApp>({
     endpoint: 'app',
-    keys: ['name', 'modifiedDate', 'lastReloadTime', 'fileSize', 'published', 'stream', 'owner'],
+    keys: ['name', 'modifiedDate', 'modifiedByUserName', 'lastReloadTime', 'fileSize', 'published', 'stream', 'owner'],
     dates: [['modifiedDate', 'lastReloadTime'], ['modifiedDate']],
   });
-  private readonly nesneler = new SyncedList<QrsAppObject>({ endpoint: 'app/object', keys: ['objectType', 'modifiedDate', 'app'], dates: [['modifiedDate']] });
+  private readonly nesneler = new SyncedList<QrsAppObject>({ endpoint: 'app/object', keys: ['objectType', 'modifiedDate', 'modifiedByUserName', 'app'], dates: [['modifiedDate']] });
   private sonTam = 0;
   private readonly lister: QrsLister;
 
@@ -59,6 +62,7 @@ export class QrsListesi {
     }
     if (tam && n) this.sonTam = t0;
     const parca = new Map<string, string[]>();
+    const son = new Map<string, { t: string; kim: string }>();
     if (n)
       for (const x of this.nesneler.values) {
         if (!x.app?.id || !IFADELI.has(String(x.objectType ?? '').toLowerCase())) continue;
@@ -66,9 +70,11 @@ export class QrsListesi {
         const s = `${x.id}@${x.modifiedDate ?? ''}`;
         if (l) l.push(s);
         else parca.set(x.app.id, [s]);
+        const kim = kisi(x.modifiedByUserName);
+        if (kim && (x.modifiedDate ?? '') >= (son.get(x.app.id)?.t ?? '')) son.set(x.app.id, { t: x.modifiedDate ?? '', kim });
       }
     const say = (x: typeof a) => `${x.endpoint} ${x.ms} ms ${x.full ? 'tümü' : 'değişen'} ${x.rows}`;
     this.log.log(`Liste okundu: ${[a, n].filter(Boolean).map((x) => say(x!)).join(', ')}`);
-    return { uyari, appler: this.appler.values.map((x) => ({ ...x, imza: n ? createHash('sha1').update((parca.get(x.id) ?? []).sort().join()).digest('base64url') : `m${x.modifiedDate}` })) };
+    return { uyari, appler: this.appler.values.map((x) => ({ ...x, degistiren: son.get(x.id)?.kim ?? kisi(x.modifiedByUserName), imza: n ? createHash('sha1').update((parca.get(x.id) ?? []).sort().join()).digest('base64url') : `m${x.modifiedDate}` })) };
   }
 }

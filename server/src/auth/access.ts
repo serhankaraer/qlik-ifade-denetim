@@ -1,51 +1,73 @@
+import { Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import type { AuthConfig } from '../config';
 
+/** yetki.json'daki bir satır: bir AD grubuna ya da kullanıcıya verilen görünürlük */
+export interface YetkiKurali {
+  ortamlar?: string[];
+  streamler?: string[];
+  appler?: string[];
+  haricStreamler?: string[];
+  haricAppler?: string[];
+  yonetici?: boolean;
+}
 export interface Access {
-  ortamlar: Set<string> | '*';
-  streamler: Set<string> | '*';
-  appler: Set<string>;
+  /** Kurallardan herhangi biri görünürlük veriyorsa app görünür; kurallar birbirine karışmaz */
+  kurallar: YetkiKurali[];
   yonetici: boolean;
 }
 interface YetkiFile {
-  gruplar: Record<string, { ortamlar?: string[]; streamler?: string[]; appler?: string[]; yonetici?: boolean }>;
+  gruplar: Record<string, YetkiKurali>;
+  kullanicilar: Record<string, YetkiKurali>;
 }
 
-/** yetki.json: AD grubu → ortam/stream/app. Dosya değişince yeniden okunur. */
+const HEPSI: Access = { kurallar: [{ ortamlar: ['*'], streamler: ['*'] }], yonetici: true };
+const kucuk = (x: string) => x.trim().toLowerCase();
+const var_ = (l: string[] | undefined, ...x: (string | undefined)[]) => (l ?? []).some((y) => y === '*' || x.some((z) => z !== undefined && kucuk(y) === kucuk(z)));
+const yalin = (u: string) => u.replace(/^.*\\/, '').replace(/@.*$/, '');
+
+/** yetki.json: AD grubu / kullanıcı → ortam, stream, app. Dosya değişince yeniden okunur. */
 export class AccessPolicy {
   private cache?: { mtime: number; data: YetkiFile };
+  private readonly log = new Logger('Yetki');
   constructor(private readonly cfg: AuthConfig) {}
 
   private load(): YetkiFile {
+    let mtime = -1;
     try {
-      const st = fs.statSync(this.cfg.yetkiFile);
-      if (this.cache?.mtime === st.mtimeMs) return this.cache.data;
-      const data = JSON.parse(fs.readFileSync(this.cfg.yetkiFile, 'utf8').replace(/^\uFEFF/, '')) as YetkiFile;
-      this.cache = { mtime: st.mtimeMs, data: { gruplar: data.gruplar ?? {} } };
-      return this.cache.data;
-    } catch {
-      return { gruplar: {} };
+      mtime = fs.statSync(this.cfg.yetkiFile).mtimeMs;
+      if (this.cache?.mtime === mtime) return this.cache.data;
+      const d = JSON.parse(fs.readFileSync(this.cfg.yetkiFile, 'utf8').replace(/^\uFEFF/, '')) as Partial<YetkiFile>;
+      this.cache = { mtime, data: { gruplar: d.gruplar ?? {}, kullanicilar: d.kullanicilar ?? {} } };
+    } catch (e) {
+      // okunamayan dosyada kimse bir şey göremez
+      if (this.cache?.mtime !== mtime || !this.cache) this.log.error(`${this.cfg.yetkiFile} okunamadı, kimse app göremez: ${(e as Error).message}`);
+      this.cache = { mtime, data: { gruplar: {}, kullanicilar: {} } };
     }
+    return this.cache.data;
   }
 
-  forGroups(groups: string[]): Access {
-    if (this.cfg.mode === 'none') return { ortamlar: '*', streamler: '*', appler: new Set(), yonetici: true };
-    const lower = new Map(Object.entries(this.load().gruplar).map(([k, v]) => [k.toLowerCase(), v]));
-    const acc: Access = { ortamlar: new Set(), streamler: new Set(), appler: new Set(), yonetici: false };
-    for (const name of groups) {
-      const r = lower.get(name.toLowerCase());
-      if (!r) continue;
-      for (const o of r.ortamlar ?? []) o === '*' ? (acc.ortamlar = '*') : acc.ortamlar !== '*' && acc.ortamlar.add(o);
-      for (const s of r.streamler ?? []) s === '*' ? (acc.streamler = '*') : acc.streamler !== '*' && acc.streamler.add(s.toLowerCase());
-      for (const a of r.appler ?? []) acc.appler.add(a.toLowerCase());
-      if (r.yonetici) acc.yonetici = true;
-    }
-    return acc;
+  forUser(user: string, groups: string[]): Access {
+    if (this.cfg.mode === 'none') return HEPSI;
+    const d = this.load();
+    const g = new Set(groups.map(kucuk));
+    const u = [kucuk(user), kucuk(yalin(user))];
+    const kurallar = [
+      ...Object.entries(d.gruplar).filter(([k]) => g.has(kucuk(k))),
+      // "SIRKET\ali" yazıldıysa etki alanı da tutmalı; yalnız "ali" yazılabilir
+      ...Object.entries(d.kullanicilar).filter(([k]) => u.includes(kucuk(k))),
+    ].map(([, r]) => r);
+    return { kurallar, yonetici: kurallar.some((r) => r.yonetici === true) };
   }
 }
 
-export const ortamGorur = (a: Access, ortam: string) => a.ortamlar === '*' || a.ortamlar.has(ortam);
-export function appGorur(a: Access, app: { id: string; ad: string; stream?: string }): boolean {
-  if (a.streamler === '*' || a.appler.has(app.id.toLowerCase()) || a.appler.has(app.ad.toLowerCase())) return true;
-  return !!app.stream && a.streamler.has(app.stream.toLowerCase());
+export const ortamGorur = (a: Access, ortam: string) => a.kurallar.some((r) => var_(r.ortamlar, ortam));
+
+export function appGorur(a: Access, ortam: string, app: { id: string; ad: string; stream?: string }): boolean {
+  return a.kurallar.some(
+    (r) =>
+      var_(r.ortamlar, ortam) &&
+      !var_(r.haricAppler, app.id, app.ad) &&
+      (var_(r.appler, app.id, app.ad) || (var_(r.streamler, app.stream) && !var_(r.haricStreamler, app.stream))),
+  );
 }

@@ -1,4 +1,4 @@
-import type { AppOzet, Bulgu, Kural, ModelIsi, NesneOzet, Onem, Sonuc } from './tipler';
+import type { AppOzet, Bulgu, Kural, ModelIsi, NesneOzet, OgeGrubu, Onem, Sonuc } from './tipler';
 
 export const ONEMLER: Onem[] = ['kritik', 'uyari', 'bilgi'];
 export const ONEM_AD: Record<Onem, string> = { kritik: 'Kritik', uyari: 'Uyarı', bilgi: 'Bilgi' };
@@ -7,14 +7,14 @@ export const kucuk = (x: string) => x.toLocaleLowerCase('tr');
 
 export interface Suzgec {
   onem: Onem[];
-  tur: Kural['tur'] | '';
+  tur: Kural['tur'][];
   q: string;
   /** bilinçli işaretliler de görünsün */
   bilincli: boolean;
   /** yalnız yayımlanmış sayfalar */
   yayimli: boolean;
 }
-export const BOS_SUZGEC: Suzgec = { onem: [], tur: '', q: '', bilincli: false, yayimli: false };
+export const BOS_SUZGEC: Suzgec = { onem: [], tur: [], q: '', bilincli: false, yayimli: false };
 
 export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[] {
   const n = new Map(s.nesneler.map((x) => [x.id, x]));
@@ -23,7 +23,7 @@ export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[
     if (b.bilincli && !f.bilincli) return false;
     if (f.onem.length && !f.onem.includes(b.onem)) return false;
     const k = kural.get(b.kural);
-    if (f.tur && k?.tur !== f.tur) return false;
+    if (f.tur.length && !(k && f.tur.includes(k.tur))) return false;
     const o = n.get(b.nesneId);
     if (f.yayimli && o?.sayfaDurum === 'kisisel') return false;
     if (!q) return true;
@@ -51,6 +51,63 @@ export function nesneBazinda(s: Sonuc, l: Bulgu[]): NesneGrubu[] {
       return { nesne, bulgular, sayi: say(bulgular) };
     })
     .sort((a, b) => sira(a.sayi, b.sayi));
+}
+export interface SayfaGrubu {
+  id: string;
+  ad: string;
+  durum?: NesneOzet['sayfaDurum'];
+  nesneler: NesneGrubu[];
+  sayi: Record<Onem, number>;
+}
+/** Nesneler sayfalarına göre: en çok kritik bulgusu olan sayfa önce, sayfa içinde de nesne sırası korunur */
+export function sayfaBazinda(l: NesneGrubu[]): SayfaGrubu[] {
+  const m = new Map<string, SayfaGrubu>();
+  for (const g of l) {
+    const id = g.nesne.sayfaId ?? `ad:${g.nesne.sayfa ?? ''}`;
+    const s = m.get(id) ?? { id, ad: g.nesne.sayfa || 'Adsız sayfa', durum: g.nesne.sayfaDurum, nesneler: [], sayi: { kritik: 0, uyari: 0, bilgi: 0 } };
+    s.nesneler.push(g);
+    for (const o of ONEMLER) s.sayi[o] += g.sayi[o];
+    m.set(id, s);
+  }
+  return [...m.values()].sort((a, b) => sira(a.sayi, b.sayi));
+}
+export const OGE_AD: Record<OgeGrubu, string> = { anaOlcu: 'Ana ölçüler', anaBoyut: 'Ana boyutlar', anaNesne: 'Ana görselleştirmeler', degisken: 'Değişkenler', yerImi: 'Yer imleri' };
+export interface OgeListesi {
+  grup: OgeGrubu;
+  ogeler: NesneGrubu[];
+}
+/**
+ * Sayfada durmayan öğeler; bulgusu olmayanlar da listelenir. Kullanılan ana ölçü, ana boyut ve değişkenin satırında, kullanıldığı
+ * nesnelerde o öğeden gelen bulgular da görünür (aynı bulgu bir kez). Önem ya da tür süzülüyorsa yalnız uyan bulgusu olanlar kalır.
+ */
+export function ogeBazinda(s: Sonuc, l: Bulgu[], f: Suzgec, qsuz: Bulgu[]): OgeListesi[] {
+  const m = new Map<string, Map<string, Bulgu>>();
+  const ekle = (id: string, b: Bulgu) => m.set(id, (m.get(id) ?? new Map()).set(`${b.kural}|${b.anahtar}`, b));
+  const ad = new Map(s.nesneler.filter((n) => n.grup === 'anaOlcu' || n.grup === 'anaBoyut').map((n) => [`${n.grup}|${n.baslik}`, n.id]));
+  // arama öğenin kendisinde yapılır; bulgular aramasız süzgeçten gelir
+  for (const b of qsuz) {
+    const i = b.ifade === undefined ? undefined : s.ifadeler[b.ifade];
+    const k = i?.kutuphane && ad.get(`${i.yer === 'Boyut' ? 'anaBoyut' : 'anaOlcu'}|${i.kutuphane}`);
+    if (k) ekle(k, b);
+    if (b.degisken) ekle(`degisken:${b.degisken}`, b);
+    ekle(b.nesneId, b);
+  }
+  const uyan = new Set(l.map((b) => b.nesneId));
+  const q = kucuk(f.q.trim());
+  const out: OgeListesi[] = [];
+  for (const grup of Object.keys(OGE_AD) as OgeGrubu[]) {
+    const ogeler = s.nesneler
+      .filter((n) => n.grup === grup && !(f.yayimli && n.sayfaDurum === 'kisisel'))
+      .filter((n) => !q || uyan.has(n.id) || kucuk([n.baslik, n.tanim, n.aciklama, ...n.boyutlar, ...(n.secimler ?? []).map((x) => x.alan)].join(' ')).includes(q))
+      .map((nesne) => {
+        const bulgular = [...(m.get(nesne.id)?.values() ?? [])].sort((a, b) => ONEMLER.indexOf(a.onem) - ONEMLER.indexOf(b.onem));
+        return { nesne, bulgular, sayi: say(bulgular) };
+      })
+      .filter((g) => g.bulgular.length || (!f.onem.length && !f.tur.length))
+      .sort((a, b) => sira(a.sayi, b.sayi) || a.nesne.baslik.localeCompare(b.nesne.baslik, 'tr'));
+    if (ogeler.length) out.push({ grup, ogeler });
+  }
+  return out;
 }
 export interface KuralGrubu {
   kural: Kural;
@@ -81,16 +138,45 @@ export function modelBazinda(s: Sonuc, l: Bulgu[]): IsGrubu[] {
 }
 
 export type AppSira = 'kritik' | 'ad' | 'yukleme';
-export function appSuz(l: AppOzet[], q: string, stream: string, sirala: AppSira): AppOzet[] {
-  const k = kucuk(q.trim());
+/** Birden çok seçimli alanlar: aynı alanda seçilenlerden biri, farklı alanların hepsi tutmalı */
+export type AppAlani = 'stream' | 'app' | 'sahip' | 'degistiren';
+export interface AppSuzgeci extends Record<AppAlani, string[]> {
+  q: string;
+  sira: AppSira;
+}
+export const BOS_APP_SUZGECI: AppSuzgeci = { q: '', stream: [], app: [], sahip: [], degistiren: [], sira: 'kritik' };
+export const APP_ALANLARI: AppAlani[] = ['stream', 'app', 'sahip', 'degistiren'];
+const deger = (a: AppOzet, k: AppAlani) => (k === 'app' ? a.ad : a[k]);
+
+function uyar(a: AppOzet, f: AppSuzgeci, kelimeler: string[], haric?: AppAlani): boolean {
+  if (APP_ALANLARI.some((k) => k !== haric && f[k].length && !f[k].includes(deger(a, k) ?? ''))) return false;
+  if (!kelimeler.length) return true;
+  const m = kucuk([a.ad, a.stream, a.sahip, a.degistiren, a.id].filter(Boolean).join(' '));
+  return kelimeler.every((x) => m.includes(x));
+}
+const kelime = (q: string) => kucuk(q).split(/\s+/).filter(Boolean);
+
+export function appSuz(l: AppOzet[], f: AppSuzgeci): AppOzet[] {
+  const k = kelime(f.q);
   return l
-    .filter((a) => (!stream || a.stream === stream) && (!k || kucuk(`${a.ad} ${a.sahip ?? ''} ${a.id}`).includes(k)))
+    .filter((a) => uyar(a, f, k))
     .sort((a, b) =>
-      sirala === 'ad' ? a.ad.localeCompare(b.ad, 'tr')
-      : sirala === 'yukleme' ? (b.sonYukleme ?? '').localeCompare(a.sonYukleme ?? '')
+      f.sira === 'ad' ? a.ad.localeCompare(b.ad, 'tr')
+      : f.sira === 'yukleme' ? (b.sonYukleme ?? '').localeCompare(a.sonYukleme ?? '')
       : (b.sayilar?.kritik ?? -1) - (a.sayilar?.kritik ?? -1) || (b.sayilar?.uyari ?? -1) - (a.sayilar?.uyari ?? -1) || a.ad.localeCompare(b.ad, 'tr'),
     );
 }
+/** Bir süzgecin seçenekleri, öbür süzgeçlere uyan app'lerden çıkar (stream seçilince yalnız o stream'in app'leri, kişileri) */
+export function appSecenek(l: AppOzet[], f: AppSuzgeci, alan: AppAlani): string[] {
+  const k = kelime(f.q);
+  return [...new Set(l.filter((a) => uyar(a, f, k, alan)).map((a) => deger(a, alan)).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'tr'));
+}
+export const appSuzgeciVar = (f: AppSuzgeci) => !!f.q.trim() || APP_ALANLARI.some((k) => f[k].length);
 
 export const zaman = (x?: string) => (x ? new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 export const sayiYaz = (n?: number) => (n === undefined ? '' : n.toLocaleString('tr-TR'));
+
+const e = encodeURIComponent;
+export const sayfaAdresi = (hub: string, app: string, sayfa: string) => `${hub}/sense/app/${e(app)}/sheet/${e(sayfa)}/state/analysis`;
+/** Tek nesne (Single Integration API); seçim çubuğu ve sağ tık menüsü açık */
+export const nesneAdresi = (hub: string, app: string, nesne: string) => `${hub}/single/?appid=${e(app)}&obj=${e(nesne)}&opt=currsel,ctxmenu`;

@@ -13,6 +13,7 @@ let taban = '';
 const LISTE: Record<string, any> = {
   sheet: { qAppObjectList: { qItems: [{ qInfo: { qId: 's1', qType: 'sheet' }, qMeta: { title: 'Özet', published: true, approved: true } }, { qInfo: { qId: 'bozuk', qType: 'sheet' }, qMeta: { title: 'Bozuk' } }] } },
   measure: { qMeasureList: { qItems: [{ qInfo: { qId: 'm1' }, qMeta: { title: 'Tahsilat' } }] } },
+  bookmark: { qBookmarkList: { qItems: [{ qInfo: { qId: 'b1' }, qMeta: { title: 'Açıklar', published: true } }] } },
   variable: { qVariableList: { qItems: [{ qName: 'vYil', qDefinition: '2026' }] } },
 };
 const AGAC = {
@@ -31,10 +32,11 @@ function yanit(m: { method: string; handle: number; params: any }): any {
     case 'OpenDoc': return h('Doc');
     case 'CreateSessionObject': {
       const d = (Array.isArray(p) ? p[0] : p.qProp) as any;
-      const tur = d.qAppObjectListDef?.qType ?? (d.qMeasureListDef ? 'measure' : d.qVariableListDef ? 'variable' : 'dimension');
+      const tur = d.qAppObjectListDef?.qType ?? (d.qMeasureListDef ? 'measure' : d.qVariableListDef ? 'variable' : d.qBookmarkListDef ? 'bookmark' : 'dimension');
       return h('GenericObject', `liste:${tur}`);
     }
-    case 'GetLayout': return { qLayout: LISTE[sonListe[m.handle]] ?? {} };
+    case 'GetBookmark': return h('GenericBookmark');
+    case 'GetLayout': return !sonListe[m.handle] ? { qLayout: { qBookmark: { qStateData: [{ qStateName: '$', qFieldItems: [{ qDef: { qName: 'Musteri' }, qValues: [{ qText: 'Gizli Kişi' }], qValuesCount: 1 }] }] } } } : { qLayout: LISTE[sonListe[m.handle]] ?? {} };
     case 'GetMeasure': return h('GenericMeasure');
     case 'GetProperties': return { qProp: { qMeasure: { qDef: 'Sum(Tutar)' }, qMetaDef: { title: 'Tahsilat' } } };
     case 'GetObject': return h('GenericObject', Array.isArray(p) ? p[0] : p.qId);
@@ -50,8 +52,8 @@ beforeAll(async () => {
     istek.push(`${q.method} ${q.url!.split('?')[0]}`);
     const gonder = (d: unknown, s = 200) => (r.writeHead(s, { 'content-type': 'application/json' }), r.end(JSON.stringify(d)));
     if (q.url!.startsWith('/qrs/app/full')) return gonder([{ id: 'a1', name: 'Pano', published: true, modifiedDate: '2026-12-30T08:00:00.000Z', lastReloadTime: '2026-12-30T07:00:00.000Z' }]);
-    if (q.url!.startsWith('/qrs/app/object/full')) return gonder([{ id: 'o1', objectType: 'sheet', modifiedDate: '2026-12-29T08:00:00.000Z', app: { id: 'a1', name: 'Pano' } }]);
-    if (q.url!.includes('/count')) return gonder({ value: 1 });
+    if (q.url!.startsWith('/qrs/app/object/full')) return gonder([{ id: 'o1', objectType: 'sheet', modifiedDate: '2026-12-29T08:00:00.000Z', modifiedByUserName: 'SIRKET\\ayse', app: { id: 'a1', name: 'Pano' } }, { id: 'o2', objectType: 'measure', modifiedDate: '2026-12-30T08:00:00.000Z', modifiedByUserName: 'INTERNAL\\sa_scheduler', app: { id: 'a1' } }]);
+    if (q.url!.includes('/count')) return gonder({ value: q.url!.includes('/object/') ? 2 : 1 });
     // ilk yol yok, ikincisi var
     if (q.url!.startsWith('/api/v1/apps/a1/data/metadata')) return gonder({ fields: [{ name: 'Tutar', src_tables: ['Tahsilat', '$Syn 1'], cardinal: 10 }], tables: [{ name: 'Tahsilat', no_of_rows: 100 }, { name: '$Syn 1', no_of_rows: 5 }] });
     return gonder({}, 404);
@@ -81,6 +83,8 @@ it('app verisiz açılır; sayfa, ana ölçü, değişken, sözdizimi ve model o
   const { appler, uyari } = await k.liste();
   expect(uyari).toBeUndefined();
   expect(appler.map((a) => a.id)).toEqual(['a1']);
+  // servis hesabı kişi sayılmaz
+  expect(appler[0].degistiren).toBe('ayse');
   const ic = await k.tam(appler[0]);
   const ac = cagri.find((c) => c.method === 'OpenDoc')!.params;
   expect(Array.isArray(ac) ? ac[4] : ac.qNoData).toBe(true);
@@ -90,6 +94,9 @@ it('app verisiz açılır; sayfa, ana ölçü, değişken, sözdizimi ve model o
   expect(Object.keys(ic.sozdizimi!)).toEqual(['Sum(If(']);
   expect(ic.okunamayan?.sayi).toBe(1);
   expect(ic.model).toEqual({ tablolar: [{ ad: 'Tahsilat', satir: 100 }], alanlar: [{ ad: 'Tutar', tablolar: ['Tahsilat'], farkli: 10, sistem: undefined }] });
+  // seçili değerin kendisi saklanmaz
+  expect(ic.yerImleri).toEqual([{ id: 'b1', ad: 'Açıklar', aciklama: undefined, durum: 'topluluk', secimler: [{ durum: undefined, alan: 'Musteri', sayi: 1, arama: undefined }] }]);
+  expect(JSON.stringify(ic)).not.toContain('Gizli');
   const izinli = /^(OpenDoc|Get\w+|CheckExpression|CreateSessionObject|DestroySessionObject)$/;
   expect(cagri.filter((c) => !izinli.test(c.method))).toEqual([]);
   expect(istek.every((x) => x.startsWith('GET '))).toBe(true);

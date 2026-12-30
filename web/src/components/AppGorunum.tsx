@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { csvAdresi } from '../api';
-import { BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneBazinda, ONEM_AD, ONEMLER, say, sayiYaz, TUR_AD, zaman, type Suzgec } from '../suz';
-import type { Bulgu, Kural, Sonuc } from '../tipler';
+import { BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONEM_AD, ONEMLER, say, sayfaAdresi, sayfaBazinda, sayiYaz, TUR_AD, zaman, type Suzgec } from '../suz';
+import type { Bulgu, Kural, NesneOzet, Sonuc } from '../tipler';
+import { MultiSelect } from './MultiSelect';
 import { Kopyala, Liste, Onemli, Sayilar } from './Parcalar';
 
 export type Sekme = 'nesne' | 'kural' | 'model';
@@ -13,13 +13,18 @@ interface Props {
   f: Suzgec;
   setF: (f: Suzgec) => void;
   secili?: string;
+  hubUrl?: string;
   onSec: (b: Bulgu) => void;
+  tam: boolean;
+  onTam: () => void;
 }
 const DURUM = { genel: '', topluluk: 'topluluk sayfası', kisisel: 'kişisel sayfa' };
 
-export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, onSec }: Props) {
+export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl, onSec, tam, onTam }: Props) {
   const l = useMemo(() => bulguSuz(s, f, kural), [s, f, kural]);
-  const nesneler = useMemo(() => nesneBazinda(s, l), [s, l]);
+  const nesneler = useMemo(() => nesneBazinda(s, l).filter((g) => !g.nesne.grup), [s, l]);
+  const ogeler = useMemo(() => ogeBazinda(s, l, f, f.q ? bulguSuz(s, { ...f, q: '' }, kural) : l), [s, l, f, kural]);
+  const sayfalar = useMemo(() => sayfaBazinda(nesneler), [nesneler]);
   const kurallar = useMemo(() => kuralBazinda(l, kural), [l, kural]);
   const isler = useMemo(() => modelBazinda(s, l), [s, l]);
   // önem düğmelerindeki sayılar, önem süzgeci dışındaki süzgeçlere göre
@@ -46,7 +51,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, onSec }
         </div>
         <code className="tek">{b.parca}</code>
       </div>
-      <span className="muted small yer">{b.ifade === undefined ? 'Nesne ayarı' : [s.ifadeler[b.ifade].yer, s.ifadeler[b.ifade].etiket].filter(Boolean).join(': ')}</span>
+{b.boyut && <span className="muted small yer">boyut: {b.boyut}</span>}
     </li>
   );
 
@@ -56,10 +61,10 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, onSec }
         <div>
           <h2>{a.ad}</h2>
           <span className="muted">
-            {[a.stream, `${sayiYaz(s.nesneler.length)} nesne`, `${sayiYaz(s.ifadeler.length)} ifade`, s.modelOzet && `model: ${sayiYaz(s.modelOzet.tablo)} tablo, ${sayiYaz(s.modelOzet.alan)} alan`, `okundu: ${zaman(a.okundu)}`].filter(Boolean).join(' · ')}
+            {[a.stream, `${sayiYaz(s.nesneler.filter((n) => !n.grup).length)} nesne`, `${sayiYaz(s.ifadeler.length)} ifade`, s.modelOzet && `model: ${sayiYaz(s.modelOzet.tablo)} tablo, ${sayiYaz(s.modelOzet.alan)} alan`, `okundu: ${zaman(a.okundu)}`].filter(Boolean).join(' · ')}
           </span>
         </div>
-        <a className="dugme" href={csvAdresi(s.ortam, a.id)}>CSV indir</a>
+        <button className="pbtn" onClick={onTam} title={tam ? 'Tam ekrandan çık (Esc)' : 'Tam ekran'}>{tam ? '❐' : '⛶'}</button>
       </div>
       {s.modelHata && (
         <div className="banner" title={s.modelHata}>
@@ -82,38 +87,86 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, onSec }
             </button>
           ))}
         </div>
-        <select value={f.tur} onChange={(e) => setF({ ...f, tur: e.target.value as Suzgec['tur'] })} aria-label="Tür">
-          <option value="">Hız, doğruluk, bakım</option>
-          {Object.entries(TUR_AD).map(([k, v]) => (
-            <option key={k} value={k}>Yalnız {v.toLocaleLowerCase('tr')}</option>
-          ))}
-        </select>
+        <MultiSelect all="Hız, doğruluk, bakım" groups={[{ options: (Object.keys(TUR_AD) as Kural['tur'][]).map((k) => ({ value: k, label: TUR_AD[k] })) }]} value={f.tur} onChange={(v) => setF({ ...f, tur: v as Kural['tur'][] })} />
         <input className="ara" placeholder="Nesne, ifade ya da kural ara" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
         <label className="chk"><input type="checkbox" checked={f.yayimli} onChange={(e) => setF({ ...f, yayimli: e.target.checked })} /> Kişisel sayfalar hariç</label>
         <label className="chk"><input type="checkbox" checked={f.bilincli} onChange={(e) => setF({ ...f, bilincli: e.target.checked })} /> Bilinçliler ({s.sayilar.bilincli})</label>
         {suzgecli && <button onClick={() => setF(BOS_SUZGEC)}>Süzgeci temizle</button>}
       </div>
       <div className="kaydir gruplar">
-        {!l.length && <div className="empty">{suzgecli ? 'Bu süzgece uyan bulgu yok.' : "Bu app'te bulgu yok."}</div>}
+        {!l.length && !(sekme === 'nesne' && ogeler.length) && <div className="empty">{suzgecli ? 'Bu süzgece uyan bulgu yok.' : "Bu app'te bulgu yok."}</div>}
         {sekme === 'nesne' && (
           <Liste
-            l={nesneler}
-            cizim={(g) => (
+            l={sayfalar}
+            adim={50}
+            cizim={(p) => (
               <Grup
-                key={g.nesne.id}
-                acik={g.bulgular.some((b) => b.id === secili)}
+                key={p.id}
+                sinif="sayfa"
+                acik
                 bas={
                   <>
-                    <b>{g.nesne.baslik}</b>
-                    <span className="muted">{[g.nesne.tip, g.nesne.sayfa, g.nesne.sayfaDurum && DURUM[g.nesne.sayfaDurum]].filter(Boolean).join(' · ')}</span>
+                    <b>{p.ad}</b>
+                    <span className="muted">{[p.durum && DURUM[p.durum], `${sayiYaz(p.nesneler.length)} nesne`].filter(Boolean).join(' · ')}</span>
                   </>
                 }
-                son={<Sayilar s={g.sayi} />}
+                son={<Sayilar s={p.sayi} />}
+                ek={
+                  p.nesneler[0].nesne.sayfaId && (
+                    <span className="sayfa-ek">
+                      <code title="Sayfa id">{p.nesneler[0].nesne.sayfaId}</code>
+                      {hubUrl && <a href={sayfaAdresi(hubUrl, a.id, p.nesneler[0].nesne.sayfaId)} target="_blank" rel="noreferrer">Sayfayı aç</a>}
+                    </span>
+                  )
+                }
               >
-                {() => <ul>{g.bulgular.map((b) => satir(b, false))}</ul>}
+                {() => (
+                  <Liste
+                    l={p.nesneler}
+                    cizim={(g) => (
+                      <Grup
+                        key={g.nesne.id}
+                        acik={g.bulgular.some((b) => b.id === secili)}
+                        bas={
+                          <>
+                            <b>{g.nesne.baslik}</b>
+                            <span className="muted">{g.nesne.tip}</span>
+                          </>
+                        }
+                        son={<Sayilar s={g.sayi} />}
+                      >
+                        {() => <ul>{g.bulgular.map((b) => satir(b, false))}</ul>}
+                      </Grup>
+                    )}
+                  />
+                )}
               </Grup>
             )}
           />
+        )}
+        {sekme === 'nesne' && ogeler.length > 0 && (
+          <>
+            <h3 className="ayrac">Sayfada olmayanlar</h3>
+            {ogeler.map((g) => (
+              <Grup key={g.grup} sinif="sayfa" acik={!!f.q || g.ogeler.some((o) => o.bulgular.some((b) => b.id === secili && b.nesneId === o.nesne.id))} bas={<b>{OGE_AD[g.grup]}</b>} son={<span className="cnt">{sayiYaz(g.ogeler.length)}</span>}>
+                {() => (
+                  <Liste
+                    l={g.ogeler}
+                    cizim={(o) => (
+                      <Grup key={o.nesne.id} acik={false} bas={<><b>{o.nesne.baslik}</b><code className="tek">{ogeOzeti(o.nesne)}</code></>} son={o.bulgular.length ? <Sayilar s={o.sayi} /> : <span className="muted small nw">{kullanimYazi(o.nesne)}</span>}>
+                        {() => (
+                          <>
+                            <OgeTanimi n={o.nesne} ad={ad} />
+                            <ul>{o.bulgular.map((b) => satir(b, b.nesneId !== o.nesne.id))}</ul>
+                          </>
+                        )}
+                      </Grup>
+                    )}
+                  />
+                )}
+              </Grup>
+            ))}
+          </>
         )}
         {sekme === 'kural' &&
           kurallar.map((g) => (
@@ -189,18 +242,48 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, onSec }
   );
 }
 
+const SECIM = (x: { alan: string; sayi?: number; arama?: string; durum?: string }) => `${x.durum ? `${x.durum}: ` : ''}${x.alan}${x.arama ? ` araması ${x.arama}` : x.sayi ? ` (${sayiYaz(x.sayi)} değer)` : ''}`;
+const ogeOzeti = (n: NesneOzet) => (n.secimler ? n.secimler.map((x) => x.alan).join(', ') : (n.tanim ?? n.tip));
+const kullanimYazi = (n: NesneOzet) => (n.grup === 'yerImi' ? (n.sayfaDurum ? { genel: 'genel', topluluk: 'topluluk', kisisel: 'kişisel' }[n.sayfaDurum] : '') : n.kullanan?.length ? `${sayiYaz(n.kullanan.length)} yerde kullanılıyor` : 'kullanılmıyor');
+
+function OgeTanimi({ n, ad }: { n: NesneOzet; ad: Map<string, NesneOzet> }) {
+  return (
+    <dl className="is">
+      {n.aciklama && <><dt>Açıklama</dt><dd>{n.aciklama}</dd></>}
+      {n.tanim !== undefined && <><dt>{n.grup === 'anaBoyut' ? 'Alanlar' : 'Tanım'}</dt><dd><code className="tanim">{n.tanim || '(boş)'}</code>{n.tanim && <> <Kopyala metin={n.tanim} /></>}</dd></>}
+      {n.secimler && <><dt>Seçimler</dt><dd>{n.secimler.length ? n.secimler.map((x, i) => <div key={i}><code>{SECIM(x)}</code></div>) : 'Seçim yok ya da okunamadı'}</dd></>}
+      {n.grup === 'anaNesne' && <><dt>Tür</dt><dd>{n.tip}</dd></>}
+      {n.kullanan && n.grup !== 'yerImi' && (
+        <>
+          <dt>Kullanıldığı yer</dt>
+          <dd>
+            {n.kullanan.length
+              ? n.kullanan.slice(0, 30).map((x) => <div key={x}>{ad.get(x)?.baslik ?? x} <span className="muted">{ad.get(x)?.sayfa}</span></div>)
+              : 'Bu app’in nesnelerinde kullanılmıyor. Script’te, mashup’ta ya da uzantıda kullanılıyor olabilir.'}
+            {n.kullanan.length > 30 && <div className="muted">{sayiYaz(n.kullanan.length - 30)} yer daha</div>}
+          </dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
 /** Kural adındaki "(... Kritik)" gibi derece notları listede gösterilmez */
 export const kisaAd = (k?: Kural) => (k?.ad ?? '').replace(/\s*\([^)]*\)\s*$/, '').replace(/:.*$/, '');
 
-function Grup({ bas, son, acik, children }: { bas: React.ReactNode; son: React.ReactNode; acik: boolean; children: () => React.ReactNode }) {
+/** ek: satırın içinde, açma düğmesinin dışında duran bağlantılar */
+function Grup({ bas, son, ek, acik, sinif = '', children }: { sinif?: string; bas: React.ReactNode; son: React.ReactNode; ek?: React.ReactNode; acik: boolean; children: () => React.ReactNode }) {
   const [a, setA] = useState(acik);
   return (
-    <div className="grup">
-      <button className="grup-bas" onClick={() => setA(!a)} aria-expanded={a}>
-        <span className="caret">{a ? '▾' : '▸'}</span>
-        <span className="grup-ad">{bas}</span>
-        {son}
-      </button>
+    <div className={`grup ${sinif}`}>
+      <div className="grup-bas">
+        <button className="grup-ac" onClick={() => setA(!a)} aria-expanded={a}>
+          <span className="caret">{a ? '▾' : '▸'}</span>
+          <span className="grup-ad">{bas}</span>
+        </button>
+        {ek}
+        <span className="grup-son" onClick={() => setA(!a)}>{son}</span>
+      </div>
       {a && <div className="grup-ic">{children()}</div>}
     </div>
   );

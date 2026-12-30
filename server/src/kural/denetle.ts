@@ -27,6 +27,7 @@ export interface DenetimCiktisi {
 
 type IsTanimi = Pick<ModelIsi, 'tur' | 'script' | 'not'> & { alanlar?: string[]; anahtar?: string };
 interface Ek {
+  boyut?: string;
   onem?: Onem;
   oneri?: string;
   is?: IsTanimi;
@@ -107,24 +108,62 @@ class Denetim {
   calistir(): DenetimCiktisi {
     const nesneler = [...this.ic.nesneler];
     for (const n of nesneler) this.nesne(n);
-    const ek = [...this.kullanilmayanAnaOgeler(nesneler), ...this.degiskenNesneleri()];
+    const ek = [...this.kullanilmayanAnaOgeler(nesneler), ...this.degiskenNesneleri(), ...this.yerImiNesneleri()];
     for (const n of ek) this.nesne(n);
     nesneler.push(...ek);
     this.nesnelerArasi();
     for (const n of nesneler) this.nesneAyarlari(n);
     const ifSay = new Map<string, number>();
     for (const i of this.ifadeOzet) ifSay.set(i.nesneId, (ifSay.get(i.nesneId) ?? 0) + 1);
+    const ozetle = (n: HamNesne): NesneOzet => ({
+      id: n.id, tip: n.tip, baslik: this.duzBaslik(n.baslik), sayfaId: n.sayfaId, sayfa: n.sayfa, sayfaDurum: n.sayfaDurum, anaNesne: n.anaNesne, grup: n.grup,
+      boyutlar: n.boyutlar.map((b) => b.etiket || b.alanlar.join(' / ')),
+      ifadeSayisi: ifSay.get(n.id) ?? 0,
+    });
     return {
-      nesneler: nesneler.map((n) => ({
-        id: n.id, tip: n.tip, baslik: this.duzBaslik(n.baslik), sayfaId: n.sayfaId, sayfa: n.sayfa, sayfaDurum: n.sayfaDurum, anaNesne: n.anaNesne,
-        boyutlar: n.boyutlar.map((b) => b.etiket || b.alanlar.join(' / ')),
-        ifadeSayisi: ifSay.get(n.id) ?? 0,
-      })),
+      nesneler: this.ogeler(nesneler, nesneler.map(ozetle)),
       ifadeler: this.ifadeOzet,
       bulgular: [...this.bulgular.values()],
       modelIsleri: [...this.isler.values()].sort((a, b) => b.nesneler.length - a.nesneler.length || a.parca.localeCompare(b.parca, 'tr')),
       cozulemeyen: this.cozulemeyen,
     };
+  }
+
+  /**
+   * Sayfada durmayan öğeler (ana öğe, değişken, yer imi), bulgusu olmasa da listelenir. Nesnelerde kullanılanların
+   * bulguları kullanıldıkları nesnede yazılıdır; burada tanımları ve kullanıldıkları yerler vardır.
+   */
+  private ogeler(ham: HamNesne[], ozetler: NesneOzet[]): NesneOzet[] {
+    const olcu = new Map<string, Set<string>>();
+    const boyut = new Map<string, Set<string>>();
+    const degisken = new Map<string, Set<string>>();
+    const gorsel = new Map<string, Set<string>>();
+    const ekle = (m: Map<string, Set<string>>, ad: string | undefined, id: string) => ad !== undefined && m.set(ad, (m.get(ad) ?? new Set()).add(id));
+    for (const n of ham) {
+      for (const i of n.ifadeler) if (i.yer !== 'Boyut') ekle(olcu, i.kutuphane, n.id);
+      for (const b of n.boyutlar) ekle(boyut, b.kutuphane, n.id);
+      ekle(gorsel, n.anaNesne, n.id);
+    }
+    for (const i of this.ifadeOzet) for (const v of i.degiskenler ?? []) ekle(degisken, v, i.nesneId);
+    // $() olmadan adıyla yazılan değişkenler
+    for (const i of this.ifadeler) icerir(i.kok, (x) => (x.k === 'alan' && this.degiskenAdi(x) && ekle(degisken, x.ad, i.nesne.id), false));
+    // kendisi denetlenmeyen değişken ya da ana ölçünün içinde geçenler
+    const tanimda = (id: string, metin: string) => {
+      for (const v of ac(metin, this.tanimlar).degiskenler) ekle(degisken, v, id);
+    };
+    for (const d of this.ic.degiskenler) if (!d.sistem) tanimda(`degisken:${d.ad}`, d.tanim);
+    for (const o of this.ic.anaOlculer) tanimda(`olcu:${o.id}`, o.ifade);
+    for (const b of this.ic.anaBoyutlar) b.alanlar.forEach((a) => tanimda(`boyut:${b.id}`, a));
+
+    const m = new Map(ozetler.map((n) => [n.id, n]));
+    const oge = (id: string, o: Pick<NesneOzet, 'tip' | 'baslik' | 'sayfa' | 'grup'>, ek: Partial<NesneOzet>, kul?: Set<string>) =>
+      m.set(id, { boyutlar: [], ifadeSayisi: 0, ...m.get(id), id, ...o, ...ek, kullanan: [...(kul ?? [])].filter((x) => x !== id) });
+    for (const o of this.ic.anaOlculer) oge(`olcu:${o.id}`, { tip: 'ana ölçü', baslik: o.ad, sayfa: 'Ana ölçüler', grup: 'anaOlcu' }, { tanim: o.ifade }, olcu.get(o.ad));
+    for (const b of this.ic.anaBoyutlar) oge(`boyut:${b.id}`, { tip: 'ana boyut', baslik: b.ad, sayfa: 'Ana boyutlar', grup: 'anaBoyut' }, { tanim: b.alanlar.join('\n') }, boyut.get(b.ad));
+    for (const n of ozetler) if (n.grup === 'anaNesne') m.set(n.id, { ...n, kullanan: [...(gorsel.get(n.id) ?? [])] });
+    for (const d of this.ic.degiskenler) if (!d.sistem) oge(`degisken:${d.ad}`, { tip: 'değişken', baslik: d.ad, sayfa: 'Değişkenler', grup: 'degisken' }, { tanim: d.tanim }, degisken.get(d.ad));
+    for (const y of this.ic.yerImleri) oge(`yerimi:${y.id}`, { tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', grup: 'yerImi' }, { secimler: y.secimler, aciklama: y.aciklama, sayfaDurum: y.durum });
+    return [...m.values()];
   }
 
   private duzBaslik(x: string) {
@@ -138,11 +177,23 @@ class Denetim {
       for (const i of n.ifadeler) if (i.kutuphane) k.add(i.kutuphane);
       for (const b of n.boyutlar) if (b.kutuphane) k.add(b.kutuphane);
     }
-    const bos = { hiperkup: false, hesaplamaKosulu: false, kolon: 0, sayfa: 'Kullanılmayan ana öğeler' };
+    const bos = { hiperkup: false, hesaplamaKosulu: false, kolon: 0 };
     return [
-      ...this.ic.anaOlculer.filter((o) => !k.has(o.ad)).map((o): HamNesne => ({ ...bos, id: `olcu:${o.id}`, tip: 'ana ölçü', baslik: o.ad, boyutlar: [], ifadeler: [{ yer: 'Ölçü', etiket: o.ad, metin: o.ifade }] })),
-      ...this.ic.anaBoyutlar.filter((b) => !k.has(b.ad)).map((b): HamNesne => ({ ...bos, id: `boyut:${b.id}`, tip: 'ana boyut', baslik: b.ad, boyutlar: [], ifadeler: b.alanlar.filter((a) => a.startsWith('=')).map((a) => ({ yer: 'Boyut' as const, etiket: b.ad, metin: a })) })),
+      ...this.ic.anaOlculer.filter((o) => !k.has(o.ad)).map((o): HamNesne => ({ ...bos, id: `olcu:${o.id}`, grup: 'anaOlcu', sayfa: 'Ana ölçüler', tip: 'ana ölçü', baslik: o.ad, boyutlar: [], ifadeler: [{ yer: 'Ölçü', etiket: o.ad, metin: o.ifade }] })),
+      ...this.ic.anaBoyutlar.filter((b) => !k.has(b.ad)).map((b): HamNesne => ({ ...bos, id: `boyut:${b.id}`, grup: 'anaBoyut', sayfa: 'Ana boyutlar', tip: 'ana boyut', baslik: b.ad, boyutlar: [{ etiket: b.ad, alanlar: b.alanlar }], ifadeler: b.alanlar.filter((a) => a.startsWith('=')).map((a) => ({ yer: 'Boyut' as const, etiket: b.ad, metin: a })) })),
     ];
+  }
+
+  /** Yer iminde hesaplanan alan ya da = ile başlayan arama varsa ifade olarak denetlenir; düz alanların modelde olup olmadığına bakılır */
+  private yerImiNesneleri(): HamNesne[] {
+    return this.ic.yerImleri.map((y) => ({
+      id: `yerimi:${y.id}`, grup: 'yerImi' as const, tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', sayfaDurum: y.durum, hiperkup: false, hesaplamaKosulu: false, kolon: 0,
+      boyutlar: y.secimler.map((x) => ({ alanlar: [x.alan] })),
+      ifadeler: y.secimler.flatMap((x) => [
+        ...(x.alan.trimStart().startsWith('=') ? [{ yer: 'Boyut' as const, metin: x.alan }] : []),
+        ...(x.arama?.trimStart().startsWith('=') ? [{ yer: 'Arama' as const, etiket: x.alan, metin: x.arama }] : []),
+      ]),
+    }));
   }
 
   /** = ile başlayan değişkenler ve hiçbir ifadede açılmayanlardan hesap içerenler kendi başına denetlenir */
@@ -159,7 +210,7 @@ class Denetim {
         }
       })
       .map((d) => ({
-        id: `degisken:${d.ad}`, tip: 'değişken', baslik: d.ad, sayfa: 'Değişkenler', hiperkup: false, hesaplamaKosulu: false, kolon: 0, boyutlar: [],
+        id: `degisken:${d.ad}`, grup: 'degisken' as const, tip: 'değişken', baslik: d.ad, sayfa: 'Değişkenler', hiperkup: false, hesaplamaKosulu: false, kolon: 0, boyutlar: [],
         ifadeler: [{ yer: 'Değişken' as const, etiket: d.ad, metin: d.tanim }],
       }));
   }
@@ -188,7 +239,7 @@ class Denetim {
     const onem = this.ayar.onem[kural] ?? ek.onem ?? KURAL.get(kural)!.onem;
     const anahtar = anahtarYap(kural, ek.kimlik ?? parca);
     const id = ozet(`${nesneId}|${ifade ?? ''}|${kural}|${anahtar}`);
-    if (!this.bulgular.has(id)) this.bulgular.set(id, { id, kural, onem, nesneId, ifade, parca, aciklama, oneri: ek.oneri, anahtar, ilgili: ek.ilgili, ...yer });
+    if (!this.bulgular.has(id)) this.bulgular.set(id, { id, kural, onem, nesneId, ifade, parca, aciklama, oneri: ek.oneri, anahtar, boyut: ek.boyut, ilgili: ek.ilgili, ...yer });
     if (ek.is) this.isEkle(ek.is, kural, onem, nesneId, id, parca, ek.kimlik ?? parca);
   }
 
@@ -247,6 +298,9 @@ class Denetim {
   // ---------- nesne ----------
   private nesne(n: HamNesne) {
     const goruldu = new Set<string>();
+    if (this.model)
+      for (const a of new Set(n.boyutlar.flatMap((b) => b.alanlar.map((x) => x.trim().replace(/^\[(.*)\]$/, '$1')))))
+        if (a && !/^[=$]|\$\(/.test(a) && !this.model.var(a)) this.ekle('H1', n.id, undefined, a, `"${a}" alanı modelde yok${n.grup === 'yerImi' ? '; yer iminin bu seçimi uygulanmaz' : ''}.`, { kimlik: `alan|${a}` });
     for (const h of n.ifadeler) {
       if (!h.metin?.trim()) continue;
       const k = `${h.yer}|${h.etiket ?? ''}|${h.metin}`;
@@ -256,7 +310,7 @@ class Denetim {
       acik.degiskenler.forEach((v) => this.kullanilanDegisken.add(v));
       const no = this.ifadeOzet.length;
       const gosterim = goster(acik.metin, acik.yt);
-      const oz: IfadeOzet = { nesneId: n.id, yer: h.yer, etiket: h.etiket, metin: h.metin, kutuphane: h.kutuphane, acik: gosterim !== h.metin ? gosterim : undefined, degiskenler: acik.degiskenler.length ? acik.degiskenler : undefined };
+      const oz: IfadeOzet = { nesneId: n.id, yer: h.yer, etiket: h.etiket, konum: h.konum, metin: h.metin, kutuphane: h.kutuphane, acik: gosterim !== h.metin ? gosterim : undefined, degiskenler: acik.degiskenler.length ? acik.degiskenler : undefined };
       this.ifadeOzet.push(oz);
       const i: Ifade = { no, nesne: n, yer: h.yer, acik, kok: { k: 'bos', s: 0, e: 0 }, norm: '', birebir: gosterim.trim().replace(/^=\s*/, ''), etiket: h.etiket };
       for (const v of acik.tanimsiz) {
@@ -797,7 +851,7 @@ class Denetim {
         // ada tablo: ifade boyutu kendisi kullanıyorsa bilerek yapılmıştır
         if (icerir(i.kok, (x) => x.k === 'alan' && x.ad === b) || i.acik.yt.length || this.kumedeGecen(i.kok, b)) continue;
         this.bulgu('D8', i, d, `${b} (${[...bt].join(', ')}) ile ölçünün tablosu (${ortak.join(', ')}) arasında bağ yok; her satırda aynı rakam çıkar.`, {
-          kimlik: `d8|${b}|${this.n(d, i)}`, is: { tur: 'İlişki', not: `${[...bt][0]} ile ${ortak[0]} arasında ilişki kur.`, alanlar: [b, ...alanlar], anahtar: `iliski|${kimlik(ortak[0], [...bt][0])}` },
+          boyut: b, kimlik: `d8|${b}|${this.n(d, i)}`, is: { tur: 'İlişki', not: `${[...bt][0]} ile ${ortak[0]} arasında ilişki kur.`, alanlar: [b, ...alanlar], anahtar: `iliski|${kimlik(ortak[0], [...bt][0])}` },
         });
         continue;
       }
@@ -806,7 +860,7 @@ class Denetim {
       const cog = yol.find((a) => this.model!.cogaltir(a));
       if (cog && ortak.length === 1 && (d.ad === 'sum' || (d.ad === 'count' && !d.distinct))) {
         this.bulgu('D8', i, d, `Ölçü ${bagli.o} tablosundan, boyut ${b} ${son} tablosundan. ${cog.a} tablosunun bir satırı ${cog.b} tablosunda birden çok satıra bağlanıyor (${cog.alanlar[0]}), aynı tutar birden çok ${b} satırında tam görünür.`, {
-          kimlik: `d8|${b}|${this.n(d, i)}`, is: { tur: 'İlişki', not: `${alanlar.join(', ')} değerini script’te ${cog.b} satırlarına dağıt ya da ${cog.b} seviyesindeki ölçüyü kullan.`, alanlar: [b, ...alanlar], anahtar: `dagit|${kimlik(bagli.o, cog.b)}|${alanlar.join()}` },
+          boyut: b, kimlik: `d8|${b}|${this.n(d, i)}`, is: { tur: 'İlişki', not: `${alanlar.join(', ')} değerini script’te ${cog.b} satırlarına dağıt ya da ${cog.b} seviyesindeki ölçüyü kullan.`, alanlar: [b, ...alanlar], anahtar: `dagit|${kimlik(bagli.o, cog.b)}|${alanlar.join()}` },
         });
       }
       const buyuk = yol.map((a) => a.b).filter((x) => this.model!.satirSayisi(x) >= this.lim.buyukTablo);
@@ -815,7 +869,7 @@ class Denetim {
       if (buyuk.length && !this.d7Yazildi.has(d7)) {
         this.d7Yazildi.add(d7);
         this.bulgu('D7', i, d, `Ölçü ${bagli.o}, boyut ${b} ${son} tablosundan (nesnedeki bütün ${bagli.o} ölçüleri için geçerli); arada büyük tablo var: ${buyuk.map((x) => `${x} (${say(this.model!.satirSayisi(x))} satır)`).join(', ')}.`, {
-          kimlik: `d7|${bagli.o}|${son}|${b}`, is: { tur: 'Alan taşıma', script: buyuk.length === 1 && yol.length === 1 ? `ApplyMap('Map_${b}', ${alanYaz(yol[0].alanlar[0])}) as ${alanYaz(b)}` : undefined, not: `${b} alanını ${bagli.o} tablosuna getir ya da ${buyuk.join(', ')} ile birleştir.`, alanlar: [b], anahtar: `d7|${bagli.o}|${b}` },
+          boyut: b, kimlik: `d7|${bagli.o}|${son}|${b}`, is: { tur: 'Alan taşıma', script: buyuk.length === 1 && yol.length === 1 ? `ApplyMap('Map_${b}', ${alanYaz(yol[0].alanlar[0])}) as ${alanYaz(b)}` : undefined, not: `${b} alanını ${bagli.o} tablosuna getir ya da ${buyuk.join(', ')} ile birleştir.`, alanlar: [b], anahtar: `d7|${bagli.o}|${b}` },
         });
       }
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appSuz, BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneBazinda } from '../src/suz';
+import { appSecenek, appSuz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, sayfaBazinda } from '../src/suz';
 import type { AppOzet, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -18,7 +18,7 @@ describe('süzgeç ve gruplama', () => {
   });
   it('Türkçe arama, tür, kişisel sayfa', () => {
     expect(bulguSuz(s, { ...BOS_SUZGEC, q: 'iptal' }, kural).map((x) => x.id)).toEqual(['1']);
-    expect(bulguSuz(s, { ...BOS_SUZGEC, tur: 'hiz' }, kural).map((x) => x.id)).toEqual(['2']);
+    expect(bulguSuz(s, { ...BOS_SUZGEC, tur: ['hiz'] }, kural).map((x) => x.id)).toEqual(['2']);
     expect(bulguSuz(s, { ...BOS_SUZGEC, yayimli: true }, kural).map((x) => x.id)).toEqual(['1']);
   });
   it('kritik olan önce; bilinçli bulgusu kalan model işi düşer', () => {
@@ -27,9 +27,38 @@ describe('süzgeç ve gruplama', () => {
     expect(kuralBazinda(l, kural).map((x) => x.kural.id)).toEqual(['A1', 'G4']);
     expect(modelBazinda(s, l).map((x) => x.is.anahtar)).toEqual(['x']);
   });
+  it('nesneler sayfalarına göre gruplanır', () => {
+    const g = sayfaBazinda(nesneBazinda(s, bulguSuz(s, BOS_SUZGEC, kural)));
+    expect(g.map((x) => [x.ad, x.nesneler.length, x.sayi.kritik])).toEqual([['Kişisel', 1, 1], ['Özet', 1, 0]]);
+  });
+  it('sayfada olmayan öğeler: bulgusuz da listelenir, kullanıldığı yerdeki bulgu bir kez görünür, önem süzülünce daralır', () => {
+    const x = {
+      nesneler: [{ id: 'n1', baslik: 'A' }, { id: 'n2', baslik: 'B' }, { id: 'olcu:1', baslik: 'Ciro', grup: 'anaOlcu', tanim: 'Sum(X)', boyutlar: [] }, { id: 'degisken:v', baslik: 'v', grup: 'degisken', tanim: '2', boyutlar: [] }],
+      ifadeler: [{ yer: 'Ölçü', metin: 'Sum(X)', kutuphane: 'Ciro' }],
+      bulgular: [b('1', 'A1', 'kritik', 'n1', { anahtar: 'k' }), b('2', 'A1', 'kritik', 'n2', { anahtar: 'k' })],
+    } as unknown as Sonuc;
+    const say = (f: typeof BOS_SUZGEC) => ogeBazinda(x, bulguSuz(x, f, kural), f, bulguSuz(x, { ...f, q: '' }, kural)).flatMap((g) => g.ogeler.map((o) => [o.nesne.id, o.bulgular.length]));
+    expect(say(BOS_SUZGEC)).toEqual([['olcu:1', 1], ['degisken:v', 0]]);
+    expect(say({ ...BOS_SUZGEC, onem: ['kritik'] })).toEqual([['olcu:1', 1]]);
+    expect(say({ ...BOS_SUZGEC, q: 'ciro' })).toEqual([['olcu:1', 1]]);
+  });
+  it('app süzgeci: alan içinde VEYA, alanlar arası VE; seçenekler öbür süzgeçlere göre daralır', () => {
+    const a = [
+      { id: '1', ad: 'Pano', stream: 'Ops', sahip: 'Ali', degistiren: 'ayse' }, { id: '2', ad: 'Karne', stream: 'Finans', sahip: 'Ali', degistiren: 'can' }, { id: '3', ad: 'İzleme', stream: 'Risk', sahip: 'Veli' },
+    ] as unknown as AppOzet[];
+    const f = (x: object) => ({ ...BOS_APP_SUZGECI, ...x });
+    expect(appSuz(a, f({ stream: ['Ops', 'Finans'] })).map((x) => x.id)).toEqual(['2', '1']);
+    expect(appSuz(a, f({ stream: ['Ops', 'Risk'], sahip: ['Ali'] })).map((x) => x.id)).toEqual(['1']);
+    expect(appSuz(a, f({ q: 'finans CAN' })).map((x) => x.id)).toEqual(['2']);
+    expect(appSuz(a, f({ q: 'izleme' })).map((x) => x.id)).toEqual(['3']);
+    expect(appSecenek(a, f({ stream: ['Finans'] }), 'app')).toEqual(['Karne']);
+    expect(appSecenek(a, f({ stream: ['Finans'] }), 'stream')).toEqual(['Finans', 'Ops', 'Risk']);
+    expect(appSecenek(a, f({ stream: ['Finans'] }), 'degistiren')).toEqual(['can']);
+  });
   it('app sırası', () => {
     const a = [{ id: '1', ad: 'B', sayilar: { kritik: 1 } }, { id: '2', ad: 'A' }, { id: '3', ad: 'C', sayilar: { kritik: 5 } }] as unknown as AppOzet[];
-    expect(appSuz(a, '', '', 'kritik').map((x) => x.id)).toEqual(['3', '1', '2']);
-    expect(appSuz(a, '', '', 'ad').map((x) => x.id)).toEqual(['2', '1', '3']);
+    expect(appSuz(a, BOS_APP_SUZGECI).map((x) => x.id)).toEqual(['3', '1', '2']);
+    expect(appSuz(a, { ...BOS_APP_SUZGECI, sira: 'ad' }).map((x) => x.id)).toEqual(['2', '1', '3']);
   });
+  it('tek nesne adresi', () => expect(nesneAdresi('https://q/vp', 'a-1', 'x y')).toBe('https://q/vp/single/?appid=a-1&obj=x%20y&opt=currsel,ctxmenu'));
 });

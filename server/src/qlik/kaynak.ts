@@ -4,6 +4,8 @@ import type { QrsApp } from './qrs-tipleri';
 export interface AppKaydi extends QrsApp {
   /** ifadeleri taşıyan nesnelerin (sayfa, ana öğe, değişken) sürümü; değişmediyse app yeniden okunmaz */
   imza: string;
+  /** son değişikliği yapan kişi (servis hesapları sayılmaz) */
+  degistiren?: string;
 }
 
 /** Qlik'ten okuma; hiçbir yöntemi Qlik'te değişiklik yapmaz */

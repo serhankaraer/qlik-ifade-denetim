@@ -1,4 +1,4 @@
-import type { HamBoyut, HamIfade, HamNesne, Yer } from '../tipler';
+import type { HamBoyut, HamIfade, HamNesne, HamYerImi, Yer, YerImiSecimi } from '../tipler';
 
 /** GetFullPropertyTree çıktısı */
 export interface NesneAgaci {
@@ -20,7 +20,7 @@ const metin = (x: any): string => (typeof x === 'string' ? x : typeof x?.qv === 
 const etiketli = (x: string) => (x.trimStart().startsWith('=') ? x : undefined);
 
 /** Bir sayfanın (ya da ana görselleştirmenin) ağacındaki bütün nesneleri ve ifadelerini çıkarır */
-export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum'>, k: Kutuphane): HamNesne[] {
+export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' | 'grup'>, k: Kutuphane): HamNesne[] {
   const out: HamNesne[] = [];
   const gez = (a: NesneAgaci) => {
     const n = nesne(a.qProperty ?? {}, sayfa, k);
@@ -31,15 +31,29 @@ export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId'
   return out;
 }
 
-function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum'>, k: Kutuphane): HamNesne {
+/** Yer imi yerleşimi (qBookmark.qStateData) → seçimler. Seçili değerler alınmaz. */
+export function yerImiCevir(id: string, meta: any, b: any): HamYerImi {
+  const secimler = (b?.qStateData ?? []).flatMap((s: any) =>
+    (s.qFieldItems ?? []).map((f: any): YerImiSecimi => ({
+      durum: s.qStateName && s.qStateName !== '$' ? String(s.qStateName) : undefined,
+      alan: String(f.qDef?.qName ?? ''),
+      sayi: Number(f.qValuesCount) || f.qValues?.length || undefined,
+      arama: String(f.qSelectInfo?.qTextSearch ?? '').trim() || undefined,
+    })),
+  );
+  return { id, ad: String(meta?.title || meta?.qName || 'Adsız yer imi'), aciklama: meta?.description || undefined, durum: meta?.approved ? 'genel' : meta?.published ? 'topluluk' : 'kisisel', secimler: secimler.filter((x: YerImiSecimi) => x.alan) };
+}
+
+function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' | 'grup'>, k: Kutuphane): HamNesne {
   const tip = String(p.visualization || p.qInfo?.qType || 'nesne');
   const ifadeler: HamIfade[] = [];
   const boyutlar: HamBoyut[] = [];
   let hiperkup = false;
   let hesaplamaKosulu = false;
   let kolon = 0;
+  let konum: string | undefined;
   const ekle = (yer: Yer, m: string, ek: Partial<HamIfade> = {}) => {
-    if (m.trim()) ifadeler.push({ yer, metin: m, ...ek });
+    if (m.trim()) ifadeler.push({ yer, metin: m, konum, ...ek });
   };
   /** yalnız = ile başlayan metin ifadedir */
   const metinEkle = (yer: Yer, m: string) => etiketli(m) && ekle(yer, m);
@@ -51,10 +65,11 @@ function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum'>
     for (const a of x?.qAttributeExpressions ?? []) ekle('Renk/öznitelik', metin(a?.qExpression) || metin(a));
     for (const a of x?.qAttributeDimensions ?? []) metinEkle('Renk/öznitelik', metin(a?.qDef));
   };
-  const boyut = (d: any, listede = false) => {
+  const boyut = (d: any, sira: number, listede = false) => {
     const kut = d?.qLibraryId ? k.boyut.get(d.qLibraryId) : undefined;
     const alanlar: string[] = (kut?.alanlar ?? d?.qDef?.qFieldDefs ?? []).map(String).filter((x: string) => x.trim());
     const etiket = kut?.ad ?? (String(d?.qDef?.qLabel || d?.qDef?.qFieldLabels?.[0] || '').trim() || undefined);
+    konum = `${listede ? 'Liste alanı' : `Boyut ${sira}`}: ${etiket ?? alanlar[0] ?? ''}`;
     if (alanlar.length && !listede) boyutlar.push({ etiket, alanlar, kutuphane: kut?.ad });
     for (const a of alanlar) if (etiketli(a)) ekle('Boyut', a, { etiket, kutuphane: kut?.ad });
     siralama(d?.qDef?.qSortCriterias);
@@ -63,10 +78,11 @@ function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum'>
     const t = d?.qOtherTotalSpec;
     if (t?.qOtherMode && t.qOtherMode !== 'OTHER_OFF') for (const x of [t.qOtherCounted, t.qOtherLimit]) metinEkle('Sınırlama', metin(x));
   };
-  const olcu = (m: any) => {
+  const olcu = (m: any, sira: number) => {
     const kut = m?.qLibraryId ? k.olcu.get(m.qLibraryId) : undefined;
     const ifade = kut?.ifade ?? metin(m?.qDef?.qDef);
     const etiket = kut?.ad ?? (String(m?.qDef?.qLabel || '').trim() || undefined);
+    konum = `Ölçü ${sira}${etiket && !etiketli(etiket) ? `: ${etiket}` : ''}`;
     ekle('Ölçü', ifade, { etiket: etiket && !etiketli(etiket) ? etiket : undefined, kutuphane: kut?.ad });
     metinEkle('Başlık/metin', String(m?.qDef?.qLabelExpression || etiket || ''));
     siralama(m?.qSortBy);
@@ -74,39 +90,45 @@ function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum'>
     ekle('Gösterme koşulu', metin(m?.qCalcCondition?.qCond) || metin(m?.qCalcCond));
   };
 
-  const gez = (x: any, anahtar: string) => {
+  /** yol: ifadenin nesne özelliklerindeki yeri (ör. components.refLine.label) */
+  const gez = (x: any, anahtar: string, yol = '') => {
     if (!x || typeof x !== 'object') return;
-    if (Array.isArray(x)) return x.forEach((y) => gez(y, anahtar));
+    if (Array.isArray(x)) return x.forEach((y) => gez(y, anahtar, yol));
     if (anahtar === 'qHyperCubeDef') {
       const d = x.qDimensions ?? [];
       const m = x.qMeasures ?? [];
       if (d.length + m.length) {
         hiperkup = true;
         kolon = Math.max(kolon, d.length + m.length);
-        d.forEach((y: any) => boyut(y));
-        m.forEach(olcu);
+        d.forEach((y: any, i: number) => boyut(y, i + 1));
+        m.forEach((y: any, i: number) => olcu(y, i + 1));
+        konum = undefined;
       }
       const kosul = metin(x.qCalcCondition?.qCond) || metin(x.qCalcCond);
       if (kosul.trim()) hesaplamaKosulu = true;
       ekle('Hesaplama koşulu', kosul);
-      for (const [a, y] of Object.entries(x)) if (!/^q(Dimensions|Measures|CalcCond|CalcCondition)$/.test(a) && !ATLA.has(a)) gez(y, a);
+      for (const [a, y] of Object.entries(x)) if (!/^q(Dimensions|Measures|CalcCond|CalcCondition)$/.test(a) && !ATLA.has(a)) gez(y, a, yol ? `${yol}.${a}` : a);
       return;
     }
     if (anahtar === 'qListObjectDef') {
-      boyut(x, true);
+      boyut(x, 1, true);
+      konum = undefined;
       return;
     }
     if (typeof x.qExpr === 'string' || x.qStringExpression !== undefined || x.qValueExpression !== undefined) {
       const m = metin(x);
-      ekle(KOSUL.test(anahtar) ? 'Gösterme koşulu' : 'Başlık/metin', m);
+      ekle(KOSUL.test(anahtar) ? 'Gösterme koşulu' : 'Başlık/metin', m, { konum: yol });
       return;
     }
     for (const [a, y] of Object.entries(x)) {
       if (ATLA.has(a)) continue;
+      const alt = yol ? `${yol}.${a}` : a;
       if (typeof y === 'string') {
+        konum = alt;
         if (KOSUL.test(a)) metinEkle('Gösterme koşulu', y);
         else if (DUZ_IFADE.test(a)) metinEkle('Renk/öznitelik', y);
-      } else gez(y, a);
+        konum = undefined;
+      } else gez(y, a, alt);
     }
   };
   gez(p, '');

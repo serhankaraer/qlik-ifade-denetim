@@ -111,8 +111,6 @@ code, pre.ifade { font-family: Consolas, 'Cascadia Mono', Menlo, monospace; font
 .kaydir { flex: 1; overflow: auto; min-height: 0; }
 .baslik { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 14px 8px; }
 .baslik h2 { margin: 0; font-size: 17px; }
-.dugme { border: 1px solid #c9d1db; border-radius: 6px; padding: 5px 10px; color: inherit; text-decoration: none; white-space: nowrap; }
-.dugme:hover { background: #eef2f7; }
 .toolbar { gap: 8px 12px; border-top: 1px solid #eef1f5; }
 .toolbar .ara { flex: 1 1 200px; max-width: 340px; }
 .onemler { display: flex; gap: 4px; }
@@ -140,7 +138,16 @@ code, pre.ifade { font-family: Consolas, 'Cascadia Mono', Menlo, monospace; font
 .tablo.tikla tbody tr:hover { background: #f3f7fc; }
 .tablo tr.kapali { opacity: .5; }
 .grup { border-bottom: 1px solid #eef1f5; content-visibility: auto; contain-intrinsic-size: auto 36px; }
-.grup-bas { width: 100%; border: none; border-radius: 0; background: none; display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px 14px; }
+.grup-bas { display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+.grup-bas:hover { background: #f3f7fc; } .sayfa > .grup-bas:hover { background: #e4eaf2; }
+.grup-ac { flex: 1; min-width: 0; border: none; border-radius: 0; background: none; display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px 0; }
+.grup-ac:hover { background: none; }
+.grup-son { flex: none; cursor: pointer; }
+.sayfa-ek { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; white-space: nowrap; }
+.sayfa-ek code { color: #66727f; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; user-select: all; }
+.sayfa-ek a, .details a { color: #2f6db5; }
+dl.nerede { display: grid; grid-template-columns: 76px 1fr; gap: 3px 8px; margin: 0; }
+dl.nerede dt { color: #66727f; } dl.nerede dd { margin: 0; }
 .grup-ad { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; }
 .grup-ad > .muted { overflow: hidden; text-overflow: ellipsis; }
 .tur { flex: none; font-size: 12px; background: #eef1f5; border-radius: 4px; padding: 0 6px; }
@@ -181,3 +188,31 @@ button.link { background: none; border: none; padding: 0; text-decoration: under
 header button.link { color: #9cc3ff; } header button.link:hover { color: #fff; }
 header > button { color: #1f2933; }
 .seg button.on .cnt { background: #fff; color: #2f6db5; }
+.msel { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font: inherit; border: 1px solid #c9d1db; border-radius: 6px; padding: 5px 8px; background: #fff; text-align: left; cursor: pointer; }
+.msel span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msel i { font-style: normal; color: #52606d; }
+.msel.on { border-color: #3d6fb6; background: #e3edf9; font-weight: 600; }
+.msel-pop { position: fixed; z-index: 1000; display: flex; flex-direction: column; background: #fff; border: 1px solid #c9d1db; border-radius: 8px; box-shadow: 0 6px 24px rgba(16, 32, 56, 0.2); font-size: 13px; }
+.msel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #eef1f5; }
+.msel-head input { flex: 1; padding: 3px 6px; }
+.msel-head .link { color: #2f6db5; }
+.msel-head .link:disabled { color: #9aa5b1; }
+.msel-list { overflow: auto; padding: 4px 0; }
+.msel-list label { display: flex; align-items: center; gap: 6px; padding: 4px 10px; cursor: pointer; }
+.msel-list label:hover { background: #f3f7fc; }
+.msel-list label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msel-group { padding: 6px 10px 2px; font-size: 11px; font-weight: 600; color: #52606d; }
+.filters .alt-satir { align-items: center; }
+.filters .alt-satir button.link { flex: none; font-size: 12px; }
+button.link:disabled { color: #9aa5b1; text-decoration: none; cursor: default; }
+.msel:hover { background: #eef2f7; } .msel.on:hover { background: #d5e4f7; }
+.sayfa { content-visibility: visible; }
+.sayfa > .grup-bas { position: sticky; top: 0; z-index: 2; background: #eef2f7; border-bottom: 1px solid #dde3ea; }
+.sayfa > .grup-ic { background: #fff; border-top: none; }
+.sayfa > .grup-ic > .grup > .grup-bas { padding-left: 32px; }
+.sayfa .bulgu { padding-left: 52px; }
+.ayrac { margin: 0; padding: 16px 14px 6px; font-size: 13px; color: #52606d; border-bottom: 1px solid #dde3ea; }
+code.tanim { white-space: pre-wrap; }
+.sayfa dl.is { padding-left: 52px; }
+.sayfa > .grup-bas > .grup-ac:not(:nth-last-child(2)) { flex: 0 1 auto; }
+.grup-son { margin-left: auto; }

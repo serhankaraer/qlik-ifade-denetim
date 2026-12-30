@@ -5,7 +5,7 @@ import { AppListe, TumAppler } from './components/AppListe';
 import { Ayarlar } from './components/Ayarlar';
 import { BulguDetay } from './components/BulguDetay';
 import { Login } from './components/Login';
-import { BOS_SUZGEC, zaman, type AppSira } from './suz';
+import { BOS_APP_SUZGECI, BOS_SUZGEC, zaman } from './suz';
 import type { AppListesi, Sonuc } from './tipler';
 import { CollapsedStrip, PanelBtns, Splitter, useLayout } from './ui/Layout';
 
@@ -19,7 +19,7 @@ function cikis() {
 
 export default function App() {
   const [me, setMe] = useState<Me>();
-  const [giris, setGiris] = useState<{ mesaj?: string }>();
+  const [giris, setGiris] = useState<{ mode: string }>();
   const [hata, setHata] = useState<string>();
   const [ortam, setOrtam] = useState('');
   const [liste, setListe] = useState<AppListesi>();
@@ -30,14 +30,14 @@ export default function App() {
   const [secili, setSecili] = useState<string | undefined>(oku().bulgu);
   const [sekme, setSekme] = useState<Sekme>('nesne');
   const [f, setF] = useState(BOS_SUZGEC);
-  const [suz, setSuz] = useState({ q: '', stream: '', sira: 'kritik' as AppSira });
+  const [suz, setSuz] = useState(BOS_APP_SUZGECI);
   const [ayarAcik, setAyarAcik] = useState(false);
   const { lay, toggle, open, maximize, resize } = useLayout();
 
   const hataIsle = useCallback((e: unknown) => {
     if (e instanceof LoginRequired) {
       setMe(undefined);
-      setGiris({});
+      setGiris({ mode: e.mode });
     } else setHata((e as Error).message);
   }, []);
 
@@ -130,7 +130,7 @@ export default function App() {
     setSonucHata(undefined);
   };
 
-  if (giris) return <Login mode="ldap" onDone={async () => location.reload()} message={giris.mesaj} />;
+  if (giris) return <Login mode={giris.mode} onDone={async () => location.reload()} />;
   if (!me || !bilgi) return <div className="empty">{hata ?? 'Yükleniyor…'}</div>;
   const t = liste?.tarama;
   const bulgu = sonuc?.bulgular.find((b) => b.id === secili);
@@ -144,7 +144,7 @@ export default function App() {
         <label className="ortam">
           Ortam{' '}
           {me.ortamlar.length > 1 ? (
-            <select value={ortam} onChange={(e) => (appSec(''), setOrtam(e.target.value))}>
+            <select value={ortam} onChange={(e) => (appSec(''), setSuz(BOS_APP_SUZGECI), setOrtam(e.target.value))}>
               {me.ortamlar.map((o) => (
                 <option key={o.id} value={o.id}>{o.ad}</option>
               ))}
@@ -188,7 +188,7 @@ export default function App() {
           ) : !app ? (
             <TumAppler liste={liste} suz={suz} onSec={appSec} />
           ) : sonuc && sonuc.app.id === app ? (
-            <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} secili={secili} onSec={(b) => (setSecili(b.id), open('right'))} />
+            <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} secili={secili} hubUrl={liste.hubUrl} onSec={(b) => (setSecili(b.id), open('right'))} tam={lay.max === 'canvas'} onTam={() => maximize('canvas')} />
           ) : (
             <div className="empty">{sonucHata ?? 'Yükleniyor…'}</div>
           )}

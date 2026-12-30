@@ -1,7 +1,10 @@
 {
-  "_aciklama": "AD grubu (memberOf CN adı) -> görebileceği ortamlar, stream'ler ve app'ler. Kullanıcı birden çok gruptaysa yetkiler birleşir. \"*\" hepsi demektir. yonetici: kural ayarlarını (sınırlar, önem, açık/kapalı) değiştirebilir. auth.mode=none iken bu dosya kullanılmaz.",
+  "_aciklama": "Kim hangi app'leri görür. gruplar: AD grubu (memberOf CN adı); kullanicilar: AD kullanıcı adı. Her satır: ortamlar, streamler, appler (id ya da ad) görünürlük verir, haricStreamler ve haricAppler o satırın verdiğinden çıkarır. \"*\" hepsi. Kullanıcıya birden çok satır uyuyorsa herhangi birinin gösterdiği app görünür; bir satırın ortamı ile öbürünün stream'i birleşmez. Aynı satırda appler'e yazılan app, stream'i hariç olsa da görünür; haricAppler hepsinden üstündür. yonetici: kural ayarlarını değiştirir. Dosya değişince yeniden başlatmadan okunur. auth.mode=none iken kullanılmaz.",
   "gruplar": {
-    "QS_Yonetici": { "ortamlar": ["*"], "streamler": ["*"], "appler": [], "yonetici": true },
-    "QS_Ekip_Operasyon": { "ortamlar": ["prod"], "streamler": ["Operasyon"], "appler": [] }
+    "QS_Yonetici": { "ortamlar": ["*"], "streamler": ["*"], "yonetici": true },
+    "QS_Ekip_Operasyon": { "ortamlar": ["prod"], "streamler": ["Operasyon"], "appler": [], "haricAppler": [] }
+  },
+  "kullanicilar": {
+    "ornek.kullanici": { "ortamlar": ["prod"], "streamler": [], "appler": ["Şube Karnesi"] }
   }
 }
