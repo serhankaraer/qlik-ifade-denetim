@@ -63,7 +63,38 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 
 5. `npm start`
 
-`auth.mode` verilmezse `none`: giriş yoktur, herkes her şeyi görür ve ayarları değiştirir. `ldap` ile AD gruplarının göreceği ortam, stream ve app'ler `server/config/yetki.json` içindedir; `yonetici: true` olan gruplar kural ayarlarını değiştirir.
+## Giriş ve yetki
+
+Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki uygulamada da aynı alanları kullanır, Task Akış'takini kopyalayabilirsiniz (`yetkiFile` ve `secretFile` yolları bu uygulamanın dosyalarını göstermeli).
+
+- `auth.mode`: `ldap` (Active Directory), `none` (varsayılan: giriş yok, herkes her şeyi görür ve ayarları değiştirir), `mock` (yalnız deneme).
+- Kullanıcı `kullanici`, `SIRKET\kullanici` ya da `kullanici@sirket.local` yazabilir. Grupların okunması için `baseDN` dolu olmalı.
+- Giriş sorunlarında, derledikten sonra repo kökünde `node ldap-test.js <kullanici>` ağ, sertifika, giriş ve yetki eşleşmesini adım adım dener.
+
+**Kim neyi görür:** `server/config/yetki.json` (yeri `auth.yetkiFile`). Dosya değişince yeniden başlatmadan okunur.
+
+```json
+{
+  "gruplar": {
+    "QS_Yonetici": { "ortamlar": ["*"], "streamler": ["*"], "yonetici": true },
+    "QS_Ekip_Operasyon": {
+      "ortamlar": ["prod"],
+      "streamler": ["Operasyon", "Tahsilat"],
+      "appler": ["Şube Karnesi"],
+      "haricAppler": ["Personel Primleri"]
+    }
+  },
+  "kullanicilar": {
+    "ali.veli": { "ortamlar": ["prod", "test"], "appler": ["1c0a7f52-0001-4d3e-9a10-000000000001"] }
+  }
+}
+```
+
+- `gruplar` AD grubu, `kullanicilar` tek kullanıcı içindir. `"*"` hepsi demektir; app'ler id ya da adla yazılır.
+- `streamler` ve `appler` görünürlük verir; `haricStreamler` ve `haricAppler` **o satırın** verdiğinden çıkarır. Aynı satırda `appler`'e yazılan app, stream'i hariç olsa da görünür; `haricAppler` hepsinden üstündür.
+- Kullanıcıya birden çok satır uyuyorsa herhangi birinin gösterdiği app görünür. Satırlar karışmaz: Prod'da Operasyon ve Test'te bütün stream'ler verilen kişi Prod'da yalnız Operasyon'u görür.
+- Hiçbir satıra uymayan kullanıcı giriş yapar ama app göremez. Dosya bozuksa kimse app göremez, nedeni sunucu günlüğüne yazılır.
+- Kontrol sunucudadır: görülemeyen app'in adı, bulguları ve tarama durumu tarayıcıya hiç gönderilmez.
 
 ## Toplu tarama ve önbellek
 
@@ -88,13 +119,18 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 
 ## Ekran
 
-- **Nesneler:** nesne başına bulgular. **Kurallar:** kural başına bulgular, etki ve aksiyon.
+- **App listesi:** arama kutusu app, stream, sahip ve son değiştirende arar; birden çok kelime yazılırsa hepsi geçmelidir. Stream, app, sahip ve son değiştiren süzgeçlerinde birden çok seçim yapılır: aynı süzgeçte seçilenlerden herhangi birine, farklı süzgeçlerin hepsine uyanlar listelenir. Bir süzgecin seçenekleri öbürlerine göre daralır (stream seçilince yalnız o stream'in app'leri ve kişileri).
+- **Son değiştiren:** app'in sayfa, ana öğe ve değişkenlerinde en son değişikliği yapan kişi (QRS `modifiedByUserName`). `INTERNAL` servis hesapları kişi sayılmaz.
+- **Nesneler:** sayfalara göre gruplu, nesne başına bulgular. **Kurallar:** kural başına bulgular, etki ve aksiyon.
+- **Sayfada olmayanlar** (Nesneler sekmesinin altında): ana ölçüler, ana boyutlar, ana görselleştirmeler, değişkenler ve yer imleri. Bulgusu olmayanlar da listelenir; tanımı ve kullanıldığı yerler yazar. Kullanılan bir öğeden doğan bulgu, sayıya kullanıldığı nesnede bir kez girer; öğenin satırında yalnız gösterilir. "Kullanılmıyor", bu app'in nesneleri için geçerlidir; script, mashup ve uzantılar aranmaz.
+- **Yer imleri:** hangi alanlarda kaç değer seçili olduğu okunur, seçili değerlerin kendisi okunup saklanmaz (veri içerir). Modelde olmayan alan H1 bulgusu olur. Yer imi değişikliği tek başına app'i yeniden okutmaz; app'in sonraki okumasında yenilenir. Servis kullanıcısının göremediği kişisel yer imleri listelenmez.
 - **Modele taşınacaklar:** script'te yapılacak iş, taslak satırı ve bu işle sadeleşecek nesne sayısı. En çok nesneyi etkileyen önce gelir.
 - **Bilinçli olarak işaretle:** bilerek böyle yazılmış bir ifade listeden ve sayılardan düşer; not, kişi ve zaman saklanır. İstenirse app'teki bütün aynı parçalara uygulanır. İfadenin o parçası değişirse bulgu yeniden görünür.
 - **Kural ayarları:** kuralı kapatma, önemini değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
-- **CSV indir:** app'in bütün bulguları.
 
 ![Modele taşınacaklar](docs/02-model.png)
+![Kurallar](docs/03-kurallar.png)
+![Sayfada olmayanlar](docs/04-sayfada-olmayanlar.png)
 
 ## Kuralların çalışma biçimi
 
@@ -118,7 +154,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - Ayrıştırılamayan ifadeler kurallardan geçmez; app'in üstünde sayısı ve listesi görünür.
 - Eklentilerin (extension) kendi alanlarında tuttuğu ifadeler, alan adı tanınmıyorsa atlanabilir.
 - Mashup'ta kullanılan ve kullanılmayan nesneler ayrılmaz.
-- Gerçek bir Qlik sunucusunda henüz denenmedi: Engine, QRS ve metadata çağrıları belgelere göre yazıldı ve yerel sahte bir sunucuyla sınandı. İlk kurulumda `baglanti-test.js` bunun için var.
+- Gerçek bir Qlik sunucusunda henüz denenmedi: Engine, QRS ve metadata çağrıları belgelere göre yazıldı ve yerel sahte bir sunucuyla sınandı. İlk kurulumda `baglanti-test.js` bunun için var. Son değiştirenin QRS'teki `app/object` kaydından gelişi de aynı şekilde doğrulanmalı.
 
 ## Güncelleme
 

@@ -1,48 +1,47 @@
 import type { AppListesi, AppOzet } from '../tipler';
-import { appSuz, sayiYaz, zaman, type AppSira } from '../suz';
+import { appSecenek, appSuz, appSuzgeciVar, BOS_APP_SUZGECI, sayiYaz, zaman, type AppAlani, type AppSira, type AppSuzgeci } from '../suz';
+import { asOptions, MultiSelect } from './MultiSelect';
 import { Liste, Sayilar } from './Parcalar';
 
-interface Suz {
-  q: string;
-  stream: string;
-  sira: AppSira;
-}
+const ALAN_AD: Record<AppAlani, string> = { stream: "Tüm stream'ler", app: "Tüm app'ler", sahip: 'Tüm sahipler', degistiren: 'Tüm değiştirenler' };
+const ALAN_IPUCU: Record<AppAlani, string> = { stream: 'Stream', app: 'App', sahip: "App'in sahibi", degistiren: 'Sayfa, ana öğe ya da değişkenleri son değiştiren kişi' };
 const durumYazi = (a: AppOzet) =>
   a.durum === 'okunuyor' ? 'okunuyor…' : a.durum === 'beklemede' ? (a.okundu ? 'yenilenecek' : 'sırada') : a.durum === 'hata' ? 'okunamadı' : a.eski ? 'değişti, sonraki okumada yenilenir' : '';
 
-export function AppListe({ liste, suz, setSuz, secili, onSec }: { liste: AppListesi; suz: Suz; setSuz: (s: Suz) => void; secili: string; onSec: (id: string) => void }) {
-  const streamler = [...new Set(liste.appler.map((a) => a.stream).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, 'tr'));
-  const l = appSuz(liste.appler, suz.q, suz.stream, suz.sira);
+export function AppListe({ liste, suz, setSuz, secili, onSec }: { liste: AppListesi; suz: AppSuzgeci; setSuz: (s: AppSuzgeci) => void; secili: string; onSec: (id: string) => void }) {
+  const l = appSuz(liste.appler, suz);
   return (
     <div className="side">
       <div className="ptitle">App'ler</div>
       <div className="filters">
-        <input placeholder="App ya da sahip ara" value={suz.q} onChange={(e) => setSuz({ ...suz, q: e.target.value })} />
-        <div className="row">
-          <select value={suz.stream} onChange={(e) => setSuz({ ...suz, stream: e.target.value })} aria-label="Stream">
-            <option value="">Tüm stream'ler</option>
-            {streamler.map((s) => (
-              <option key={s}>{s}</option>
+        <input type="search" placeholder="App, stream, sahip, son değiştiren ara" value={suz.q} onChange={(e) => setSuz({ ...suz, q: e.target.value })} />
+        {([['stream', 'app'], ['sahip', 'degistiren']] as AppAlani[][]).map((r) => (
+          <div className="row" key={r[0]}>
+            {r.map((k) => (
+              <MultiSelect key={k} all={ALAN_AD[k]} title={ALAN_IPUCU[k]} groups={asOptions(appSecenek(liste.appler, suz, k))} value={suz[k]} onChange={(v) => setSuz({ ...suz, [k]: v })} />
             ))}
-          </select>
+          </div>
+        ))}
+        <div className="row alt-satir">
           <select value={suz.sira} onChange={(e) => setSuz({ ...suz, sira: e.target.value as AppSira })} aria-label="Sıralama">
             <option value="kritik">Kritik çoktan aza</option>
             <option value="yukleme">Son yüklenen önce</option>
             <option value="ad">Ada göre</option>
           </select>
+          <button className="link" disabled={!appSuzgeciVar(suz)} onClick={() => setSuz({ ...BOS_APP_SUZGECI, sira: suz.sira })}>Süzgeci temizle</button>
         </div>
       </div>
       <ul className="list">
         <li className={secili ? '' : 'on'} onClick={() => onSec('')}>
           <div className="li-title">Tüm app'ler</div>
-          <div className="li-sub">{sayiYaz(liste.appler.length)} app</div>
+          <div className="li-sub">{appSuzgeciVar(suz) ? `${sayiYaz(l.length)} / ` : ''}{sayiYaz(liste.appler.length)} app</div>
         </li>
         <Liste
           l={l}
           cizim={(a) => (
             <li key={a.id} className={a.id === secili ? 'on' : ''} onClick={() => onSec(a.id)}>
               <div className="li-title" title={a.ad}>{a.ad}</div>
-              <div className="li-sub">{[a.stream, a.sahip].filter(Boolean).join(' · ')}</div>
+              <div className="li-sub">{[a.stream, a.sahip].filter(Boolean).join(' · ')}{a.degistiren && ` · son: ${a.degistiren}`}</div>
               <div className="li-badges">
                 <Sayilar s={a.sayilar} />
                 {durumYazi(a) && <span className={`small ${a.durum === 'hata' ? 'red' : 'muted'}`}>{durumYazi(a)}</span>}
@@ -56,8 +55,8 @@ export function AppListe({ liste, suz, setSuz, secili, onSec }: { liste: AppList
 }
 
 /** Seçili app yokken: bütün app'lerin özeti */
-export function TumAppler({ liste, suz, onSec }: { liste: AppListesi; suz: Suz; onSec: (id: string) => void }) {
-  const l = appSuz(liste.appler, suz.q, suz.stream, suz.sira);
+export function TumAppler({ liste, suz, onSec }: { liste: AppListesi; suz: AppSuzgeci; onSec: (id: string) => void }) {
+  const l = appSuz(liste.appler, suz);
   const top = (f: (a: AppOzet) => number | undefined) => l.reduce((n, a) => n + (f(a) ?? 0), 0);
   const kutu = [
     ['App', l.length], ['Nesne', top((a) => a.nesne)], ['İfade', top((a) => a.ifade)], ['Kritik', top((a) => a.sayilar?.kritik), 'kritik'], ['Uyarı', top((a) => a.sayilar?.uyari), 'uyari'],
@@ -77,7 +76,7 @@ export function TumAppler({ liste, suz, onSec }: { liste: AppListesi; suz: Suz; 
         <table className="tablo tikla">
           <thead>
             <tr>
-              <th>App</th><th>Stream</th><th className="r">Kritik</th><th className="r">Uyarı</th><th className="r">Bilgi</th><th className="r">Modele taşınacak</th><th className="r">Nesne</th><th>Son yükleme</th><th>Son okuma</th><th>Durum</th>
+              <th>App</th><th>Stream</th><th>Sahip</th><th>Son değiştiren</th><th className="r">Kritik</th><th className="r">Uyarı</th><th className="r">Bilgi</th><th className="r">Modele taşınacak</th><th className="r">Nesne</th><th>Son yükleme</th><th>Son okuma</th><th>Durum</th>
             </tr>
           </thead>
           <tbody>
@@ -87,6 +86,8 @@ export function TumAppler({ liste, suz, onSec }: { liste: AppListesi; suz: Suz; 
                 <tr key={a.id} onClick={() => onSec(a.id)}>
                   <td><b>{a.ad}</b></td>
                   <td>{a.stream}</td>
+                  <td>{a.sahip}</td>
+                  <td>{a.degistiren}</td>
                   <td className="r">{a.sayilar?.kritik ? <span className="say kritik">{sayiYaz(a.sayilar.kritik)}</span> : a.sayilar && 0}</td>
                   <td className="r">{sayiYaz(a.sayilar?.uyari)}</td>
                   <td className="r">{sayiYaz(a.sayilar?.bilgi)}</td>
@@ -103,7 +104,7 @@ export function TumAppler({ liste, suz, onSec }: { liste: AppListesi; suz: Suz; 
             />
           </tbody>
         </table>
-        {!l.length && <div className="empty">{liste.tarama.sonOkuma ? 'Bu süzgece uyan app yok.' : 'App listesi okunuyor…'}</div>}
+        {!l.length && <div className="empty">{liste.tarama.sonOkuma ? (liste.appler.length ? 'Bu süzgece uyan app yok.' : 'Görebileceğiniz app yok. Yetki, AD grubunuza ya da kullanıcı adınıza göre verilir.') : 'App listesi okunuyor…'}</div>}
       </div>
     </div>
   );

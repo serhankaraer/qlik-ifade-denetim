@@ -11,7 +11,6 @@ import { VARSAYILAN_AYAR } from '../kural/denetle';
 import { KURALLAR } from '../kural/katalog';
 import { APP_CONFIG, TaramaService } from '../tarama/tarama.service';
 import type { Sonuc } from '../tipler';
-import { csv } from './csv';
 
 interface Kim {
   user: string;
@@ -38,10 +37,10 @@ export class DenetimController {
   }
 
   private kim(req: Request): Kim {
-    if (this.cfg.auth.mode === 'none') return { user: '', groups: [], access: this.policy.forGroups([]) };
+    if (this.cfg.auth.mode === 'none') return { user: '', groups: [], access: this.policy.forUser('', []) };
     const s = this.sessions!.read(parseCookies(req.headers.cookie)[this.sessions!.cookieName]);
-    if (!s) throw new HttpException({ code: 'LOGIN_REQUIRED', error: 'Oturum açmanız gerekiyor.' }, HttpStatus.UNAUTHORIZED);
-    return { user: s.u, groups: s.g, access: this.policy.forGroups(s.g) };
+    if (!s) throw new HttpException({ code: 'LOGIN_REQUIRED', mode: this.cfg.auth.mode, error: 'Oturum açmanız gerekiyor.' }, HttpStatus.UNAUTHORIZED);
+    return { user: s.u, groups: s.g, access: this.policy.forUser(s.u, s.g) };
   }
   private ortam(k: Kim, id?: string): string {
     const l = this.cfg.ortamlar.filter((o) => ortamGorur(k.access, o.id));
@@ -52,7 +51,7 @@ export class DenetimController {
   /** görülemeyen app ile olmayan app aynı yanıtı alır */
   private appId(k: Kim, ortam: string, id: unknown): string {
     const a = typeof id === 'string' ? this.tarama.app(ortam, id) : undefined;
-    if (!a || !appGorur(k.access, a)) throw new HttpException({ error: 'App bulunamadı.' }, HttpStatus.NOT_FOUND);
+    if (!a || !appGorur(k.access, ortam, a)) throw new HttpException({ error: 'App bulunamadı.' }, HttpStatus.NOT_FOUND);
     return a.id;
   }
 
@@ -108,7 +107,8 @@ export class DenetimController {
   @Get('appler')
   appler(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam?: string) {
     const k = this.kim(req);
-    return this.gonder(req, res, this.tarama.appler(this.ortam(k, ortam), (a) => appGorur(k.access, a)));
+    const o = this.ortam(k, ortam);
+    return this.gonder(req, res, this.tarama.appler(o, (a) => appGorur(k.access, o, a)));
   }
 
   private sonuc(k: Kim, ortam: string | undefined, app: string): Sonuc {
@@ -121,14 +121,6 @@ export class DenetimController {
   @Get('denetim')
   denetim(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam: string, @Query('app') app: string) {
     return this.gonder(req, res, this.sonuc(this.kim(req), ortam, app));
-  }
-
-  @Get('csv')
-  csv(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam: string, @Query('app') app: string) {
-    const s = this.sonuc(this.kim(req), ortam, app);
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="ifade-denetimi.csv"; filename*=UTF-8''${encodeURIComponent(`ifade-denetimi-${s.app.ad}.csv`)}`);
-    return res.send(csv(s));
   }
 
   @Post('karar')

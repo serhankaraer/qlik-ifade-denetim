@@ -12,7 +12,7 @@ import type { AppIcerik, Sonuc } from '../src/tipler';
 
 const icerik = (olcu: string): AppIcerik => ({
   nesneler: [{ id: 'n1', tip: 'barchart', baslik: 'Grafik', sayfa: 'S', hiperkup: true, hesaplamaKosulu: true, kolon: 1, boyutlar: [], ifadeler: [{ yer: 'Ölçü', etiket: 'Ö', metin: olcu }] }],
-  degiskenler: [], anaOlculer: [], anaBoyutlar: [], modelHata: 'yok',
+  degiskenler: [], anaOlculer: [], anaBoyutlar: [], yerImleri: [], modelHata: 'yok',
 });
 class Sahte implements Kaynak {
   readonly tur = 'mock' as const;
@@ -139,16 +139,7 @@ it('AD grubu yalnız kendi stream’ini görür, ayarı değiştiremez', async (
   const al = (u: string) => request(app.getHttpServer()).get(u).set('Cookie', c);
   expect((await al('/api/appler')).body.appler.map((a: { id: string }) => a.id)).toEqual(['a1']);
   expect((await al('/api/denetim?app=a2')).status).toBe(404);
-  expect((await al('/api/csv?app=a2')).status).toBe(404);
   expect((await request(app.getHttpServer()).post('/api/ayar').set('Cookie', c).send({})).status).toBe(403);
-});
-
-it('csv: ifade Excel formülü olarak açılmaz', async () => {
-  await kur();
-  const r = await request(app.getHttpServer()).get('/api/csv?app=a1');
-  expect(r.text).toContain('"A1"');
-  const { hucre } = await import('../src/api/csv');
-  expect(hucre('=Sum(X)')).toBe(`"'=Sum(X)"`);
 });
 
 it('kapsam ve zaman', () => {

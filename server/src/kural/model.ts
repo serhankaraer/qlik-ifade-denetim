@@ -29,7 +29,10 @@ export class ModelGrafi {
     }
   }
   var(ad: string) {
-    return this.alan.has(ad) || ad.startsWith('$');
+    if (this.alan.has(ad) || ad.startsWith('$')) return true;
+    // türetilmiş alan (Tarih.autoCalendar.Ay) alan listesinde olmayabilir; kök alanı aranır
+    const t = /^(.+)\.[^.]+\.[^.]+$/.exec(ad);
+    return !!t && this.alan.has(t[1]);
   }
   benzer(ad: string) {
     return this.kucuk.get(ad.toLocaleLowerCase('tr'));

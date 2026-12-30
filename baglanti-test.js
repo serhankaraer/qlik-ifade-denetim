@@ -49,7 +49,7 @@ async function adim(ad, f) {
   if (!kaynak) return;
   const liste = await adim('QRS: app listesi ve nesne sürümleri', async () => {
     const r = await kaynak.liste();
-    return { deger: r, yazi: `${r.appler.length} app, ${r.appler.filter((a) => a.published).length} yayımlanmış${r.uyari ? `\n       UYARI: ${r.uyari}` : ''}` };
+    return { deger: r, yazi: `${r.appler.length} app, ${r.appler.filter((a) => a.published).length} yayımlanmış, son değiştireni bilinen ${r.appler.filter((a) => a.degistiren).length}${r.uyari ? `\n       UYARI: ${r.uyari}` : ''}` };
   });
   if (!liste) return;
   const k = (x) => String(x).toLocaleLowerCase('tr');
@@ -87,7 +87,7 @@ async function adim(ad, f) {
     const ifade = r.nesneler.reduce((n, x) => n + x.ifadeler.length, 0);
     return {
       deger: r,
-      yazi: `${r.nesneler.length} nesne, ${ifade} ifade, ${r.degiskenler.length} değişken, ana ölçü ${r.anaOlculer.length}, ana boyut ${r.anaBoyutlar.length}${r.okunamayan ? `\n       UYARI: ${r.okunamayan.sayi} nesne okunamadı (${r.okunamayan.ilk})` : ''}`,
+      yazi: `${r.nesneler.length} nesne, ${ifade} ifade, ${r.degiskenler.length} değişken, ana ölçü ${r.anaOlculer.length}, ana boyut ${r.anaBoyutlar.length}, yer imi ${r.yerImleri.length}${r.okunamayan ? `\n       UYARI: ${r.okunamayan.sayi} nesne okunamadı (${r.okunamayan.ilk})` : ''}`,
     };
   });
   if (!ic) return;

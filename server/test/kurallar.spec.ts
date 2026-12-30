@@ -23,7 +23,7 @@ const nesne = (id: string, o: Partial<HamNesne> & { olcu?: string; olculer?: [st
   ifadeler: [...(o.ifadeler ?? []), ...(o.olcu ? [{ yer: o.yer ?? ('Ölçü' as Yer), etiket: id, metin: o.olcu }] : []), ...(o.olculer ?? []).map(([etiket, metin]) => ({ yer: 'Ölçü' as Yer, etiket, metin }))],
 });
 const ic = (nesneler: HamNesne[], degisken: Record<string, string> = {}, model: Model | undefined = MODEL): AppIcerik => ({
-  nesneler, degiskenler: Object.entries(degisken).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], model,
+  nesneler, degiskenler: Object.entries(degisken).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [], model,
 });
 const bul = (n: HamNesne | HamNesne[], v?: Record<string, string>, ayar?: DenetimAyari) => denetle(ic([n].flat(), v), ayar).bulgular;
 const kurallar = (n: HamNesne | HamNesne[], v?: Record<string, string>) => [...new Set(bul(n, v).map((b) => b.kural))].sort();
@@ -221,4 +221,28 @@ describe('çıktı', () => {
     expect(denetle(x)).toMatchObject({ bulgular: [], cozulemeyen: 1 });
     expect(denetle({ ...x, sozdizimi: { 'Sum(X': 'Error in expression' } })).toMatchObject({ cozulemeyen: 0, bulgular: [{ kural: 'H1' }] });
   });
+});
+
+describe('sayfada olmayan öğeler', () => {
+  const app = (): AppIcerik => ({
+    ...ic([{ ...nesne('n', { olcu: 'Sum(Tutar)*$(vKat)' }), ifadeler: [{ yer: 'Ölçü', etiket: 'Ciro', metin: 'Sum(Tutar)*$(vKat)', kutuphane: 'Ciro' }] }], { vKat: '2', vBos: 'metin', vHesap: "=Sum(If(Durum='Açık',Tutar))" }),
+    anaOlculer: [{ id: 'm1', ad: 'Ciro', ifade: 'Sum(Tutar)*$(vKat)' }, { id: 'm2', ad: 'Eski', ifade: "Sum(If(Durum='Açık',Tutar))" }],
+    anaBoyutlar: [{ id: 'd1', ad: 'Bölge', alanlar: ['Bolge'] }],
+    yerImleri: [{ id: 'b1', ad: 'Açıklar', durum: 'genel', secimler: [{ alan: 'Durum', sayi: 1 }, { alan: 'YokAlan', sayi: 2 }, { alan: 'Tarih.autoCalendar.Ay', sayi: 1 }] }],
+  });
+  const s = denetle(app());
+  const o = (id: string) => s.nesneler.find((x) => x.id === id)!;
+  it('bulgusu olmasa da hepsi listelenir, kullanıldığı yer yazar', () => {
+    expect(s.nesneler.filter((x) => x.grup).map((x) => x.id).sort()).toEqual(['boyut:d1', 'degisken:vBos', 'degisken:vHesap', 'degisken:vKat', 'olcu:m1', 'olcu:m2', 'yerimi:b1']);
+    expect(o('olcu:m1')).toMatchObject({ grup: 'anaOlcu', tanim: 'Sum(Tutar)*$(vKat)', kullanan: ['n'] });
+    expect(o('degisken:vKat').kullanan!.sort()).toEqual(['n', 'olcu:m1']);
+    expect(o('degisken:vBos').kullanan).toEqual([]);
+  });
+  it('kullanılmayan ana ölçü ve = ile başlayan değişken denetlenir; yer iminde olmayan alan bulunur', () => {
+    const k = (id: string) => s.bulgular.filter((b) => b.nesneId === id).map((b) => b.kural);
+    expect(k('olcu:m2')).toContain('A1');
+    expect(k('degisken:vHesap')).toContain('A1');
+    expect(s.bulgular.filter((b) => b.nesneId === 'yerimi:b1').map((b) => [b.kural, b.parca])).toEqual([['H1', 'YokAlan']]);
+  });
+  it('sayfadaki nesnenin boyutu modelde yoksa', () => expect(kurallar(nesne('n', { boyutlar: [{ alanlar: ['Yok'] }], olcu: 'Count(No)' }))).toContain('H1'));
 });

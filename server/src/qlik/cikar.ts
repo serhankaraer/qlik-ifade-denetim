@@ -1,4 +1,4 @@
-import type { HamBoyut, HamIfade, HamNesne, Yer } from '../tipler';
+import type { HamBoyut, HamIfade, HamNesne, HamYerImi, Yer, YerImiSecimi } from '../tipler';
 
 /** GetFullPropertyTree çıktısı */
 export interface NesneAgaci {
@@ -20,7 +20,7 @@ const metin = (x: any): string => (typeof x === 'string' ? x : typeof x?.qv === 
 const etiketli = (x: string) => (x.trimStart().startsWith('=') ? x : undefined);
 
 /** Bir sayfanın (ya da ana görselleştirmenin) ağacındaki bütün nesneleri ve ifadelerini çıkarır */
-export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum'>, k: Kutuphane): HamNesne[] {
+export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' | 'grup'>, k: Kutuphane): HamNesne[] {
   const out: HamNesne[] = [];
   const gez = (a: NesneAgaci) => {
     const n = nesne(a.qProperty ?? {}, sayfa, k);
@@ -31,7 +31,20 @@ export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId'
   return out;
 }
 
-function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum'>, k: Kutuphane): HamNesne {
+/** Yer imi yerleşimi (qBookmark.qStateData) → seçimler. Seçili değerler alınmaz. */
+export function yerImiCevir(id: string, meta: any, b: any): HamYerImi {
+  const secimler = (b?.qStateData ?? []).flatMap((s: any) =>
+    (s.qFieldItems ?? []).map((f: any): YerImiSecimi => ({
+      durum: s.qStateName && s.qStateName !== '$' ? String(s.qStateName) : undefined,
+      alan: String(f.qDef?.qName ?? ''),
+      sayi: Number(f.qValuesCount) || f.qValues?.length || undefined,
+      arama: String(f.qSelectInfo?.qTextSearch ?? '').trim() || undefined,
+    })),
+  );
+  return { id, ad: String(meta?.title || meta?.qName || 'Adsız yer imi'), aciklama: meta?.description || undefined, durum: meta?.approved ? 'genel' : meta?.published ? 'topluluk' : 'kisisel', secimler: secimler.filter((x: YerImiSecimi) => x.alan) };
+}
+
+function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' | 'grup'>, k: Kutuphane): HamNesne {
   const tip = String(p.visualization || p.qInfo?.qType || 'nesne');
   const ifadeler: HamIfade[] = [];
   const boyutlar: HamBoyut[] = [];

@@ -13,6 +13,7 @@ export interface QrsApp {
   id: string;
   name: string;
   modifiedDate?: string;
+  modifiedByUserName?: string;
   lastReloadTime?: string;
   fileSize?: number;
   published?: boolean;
@@ -25,5 +26,6 @@ export interface QrsAppObject {
   id: string;
   objectType?: string;
   modifiedDate?: string;
+  modifiedByUserName?: string;
   app?: { id?: string } | null;
 }

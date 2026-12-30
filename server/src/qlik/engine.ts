@@ -2,8 +2,8 @@ import { Logger } from '@nestjs/common';
 import WebSocket from 'ws';
 import type { QlikConfig } from '../config';
 import { ac } from '../ifade/ac';
-import type { AppIcerik, HamDegisken, HamNesne, Model } from '../tipler';
-import { nesneleriCikar, type Kutuphane, type NesneAgaci } from './cikar';
+import type { AppIcerik, HamDegisken, HamNesne, HamYerImi, Model } from '../tipler';
+import { nesneleriCikar, yerImiCevir, type Kutuphane, type NesneAgaci } from './cikar';
 import { getirici, kullaniciBasligi, sertifikaOku, type Sertifika, type Yanit } from './istek';
 import type { AppKaydi, Kaynak } from './kaynak';
 import { QrsListesi } from './qrs';
@@ -114,6 +114,21 @@ export class QlikKaynagi implements Kaynak {
     return l.map((v) => ({ ad: String(v.qName ?? ''), tanim: String(v.qDefinition ?? ''), sistem: v.qIsReserved || v.qIsConfig || undefined }));
   }
 
+  /** Okunamayan yer imi adıyla, seçimsiz listelenir */
+  private async yerImleri(doc: any): Promise<HamYerImi[]> {
+    try {
+      const l = await this.listele(doc, { qBookmarkListDef: { qType: 'bookmark', qData: { title: '/qMetaDef/title', description: '/qMetaDef/description' } } }, 'qBookmarkList');
+      return await sinirli(l, 8, async (x) => {
+        const meta = { ...x.qData, ...x.qMeta };
+        const y = await doc.getBookmark(x.qInfo.qId).then((b: any) => b.getLayout()).catch(() => undefined);
+        return yerImiCevir(String(x.qInfo.qId), meta, y?.qBookmark);
+      });
+    } catch (e) {
+      this.log.warn(`Yer imleri okunamadı: ${(e as Error).message}`);
+      return [];
+    }
+  }
+
   async tam(app: AppKaydi): Promise<AppIcerik> {
     const [ic, m] = await Promise.all([
       this.app(app.id, false, (doc) => this.icerik(doc)),
@@ -123,9 +138,9 @@ export class QlikKaynagi implements Kaynak {
   }
 
   async hafif(app: AppKaydi, eski: AppIcerik): Promise<AppIcerik> {
-    const [degiskenler, m] = await Promise.all([this.app(app.id, false, (doc) => this.degiskenler(doc)), this.model(app.id)]);
+    const [d, m] = await Promise.all([this.app(app.id, false, async (doc) => ({ degiskenler: await this.degiskenler(doc), yerImleri: await this.yerImleri(doc) })), this.model(app.id)]);
     const { model: _m, modelHata: _h, ...kalan } = eski;
-    return { ...kalan, degiskenler, ...m };
+    return { ...kalan, ...d, ...m };
   }
 
   private async icerik(doc: any): Promise<AppIcerik> {
@@ -159,8 +174,8 @@ export class QlikKaynagi implements Kaynak {
     );
     const nesneler: HamNesne[] = [];
     const agaclar = [
-      ...sayfalar.map((x) => ({ x, sayfaId: x.qInfo.qId as string, sayfa: String(x.qMeta?.title ?? x.qData?.title ?? ''), sayfaDurum: (x.qMeta?.approved ? 'genel' : x.qMeta?.published ? 'topluluk' : 'kisisel') as HamNesne['sayfaDurum'] })),
-      ...anaNesneler.map((x) => ({ x, sayfaId: undefined, sayfa: 'Ana görselleştirmeler', sayfaDurum: undefined })),
+      ...sayfalar.map((x) => ({ x, sayfaId: x.qInfo.qId as string, sayfa: String(x.qMeta?.title ?? x.qData?.title ?? ''), sayfaDurum: (x.qMeta?.approved ? 'genel' : x.qMeta?.published ? 'topluluk' : 'kisisel') as HamNesne['sayfaDurum'], grup: undefined })),
+      ...anaNesneler.map((x) => ({ x, sayfaId: undefined, sayfa: 'Ana görselleştirmeler', sayfaDurum: undefined, grup: 'anaNesne' as const })),
     ];
     const cikan = await sinirli(agaclar, 4, async ({ x, ...s }) => {
       let l: HamNesne[] = [];
@@ -176,6 +191,7 @@ export class QlikKaynagi implements Kaynak {
       degiskenler,
       anaOlculer: [...kut.olcu].map(([id, v]) => ({ id, ...v })),
       anaBoyutlar: [...kut.boyut].map(([id, v]) => ({ id, ...v })),
+      yerImleri: await this.yerImleri(doc),
       okunamayan,
     };
     if (this.cfg.sozdizimiKontrol) ic.sozdizimi = await this.sozdizimi(doc, ic);

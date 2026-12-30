@@ -224,14 +224,14 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     }
     s.sayilar = say;
     const acik = new Set(s.bulgular.filter((b) => !b.bilincli).map((b) => b.id));
-    d.ozet = { sayilar: say, nesne: s.nesneler.length, ifade: s.ifadeler.length, modelIsi: s.modelIsleri.filter((m) => m.bulgular.some((x) => acik.has(x))).length, modelHata: s.modelHata };
+    d.ozet = { sayilar: say, nesne: s.nesneler.filter((n) => !n.grup).length, ifade: s.ifadeler.length, modelIsi: s.modelIsleri.filter((m) => m.bulgular.some((x) => acik.has(x))).length, modelHata: s.modelHata };
     s.app = this.appOzeti(d);
   }
 
   private appOzeti(d: AppDurumu): AppOzet {
     const a = d.kayit;
     return {
-      id: a.id, ad: a.name, stream: a.stream?.name, sahip: a.owner?.name || a.owner?.userId, sonYukleme: tarih(a.lastReloadTime), degisti: tarih(a.modifiedDate), boyut: a.fileSize,
+      id: a.id, ad: a.name, stream: a.stream?.name, sahip: a.owner?.name || a.owner?.userId, degistiren: a.degistiren, sonYukleme: tarih(a.lastReloadTime), degisti: tarih(a.modifiedDate), boyut: a.fileSize,
       okundu: d.okundu, ...d.ozet, hata: d.hata,
       durum: d.durum !== 'bos' ? d.durum : d.hata ? 'hata' : d.okundu ? 'tamam' : 'yok',
       eski: !!d.okundu && d.imza !== a.imza,
