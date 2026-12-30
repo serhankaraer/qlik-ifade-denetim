@@ -310,7 +310,7 @@ class Denetim {
       acik.degiskenler.forEach((v) => this.kullanilanDegisken.add(v));
       const no = this.ifadeOzet.length;
       const gosterim = goster(acik.metin, acik.yt);
-      const oz: IfadeOzet = { nesneId: n.id, yer: h.yer, etiket: h.etiket, metin: h.metin, kutuphane: h.kutuphane, acik: gosterim !== h.metin ? gosterim : undefined, degiskenler: acik.degiskenler.length ? acik.degiskenler : undefined };
+      const oz: IfadeOzet = { nesneId: n.id, yer: h.yer, etiket: h.etiket, konum: h.konum, metin: h.metin, kutuphane: h.kutuphane, acik: gosterim !== h.metin ? gosterim : undefined, degiskenler: acik.degiskenler.length ? acik.degiskenler : undefined };
       this.ifadeOzet.push(oz);
       const i: Ifade = { no, nesne: n, yer: h.yer, acik, kok: { k: 'bos', s: 0, e: 0 }, norm: '', birebir: gosterim.trim().replace(/^=\s*/, ''), etiket: h.etiket };
       for (const v of acik.tanimsiz) {

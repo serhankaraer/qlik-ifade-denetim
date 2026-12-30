@@ -21,6 +21,8 @@ export interface HamIfade {
   yer: Yer;
   etiket?: string;
   metin: string;
+  /** nesnenin neresinde: "Ölçü 2: Tahsilat", "Boyut 1: Avukat" ya da özellik yolu (title, showCondition) */
+  konum?: string;
   /** ana ölçü/boyuttan geliyorsa adı */
   kutuphane?: string;
 }
@@ -130,6 +132,8 @@ export interface IfadeOzet {
   nesneId: string;
   yer: Yer;
   etiket?: string;
+  /** nesnenin neresinde: "Ölçü 2: Tahsilat", "Boyut 1: Avukat" ya da özellik yolu (title, showCondition) */
+  konum?: string;
   /** yazıldığı gibi */
   metin: string;
   /** değişkenler açılmış (yalnız farklıysa) */

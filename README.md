@@ -121,7 +121,9 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 
 - **App listesi:** arama kutusu app, stream, sahip ve son değiştirende arar; birden çok kelime yazılırsa hepsi geçmelidir. Stream, app, sahip ve son değiştiren süzgeçlerinde birden çok seçim yapılır: aynı süzgeçte seçilenlerden herhangi birine, farklı süzgeçlerin hepsine uyanlar listelenir. Bir süzgecin seçenekleri öbürlerine göre daralır (stream seçilince yalnız o stream'in app'leri ve kişileri).
 - **Son değiştiren:** app'in sayfa, ana öğe ve değişkenlerinde en son değişikliği yapan kişi (QRS `modifiedByUserName`). `INTERNAL` servis hesapları kişi sayılmaz.
-- **Nesneler:** sayfalara göre gruplu, nesne başına bulgular. **Kurallar:** kural başına bulgular, etki ve aksiyon.
+- **Nesneler:** sayfalara göre gruplu, nesne başına bulgular. Sayfa adının yanında id'si ve **Sayfayı aç** bağlantısı vardır.
+- **Ayrıntı (sağ panel):** nesnenin türü ve id'si, ifadenin nesnede yazıldığı bölüm (ör. "Ölçü 2: Tahsilat › Sıralama") ve **Nesneyi aç**: nesne Qlik'te tek başına açılır (`/single/?appid=…&obj=…`). Bağlantılar `qlik.hubUrl` boşsa görünmez; sanal proxy varsa adrese önekini ekleyin.
+- **Kurallar:** kural başına bulgular, etki ve aksiyon.
 - **Sayfada olmayanlar** (Nesneler sekmesinin altında): ana ölçüler, ana boyutlar, ana görselleştirmeler, değişkenler ve yer imleri. Bulgusu olmayanlar da listelenir; tanımı ve kullanıldığı yerler yazar. Kullanılan bir öğeden doğan bulgu, sayıya kullanıldığı nesnede bir kez girer; öğenin satırında yalnız gösterilir. "Kullanılmıyor", bu app'in nesneleri için geçerlidir; script, mashup ve uzantılar aranmaz.
 - **Yer imleri:** hangi alanlarda kaç değer seçili olduğu okunur, seçili değerlerin kendisi okunup saklanmaz (veri içerir). Modelde olmayan alan H1 bulgusu olur. Yer imi değişikliği tek başına app'i yeniden okutmaz; app'in sonraki okumasında yenilenir. Servis kullanıcısının göremediği kişisel yer imleri listelenmez.
 - **Modele taşınacaklar:** script'te yapılacak iş, taslak satırı ve bu işle sadeleşecek nesne sayısı. En çok nesneyi etkileyen önce gelir.
@@ -155,6 +157,11 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - Eklentilerin (extension) kendi alanlarında tuttuğu ifadeler, alan adı tanınmıyorsa atlanabilir.
 - Mashup'ta kullanılan ve kullanılmayan nesneler ayrılmaz.
 - Gerçek bir Qlik sunucusunda henüz denenmedi: Engine, QRS ve metadata çağrıları belgelere göre yazıldı ve yerel sahte bir sunucuyla sınandı. İlk kurulumda `baglanti-test.js` bunun için var. Son değiştirenin QRS'teki `app/object` kaydından gelişi de aynı şekilde doğrulanmalı.
+
+## Gelecek planı
+
+- Okunan ifadeleri ve bulguları TFS'e aktarıp değişikliği oradan izlemek (qlik-task-akis için de).
+- Nesnenin mashup'ta kullanılıp kullanılmadığını bir servisten alıp göstermek.
 
 ## Güncelleme
 

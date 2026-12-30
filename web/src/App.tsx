@@ -188,7 +188,7 @@ export default function App() {
           ) : !app ? (
             <TumAppler liste={liste} suz={suz} onSec={appSec} />
           ) : sonuc && sonuc.app.id === app ? (
-            <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} secili={secili} onSec={(b) => (setSecili(b.id), open('right'))} tam={lay.max === 'canvas'} onTam={() => maximize('canvas')} />
+            <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} secili={secili} hubUrl={liste.hubUrl} onSec={(b) => (setSecili(b.id), open('right'))} tam={lay.max === 'canvas'} onTam={() => maximize('canvas')} />
           ) : (
             <div className="empty">{sonucHata ?? 'Yükleniyor…'}</div>
           )}

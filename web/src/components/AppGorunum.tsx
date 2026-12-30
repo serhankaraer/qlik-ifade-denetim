@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONEM_AD, ONEMLER, say, sayfaBazinda, sayiYaz, TUR_AD, zaman, type Suzgec } from '../suz';
+import { BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONEM_AD, ONEMLER, say, sayfaAdresi, sayfaBazinda, sayiYaz, TUR_AD, zaman, type Suzgec } from '../suz';
 import type { Bulgu, Kural, NesneOzet, Sonuc } from '../tipler';
 import { MultiSelect } from './MultiSelect';
 import { Kopyala, Liste, Onemli, Sayilar } from './Parcalar';
@@ -13,13 +13,14 @@ interface Props {
   f: Suzgec;
   setF: (f: Suzgec) => void;
   secili?: string;
+  hubUrl?: string;
   onSec: (b: Bulgu) => void;
   tam: boolean;
   onTam: () => void;
 }
 const DURUM = { genel: '', topluluk: 'topluluk sayfası', kisisel: 'kişisel sayfa' };
 
-export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, onSec, tam, onTam }: Props) {
+export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl, onSec, tam, onTam }: Props) {
   const l = useMemo(() => bulguSuz(s, f, kural), [s, f, kural]);
   const nesneler = useMemo(() => nesneBazinda(s, l).filter((g) => !g.nesne.grup), [s, l]);
   const ogeler = useMemo(() => ogeBazinda(s, l, f, f.q ? bulguSuz(s, { ...f, q: '' }, kural) : l), [s, l, f, kural]);
@@ -50,7 +51,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, onSec, 
         </div>
         <code className="tek">{b.parca}</code>
       </div>
-      <span className="muted small yer">{b.ifade === undefined ? 'Nesne ayarı' : [s.ifadeler[b.ifade].yer, s.ifadeler[b.ifade].etiket].filter(Boolean).join(': ')}{b.boyut && `, boyut: ${b.boyut}`}</span>
+{b.boyut && <span className="muted small yer">boyut: {b.boyut}</span>}
     </li>
   );
 
@@ -110,6 +111,14 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, onSec, 
                   </>
                 }
                 son={<Sayilar s={p.sayi} />}
+                ek={
+                  p.nesneler[0].nesne.sayfaId && (
+                    <span className="sayfa-ek">
+                      <code title="Sayfa id">{p.nesneler[0].nesne.sayfaId}</code>
+                      {hubUrl && <a href={sayfaAdresi(hubUrl, a.id, p.nesneler[0].nesne.sayfaId)} target="_blank" rel="noreferrer">Sayfayı aç</a>}
+                    </span>
+                  )
+                }
               >
                 {() => (
                   <Liste
@@ -262,15 +271,19 @@ function OgeTanimi({ n, ad }: { n: NesneOzet; ad: Map<string, NesneOzet> }) {
 /** Kural adındaki "(... Kritik)" gibi derece notları listede gösterilmez */
 export const kisaAd = (k?: Kural) => (k?.ad ?? '').replace(/\s*\([^)]*\)\s*$/, '').replace(/:.*$/, '');
 
-function Grup({ bas, son, acik, sinif = '', children }: { sinif?: string; bas: React.ReactNode; son: React.ReactNode; acik: boolean; children: () => React.ReactNode }) {
+/** ek: satırın içinde, açma düğmesinin dışında duran bağlantılar */
+function Grup({ bas, son, ek, acik, sinif = '', children }: { sinif?: string; bas: React.ReactNode; son: React.ReactNode; ek?: React.ReactNode; acik: boolean; children: () => React.ReactNode }) {
   const [a, setA] = useState(acik);
   return (
     <div className={`grup ${sinif}`}>
-      <button className="grup-bas" onClick={() => setA(!a)} aria-expanded={a}>
-        <span className="caret">{a ? '▾' : '▸'}</span>
-        <span className="grup-ad">{bas}</span>
-        {son}
-      </button>
+      <div className="grup-bas">
+        <button className="grup-ac" onClick={() => setA(!a)} aria-expanded={a}>
+          <span className="caret">{a ? '▾' : '▸'}</span>
+          <span className="grup-ad">{bas}</span>
+        </button>
+        {ek}
+        <span className="grup-son" onClick={() => setA(!a)}>{son}</span>
+      </div>
       {a && <div className="grup-ic">{children()}</div>}
     </div>
   );

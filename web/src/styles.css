@@ -138,7 +138,16 @@ code, pre.ifade { font-family: Consolas, 'Cascadia Mono', Menlo, monospace; font
 .tablo.tikla tbody tr:hover { background: #f3f7fc; }
 .tablo tr.kapali { opacity: .5; }
 .grup { border-bottom: 1px solid #eef1f5; content-visibility: auto; contain-intrinsic-size: auto 36px; }
-.grup-bas { width: 100%; border: none; border-radius: 0; background: none; display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px 14px; }
+.grup-bas { display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+.grup-bas:hover { background: #f3f7fc; } .sayfa > .grup-bas:hover { background: #e4eaf2; }
+.grup-ac { flex: 1; min-width: 0; border: none; border-radius: 0; background: none; display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px 0; }
+.grup-ac:hover { background: none; }
+.grup-son { flex: none; cursor: pointer; }
+.sayfa-ek { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; white-space: nowrap; }
+.sayfa-ek code { color: #66727f; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; user-select: all; }
+.sayfa-ek a, .details a { color: #2f6db5; }
+dl.nerede { display: grid; grid-template-columns: 76px 1fr; gap: 3px 8px; margin: 0; }
+dl.nerede dt { color: #66727f; } dl.nerede dd { margin: 0; }
 .grup-ad { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; }
 .grup-ad > .muted { overflow: hidden; text-overflow: ellipsis; }
 .tur { flex: none; font-size: 12px; background: #eef1f5; border-radius: 4px; padding: 0 6px; }
@@ -205,4 +214,5 @@ button.link:disabled { color: #9aa5b1; text-decoration: none; cursor: default; }
 .ayrac { margin: 0; padding: 16px 14px 6px; font-size: 13px; color: #52606d; border-bottom: 1px solid #dde3ea; }
 code.tanim { white-space: pre-wrap; }
 .sayfa dl.is { padding-left: 52px; }
-.grup-bas > .cnt { flex: none; }
+.sayfa > .grup-bas > .grup-ac:not(:nth-last-child(2)) { flex: 0 1 auto; }
+.grup-son { margin-left: auto; }

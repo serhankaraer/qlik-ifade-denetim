@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appSecenek, appSuz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneBazinda, ogeBazinda, sayfaBazinda } from '../src/suz';
+import { appSecenek, appSuz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, sayfaBazinda } from '../src/suz';
 import type { AppOzet, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -60,4 +60,5 @@ describe('süzgeç ve gruplama', () => {
     expect(appSuz(a, BOS_APP_SUZGECI).map((x) => x.id)).toEqual(['3', '1', '2']);
     expect(appSuz(a, { ...BOS_APP_SUZGECI, sira: 'ad' }).map((x) => x.id)).toEqual(['2', '1', '3']);
   });
+  it('tek nesne adresi', () => expect(nesneAdresi('https://q/vp', 'a-1', 'x y')).toBe('https://q/vp/single/?appid=a-1&obj=x%20y&opt=currsel,ctxmenu'));
 });
