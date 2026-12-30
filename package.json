@@ -1,0 +1,18 @@
+{
+  "name": "qlik-ifade-denetim",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Qlik Sense app'lerindeki ifadeleri veri yüklemeden okur, ayrıştırır ve 53 kuralla denetler",
+  "license": "UNLICENSED",
+  "workspaces": ["web", "server"],
+  "scripts": {
+    "build": "npm run build -w web && npm run build -w server",
+    "start": "npm run start -w server",
+    "start:demo": "npm run start:demo -w server",
+    "dev:web": "npm run dev -w web",
+    "dev:server": "npm run start:dev -w server",
+    "test": "npm test -w web && npm test -w server",
+    "bundle": "node tools/bundle.js qlik-ifade-denetim.bundle.txt"
+  },
+  "engines": { "node": ">=20.11" }
+}

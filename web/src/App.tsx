@@ -1,0 +1,224 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { fetchAppler, fetchDenetim, fetchKurallar, fetchMe, fetchSurum, LoginRequired, logout, type KuralBilgisi, type Me } from './api';
+import { AppGorunum, type Sekme } from './components/AppGorunum';
+import { AppListe, TumAppler } from './components/AppListe';
+import { Ayarlar } from './components/Ayarlar';
+import { BulguDetay } from './components/BulguDetay';
+import { Login } from './components/Login';
+import { BOS_SUZGEC, zaman, type AppSira } from './suz';
+import type { AppListesi, Sonuc } from './tipler';
+import { CollapsedStrip, PanelBtns, Splitter, useLayout } from './ui/Layout';
+
+const oku = (): Record<string, string> => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+
+/** Sayfa baştan yüklenir: önceki kullanıcının gördüğü liste ekranda kalmaz */
+function cikis() {
+  history.replaceState(null, '', location.pathname);
+  location.reload();
+}
+
+export default function App() {
+  const [me, setMe] = useState<Me>();
+  const [giris, setGiris] = useState<{ mesaj?: string }>();
+  const [hata, setHata] = useState<string>();
+  const [ortam, setOrtam] = useState('');
+  const [liste, setListe] = useState<AppListesi>();
+  const [bilgi, setBilgi] = useState<KuralBilgisi>();
+  const [app, setApp] = useState(oku().app ?? '');
+  const [sonuc, setSonuc] = useState<Sonuc>();
+  const [sonucHata, setSonucHata] = useState<string>();
+  const [secili, setSecili] = useState<string | undefined>(oku().bulgu);
+  const [sekme, setSekme] = useState<Sekme>('nesne');
+  const [f, setF] = useState(BOS_SUZGEC);
+  const [suz, setSuz] = useState({ q: '', stream: '', sira: 'kritik' as AppSira });
+  const [ayarAcik, setAyarAcik] = useState(false);
+  const { lay, toggle, open, maximize, resize } = useLayout();
+
+  const hataIsle = useCallback((e: unknown) => {
+    if (e instanceof LoginRequired) {
+      setMe(undefined);
+      setGiris({});
+    } else setHata((e as Error).message);
+  }, []);
+
+  const basla = useCallback(async () => {
+    try {
+      const m = await fetchMe();
+      setBilgi(await fetchKurallar());
+      setGiris(undefined);
+      setHata(undefined);
+      setMe(m);
+      const o = oku().ortam;
+      setOrtam(m.ortamlar.find((x) => x.id === o)?.id ?? m.ortamlar[0]?.id ?? '');
+    } catch (e) {
+      hataIsle(e);
+    }
+  }, [hataIsle]);
+  useEffect(() => void basla(), [basla]);
+
+  // app listesi: sunucu önbelleğinin sürümü değişince yenilenir
+  const surum = useRef('');
+  const listeOku = useCallback(async () => {
+    if (!ortam) return;
+    try {
+      const l = await fetchAppler(ortam);
+      surum.current = l.surum;
+      setListe(l);
+      setHata(undefined);
+    } catch (e) {
+      hataIsle(e);
+    }
+  }, [ortam, hataIsle]);
+  useEffect(() => {
+    setListe(undefined);
+    void listeOku();
+  }, [listeOku]);
+  const kalan = liste?.tarama.kalan ?? 0;
+  useEffect(() => {
+    if (!ortam || !me) return;
+    const t = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        if ((await fetchSurum(ortam)).surum !== surum.current) await listeOku();
+      } catch (e) {
+        hataIsle(e);
+      }
+    }, kalan ? 3000 : 15_000);
+    return () => clearInterval(t);
+  }, [ortam, me, kalan, listeOku, hataIsle]);
+
+  // seçili app'in sonucu: app yeniden okununca ya da ayar değişince yenilenir
+  const ozet = liste?.appler.find((a) => a.id === app);
+  const sonucSurum = ozet ? `${ozet.okundu}|${ozet.hata ?? ''}|${JSON.stringify(ozet.sayilar)}` : '';
+  const [zorla, setZorla] = useState(0);
+  useEffect(() => {
+    if (!app || !ortam || !liste) return setSonuc(undefined);
+    if (!ozet) {
+      setSonuc(undefined);
+      return setSonucHata('Bu app listede yok ya da görme yetkiniz yok.');
+    }
+    if (!ozet.okundu) {
+      setSonuc(undefined);
+      return setSonucHata(ozet.hata ? `App okunamadı: ${ozet.hata}` : 'App okuma sırasında, okununca burada görünecek.');
+    }
+    let iptal = false;
+    fetchDenetim(ortam, app).then(
+      (s) => {
+        if (iptal) return;
+        setSonuc(s);
+        setSonucHata(undefined);
+      },
+      (e) => !iptal && hataIsle(e),
+    );
+    return () => {
+      iptal = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app, ortam, sonucSurum, zorla, !!liste]);
+
+  useEffect(() => {
+    const p = new URLSearchParams({ ...(ortam ? { ortam } : {}), ...(app ? { app } : {}), ...(app && secili ? { bulgu: secili } : {}) });
+    if (me) history.replaceState(null, '', `#${p}`);
+  }, [ortam, app, secili, me]);
+
+  const kural = useMemo(() => new Map(bilgi?.kurallar.map((k) => [k.id, k])), [bilgi]);
+  const appSec = (id: string) => {
+    if (id === app) return;
+    setApp(id);
+    setSecili(undefined);
+    setSonuc(undefined);
+    setSonucHata(undefined);
+  };
+
+  if (giris) return <Login mode="ldap" onDone={async () => location.reload()} message={giris.mesaj} />;
+  if (!me || !bilgi) return <div className="empty">{hata ?? 'Yükleniyor…'}</div>;
+  const t = liste?.tarama;
+  const bulgu = sonuc?.bulgular.find((b) => b.id === secili);
+  const sag = !!app && !!sonuc;
+  return (
+    <div className={`app ${lay.max ? `tam-${lay.max}` : ''}`}>
+      <header>
+        <div className="brand">
+          Qlik İfade Denetimi {liste?.kaynak === 'mock' && <span className="mock">örnek veri</span>}
+        </div>
+        <label className="ortam">
+          Ortam{' '}
+          {me.ortamlar.length > 1 ? (
+            <select value={ortam} onChange={(e) => (appSec(''), setOrtam(e.target.value))}>
+              {me.ortamlar.map((o) => (
+                <option key={o.id} value={o.id}>{o.ad}</option>
+              ))}
+            </select>
+          ) : (
+            <b>{me.ortamlar[0]?.ad}</b>
+          )}
+        </label>
+        <div className="spacer" />
+        <div className="updated">
+          {t && (
+            <>
+              Qlik: <b>{zaman(t.sonOkuma) || 'okunuyor'}</b> <span className="muted">{t.dakika ? `${t.dakika} dakikada bir, yalnız değişen app'ler` : 'yalnız açılışta'}</span>
+              {t.kalan > 0 && <div className="warnc">{t.kalan} app okunuyor ya da sırada{t.okunan.length ? `: ${t.okunan.join(', ')}` : ''}</div>}
+            </>
+          )}
+        </div>
+        <button onClick={() => setAyarAcik(true)}>Kural ayarları</button>
+        {me.user && (
+          <div className="user">
+            {me.user} <button className="link" onClick={() => logout().then(cikis, hataIsle)}>Çıkış</button>
+          </div>
+        )}
+      </header>
+      {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
+      {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
+      {t?.uyari && <div className="banner">{t.uyari}</div>}
+      <div className="upper">
+        {liste && (lay.left.col ? (
+          <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />
+        ) : (
+          <div className="panel left" style={{ width: lay.left.size }}>
+            <PanelBtns side="left" tam={lay.max === 'left'} onCollapse={() => toggle('left')} onTam={() => maximize('left')} />
+            <AppListe liste={liste} suz={suz} setSuz={setSuz} secili={app} onSec={appSec} />
+          </div>
+        ))}
+        {liste && <Splitter dir="v" size={lay.left.size} sign={1} collapsed={lay.left.col} onResize={(n) => resize('left', n)} onToggle={() => toggle('left')} title="App listesi" />}
+        <main className="canvas">
+          {!liste ? (
+            <div className="empty">{hata ? '' : "App'ler getiriliyor…"}</div>
+          ) : !app ? (
+            <TumAppler liste={liste} suz={suz} onSec={appSec} />
+          ) : sonuc && sonuc.app.id === app ? (
+            <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} secili={secili} onSec={(b) => (setSecili(b.id), open('right'))} />
+          ) : (
+            <div className="empty">{sonucHata ?? 'Yükleniyor…'}</div>
+          )}
+        </main>
+        {sag && <Splitter dir="v" size={lay.right.size} sign={-1} collapsed={lay.right.col} onResize={(n) => resize('right', n)} onToggle={() => toggle('right')} title="Ayrıntı" />}
+        {sag && (lay.right.col ? (
+          <CollapsedStrip title="Ayrıntı" side="right" onOpen={() => open('right')} />
+        ) : (
+          <div className="panel right" style={{ width: lay.right.size }}>
+            <PanelBtns side="right" tam={lay.max === 'right'} onCollapse={() => toggle('right')} onTam={() => maximize('right')} />
+            <BulguDetay
+              s={sonuc!} b={bulgu} kural={kural} hubUrl={liste?.hubUrl}
+              onNesne={(id) => (setSekme('nesne'), setF({ ...BOS_SUZGEC, q: id }))}
+              onDegisti={() => (setZorla((x) => x + 1), void listeOku())}
+            />
+          </div>
+        ))}
+      </div>
+      {ayarAcik && (
+        <Ayarlar
+          bilgi={bilgi}
+          onKapat={() => setAyarAcik(false)}
+          onKaydet={(ayar) => {
+            setBilgi({ ...bilgi, ayar });
+            setAyarAcik(false);
+            setZorla((x) => x + 1);
+            void listeOku();
+          }}
+        />
+      )}
+    </div>
+  );
+}

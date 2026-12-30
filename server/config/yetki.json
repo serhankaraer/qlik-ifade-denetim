@@ -1,0 +1,7 @@
+{
+  "_aciklama": "AD grubu (memberOf CN adı) -> görebileceği ortamlar, stream'ler ve app'ler. Kullanıcı birden çok gruptaysa yetkiler birleşir. \"*\" hepsi demektir. yonetici: kural ayarlarını (sınırlar, önem, açık/kapalı) değiştirebilir. auth.mode=none iken bu dosya kullanılmaz.",
+  "gruplar": {
+    "QS_Yonetici": { "ortamlar": ["*"], "streamler": ["*"], "appler": [], "yonetici": true },
+    "QS_Ekip_Operasyon": { "ortamlar": ["prod"], "streamler": ["Operasyon"], "appler": [] }
+  }
+}

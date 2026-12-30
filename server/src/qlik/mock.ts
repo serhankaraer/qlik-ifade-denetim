@@ -1,0 +1,161 @@
+import type { AppIcerik, HamNesne, Model } from '../tipler';
+import { nesneleriCikar, type Kutuphane, type NesneAgaci } from './cikar';
+import type { AppKaydi, Kaynak } from './kaynak';
+
+/** Örnek veri: Engine'in GetFullPropertyTree ve metadata çıktısıyla aynı biçimde, elle yazılmış birkaç app */
+type Olcu = [etiket: string, ifade: string];
+interface Grafik {
+  id: string;
+  tip: string;
+  ad?: string;
+  boyut?: (string | [string, string])[];
+  olcu?: Olcu[];
+  kosul?: string;
+  goster?: string;
+  renk?: string;
+}
+interface MockApp {
+  id: string;
+  ad: string;
+  stream: string;
+  sahip: string;
+  dakikaOnce: number;
+  boyut: number;
+  sayfalar: { id: string; ad: string; durum: HamNesne['sayfaDurum']; grafikler: Grafik[] }[];
+  degiskenler: Record<string, string>;
+  model?: Model;
+}
+
+function agac(id: string, ad: string, g: Grafik[]): NesneAgaci {
+  return {
+    qProperty: { qInfo: { qId: id, qType: 'sheet' }, qMetaDef: { title: ad } },
+    qChildren: g.map((x) => ({
+      qProperty: {
+        qInfo: { qId: x.id, qType: x.tip },
+        visualization: x.tip,
+        title: x.ad?.startsWith('=') ? { qStringExpression: { qExpr: x.ad } } : (x.ad ?? ''),
+        ...(x.goster ? { showCondition: { qStringExpression: { qExpr: x.goster } } } : {}),
+        ...(x.boyut || x.olcu
+          ? {
+              qHyperCubeDef: {
+                qDimensions: (x.boyut ?? []).map((b) => ({ qDef: { qFieldDefs: [typeof b === 'string' ? b : b[1]], qFieldLabels: [typeof b === 'string' ? '' : b[0]] } })),
+                qMeasures: (x.olcu ?? []).map(([l, d], i) => ({ qDef: { qLabel: l, qDef: d }, ...(x.renk && !i ? { qAttributeExpressions: [{ qExpression: x.renk }] } : {}) })),
+                ...(x.kosul ? { qCalcCondition: { qCond: { qv: x.kosul } } } : {}),
+              },
+            }
+          : {}),
+      },
+    })),
+  };
+}
+
+const alan = (tablolar: string, adlar: string, farkli = 20) => adlar.split(' ').map((ad) => ({ ad, tablolar: tablolar.split(' '), farkli }));
+
+const TAHSILAT: Model = {
+  tablolar: [{ ad: 'Tahsilat', satir: 4_200_000 }, { ad: 'Dosya', satir: 380_000 }, { ad: 'Sube', satir: 412 }, { ad: 'Takvim', satir: 1461 }, { ad: 'KpiListe', satir: 6 }],
+  alanlar: [
+    ...alan('Tahsilat Dosya', 'DosyaNo', 380_000), ...alan('Dosya Sube', 'SubeKod', 412), ...alan('Tahsilat Takvim', 'Tarih', 1461),
+    ...alan('Tahsilat', 'TahsilatTutari Masraf Kanal TahsilatTipi', 9000), ...alan('Dosya', 'DosyaDurum DosyaTipi BorcTutari AcilisTarihi KapanisTarihi HedefTarihi MusteriAd MusteriSoyad Avukat', 30_000),
+    ...alan('Sube', 'SubeAd Bolge', 412), ...alan('Takvim', 'Yil Ay Donem', 48), ...alan('KpiListe', 'KpiAdi', 6),
+  ],
+};
+const OLAY: Model = {
+  tablolar: [{ ad: 'Olay', satir: 860_000 }, { ad: 'Takim', satir: 140 }, { ad: 'Uygulama', satir: 620 }],
+  alanlar: [
+    ...alan('Olay Takim', 'TakimKod', 140), ...alan('Olay Uygulama', 'UygulamaKod', 620),
+    ...alan('Olay', 'OlayNo', 860_000), ...alan('Olay', 'Aciklama', 640_000), ...alan('Olay', 'Durum Oncelik Kanal', 8), ...alan('Olay', 'AcilisZamani KapanisZamani SlaDk CozumDk', 200_000), ...alan('Olay', 'Yil Ay', 12),
+    ...alan('Takim', 'TakimAdi Direktorluk', 140), ...alan('Uygulama', 'UygulamaAdi Kritiklik', 620),
+  ],
+};
+
+const APPLER: MockApp[] = [
+  {
+    id: '1c0a7f52-0001-4d3e-9a10-000000000001', ad: 'Tahsilat Panosu', stream: 'Operasyon', sahip: 'Ekip A', dakikaOnce: 95, boyut: 812_000_000, model: TAHSILAT,
+    degiskenler: { vOlcu: 'Tutar', vTutar: "Sum({<DosyaDurum={'$1'}>} TahsilatTutari)", vToplam: '=Sum(TahsilatTutari)', vOran: '$(vTutar(Açık))/$(vToplam)', vRenk: "If(Sum(TahsilatTutari)>1000,Green(),Red())" },
+    sayfalar: [
+      {
+        id: 'th-ozet', ad: 'Özet', durum: 'genel', grafikler: [
+          { id: 'thKpi1', tip: 'kpi', ad: 'Açık dosya tahsilatı', olcu: [['Açık dosya tahsilatı', "Sum(If(DosyaDurum='Açık', TahsilatTutari))"]] },
+          { id: 'thKpi2', tip: 'kpi', ad: 'Tahsilat oranı', olcu: [['Tahsilat Oranı', 'Sum(TahsilatTutari)/Sum(BorcTutari)']] },
+          { id: 'thKpi3', tip: 'kpi', ad: 'Geciken dosya', olcu: [['Geciken dosya', 'Count(distinct If(KapanisTarihi>HedefTarihi, DosyaNo))']] },
+          { id: 'thBar1', tip: 'barchart', ad: 'Bölgeye göre tahsilat', boyut: ['Bolge'], olcu: [['Tahsilat', 'Sum(TahsilatTutari)']], renk: '$(vRenk)' },
+          { id: 'thBar2', tip: 'barchart', ad: 'Dosya yaşı', boyut: [['Dosya yaşı', "=If(Today()-AcilisTarihi<30,'0-30',If(Today()-AcilisTarihi<90,'31-90','90+'))"]], olcu: [['Dosya adedi', 'Count(distinct DosyaNo)']] },
+          { id: 'thLine', tip: 'linechart', ad: 'Aylık tahsilat', boyut: [['Ay', "=Date(Tarih,'MM.YYYY')"]], olcu: [['Tahsilat', 'sum( TahsilatTutari )'], ['2025', 'Sum({<Yil={2025}>} TahsilatTutari)'], ['2026', 'Sum({<Yil={2026}>} TahsilatTutari)']] },
+        ],
+      },
+      {
+        id: 'th-detay', ad: 'Dosya detayı', durum: 'genel', grafikler: [
+          {
+            id: 'thTab1', tip: 'table', ad: 'Dosya listesi',
+            boyut: ['DosyaNo', ['Müşteri', "=MusteriAd & ' ' & MusteriSoyad"], 'SubeAd', 'Avukat', 'DosyaTipi', ['Açılış ayı', '=MonthName(AcilisTarihi)']],
+            olcu: [['Borç', 'Sum(BorcTutari)'], ['Tahsilat', 'Sum(TahsilatTutari)'], ['Net', 'Sum(TahsilatTutari-Masraf)'], ['Oran', "Num(Sum(TahsilatTutari)/Sum(BorcTutari),'#.##0,0%') & ' '"], ['Bölge payı', 'Sum(TahsilatTutari)/Aggr(NODISTINCT Sum(TahsilatTutari), Bolge)']],
+          },
+          { id: 'thTab2', tip: 'table', ad: 'KPI karnesi', boyut: ['KpiAdi'], olcu: [['Değer', "Pick(Match(KpiAdi,'Tahsilat','Borç','Dosya'), Sum(TahsilatTutari), Sum(BorcTutari), Count(distinct DosyaNo))"]], kosul: 'Count(distinct DosyaNo)<50000' },
+          { id: 'thBar3', tip: 'barchart', ad: 'Kanala göre borç', boyut: ['Kanal'], olcu: [['Borç', 'Sum(BorcTutari)']] },
+          { id: 'thBar4', tip: 'barchart', ad: 'Seçilen ölçü', boyut: ['SubeAd'], olcu: [['Seçilen ölçü', "Pick(Match('$(vOlcu)','Tutar','Masraf','Net'), Sum(TahsilatTutari), Sum(Masraf), Sum(Aggr(Sum(TahsilatTutari-Masraf), DosyaNo)))"]] },
+        ],
+      },
+      {
+        id: 'th-hukuk', ad: 'Hukuk takibi', durum: 'topluluk', grafikler: [
+          { id: 'thKpi4', tip: 'kpi', ad: 'Tahsilat oranı', olcu: [['Tahsilat Oranı', "Sum({<DosyaTipi={'Hukuk'}>} TahsilatTutari)/Sum({<DosyaTipi={'Hukuk'}>} BorcTutari)"]] },
+          { id: 'thBar5', tip: 'barchart', ad: 'Avukat sıralaması', boyut: ['Avukat'], olcu: [['Tahsilat', "Sum({<DosyaTipi={'Hukuk'}, DosyaDurum={'Açık','İcra'}, Kanal-={'Test'}>} TahsilatTutari)"], ['Genel toplam', '$(vToplam)']] },
+          { id: 'thTab3', tip: 'pivot-table', ad: 'Avukat ve ay', boyut: ['Avukat', 'Ay'], olcu: [['Ortalama tahsilat', 'Avg(Aggr(Sum(TahsilatTutari), DosyaNo))'], ['Kredi dosyası', "Sum({<DosyaTipi={'*Kredi*'}>} TahsilatTutari)"], ['Durum oranı', '$(vOran)']] },
+          { id: 'thKpi5', tip: 'kpi', ad: 'İcra tutarı', olcu: [['İcra tutarı', 'Sum(IcraTutari)']] },
+        ],
+      },
+    ],
+  },
+  {
+    id: '1c0a7f52-0002-4d3e-9a10-000000000002', ad: 'Olay Yönetimi', stream: 'Operasyon', sahip: 'Ekip B', dakikaOnce: 22, boyut: 265_000_000, model: OLAY,
+    degiskenler: { vSla: '240' },
+    sayfalar: [
+      {
+        id: 'ol-1', ad: 'Olay özeti', durum: 'genel', grafikler: [
+          { id: 'olKpi1', tip: 'kpi', ad: 'Açık olay', olcu: [['Açık olay', "Count({<Durum={'Açık'}>} distinct OlayNo)"]] },
+          { id: 'olKpi2', tip: 'kpi', ad: 'Kapalı olay', olcu: [['Kapalı olay', "Count({<Durum={'Kapalı'}>} distinct OlayNo)"]] },
+          { id: 'olBar1', tip: 'barchart', ad: 'Takıma göre olay', boyut: ['TakimAdi'], olcu: [['Olay', 'Count(distinct OlayNo)'], ['SLA aşan', 'Count(distinct If(CozumDk>SlaDk, OlayNo))']] },
+          { id: 'olTab1', tip: 'table', ad: 'İptal olayları', boyut: ['UygulamaAdi'], olcu: [['İptal', 'Count({<Aciklama={"*iptal*"}>} OlayNo)'], ['Önceki aya fark', 'Count(OlayNo)-Above(Count(OlayNo))']], goster: 'GetSelectedCount(TakimAdi)=1' },
+          { id: 'olTxt', tip: 'text-image', ad: "='Son güncelleme: ' & Now()" },
+        ],
+      },
+    ],
+  },
+  {
+    id: '1c0a7f52-0003-4d3e-9a10-000000000003', ad: 'Şube Karnesi', stream: 'Finans', sahip: 'Ekip C', dakikaOnce: 640, boyut: 98_000_000,
+    degiskenler: {},
+    sayfalar: [
+      {
+        id: 'sk-1', ad: 'Karne', durum: 'genel', grafikler: [
+          { id: 'skBar1', tip: 'barchart', ad: 'Şube kârı', boyut: ['SubeAd'], olcu: [['Kâr', 'Sum(Gelir)-Sum(Gider)']] },
+          { id: 'skKpi1', tip: 'kpi', ad: 'Verimlilik', olcu: [['Verimlilik', 'If(Sum(Gider)>0, Sum(Gelir)/Sum(Gider))']] },
+        ],
+      },
+    ],
+  },
+];
+
+export class MockKaynak implements Kaynak {
+  readonly tur = 'mock' as const;
+  private readonly baslangic = Date.now();
+
+  async liste() {
+    return {
+      appler: APPLER.map((a): AppKaydi => {
+        const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
+        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock2|${a.id}` };
+      }),
+    };
+  }
+  async tam(app: AppKaydi): Promise<AppIcerik> {
+    const a = APPLER.find((x) => x.id === app.id)!;
+    const kut: Kutuphane = { olcu: new Map(), boyut: new Map() };
+    return {
+      nesneler: a.sayfalar.flatMap((s) => nesneleriCikar(agac(s.id, s.ad, s.grafikler), { sayfaId: s.id, sayfa: s.ad, sayfaDurum: s.durum }, kut)),
+      degiskenler: Object.entries(a.degiskenler).map(([ad, tanim]) => ({ ad, tanim })),
+      anaOlculer: [], anaBoyutlar: [], model: a.model, modelHata: a.model ? undefined : '/v1/apps/…/data/metadata: HTTP 404 (örnek hata)',
+    };
+  }
+  hafif(app: AppKaydi) {
+    return this.tam(app);
+  }
+}

@@ -1,0 +1,234 @@
+/** Sunucu ile arayüzün ortak tipleri (tek kaynak) */
+export type Onem = 'kritik' | 'uyari' | 'bilgi';
+/** kuralın neyi koruduğu */
+export type KuralTuru = 'hiz' | 'dogruluk' | 'bakim';
+
+export interface Kural {
+  id: string;
+  grup: string;
+  ad: string;
+  onem: Onem;
+  tur: KuralTuru;
+  ornek: string;
+  etki: string;
+  aksiyon: string;
+}
+
+// ---------- app'ten okunan ham veri ----------
+export type Yer = 'Ölçü' | 'Boyut' | 'Sıralama' | 'Renk/öznitelik' | 'Başlık/metin' | 'Hesaplama koşulu' | 'Gösterme koşulu' | 'Sınırlama' | 'Değişken';
+
+export interface HamIfade {
+  yer: Yer;
+  etiket?: string;
+  metin: string;
+  /** ana ölçü/boyuttan geliyorsa adı */
+  kutuphane?: string;
+}
+export interface HamBoyut {
+  etiket?: string;
+  /** alan adları ya da =ifade (drill-down'da birden çok) */
+  alanlar: string[];
+  kutuphane?: string;
+}
+export interface HamNesne {
+  id: string;
+  tip: string;
+  baslik: string;
+  sayfaId?: string;
+  sayfa?: string;
+  /** sayfa yayımlanmış/topluluk mu, kişisel mi */
+  sayfaDurum?: 'genel' | 'topluluk' | 'kisisel';
+  hiperkup: boolean;
+  hesaplamaKosulu: boolean;
+  kolon: number;
+  boyutlar: HamBoyut[];
+  ifadeler: HamIfade[];
+  /** nesne bir ana görselleştirmeden geliyorsa */
+  anaNesne?: string;
+}
+export interface HamDegisken {
+  ad: string;
+  tanim: string;
+  /** Qlik'in ayrılmış/biçim değişkeni */
+  sistem?: boolean;
+}
+export interface ModelAlani {
+  ad: string;
+  tablolar: string[];
+  farkli: number;
+  sistem?: boolean;
+}
+export interface ModelTablosu {
+  ad: string;
+  satir: number;
+}
+export interface Model {
+  alanlar: ModelAlani[];
+  tablolar: ModelTablosu[];
+}
+export interface AppIcerik {
+  nesneler: HamNesne[];
+  degiskenler: HamDegisken[];
+  anaOlculer: { id: string; ad: string; ifade: string }[];
+  anaBoyutlar: { id: string; ad: string; alanlar: string[] }[];
+  model?: Model;
+  modelHata?: string;
+  /** ifade metni → Engine CheckExpression sözdizimi hatası */
+  sozdizimi?: Record<string, string>;
+  /** okunamayan nesne sayısı ve ilk hata */
+  okunamayan?: { sayi: number; ilk: string };
+}
+
+// ---------- denetim sonucu ----------
+export interface Bulgu {
+  id: string;
+  kural: string;
+  onem: Onem;
+  nesneId: string;
+  /** Sonuc.ifadeler içindeki sıra; nesne ayarı bulgularında yok */
+  ifade?: number;
+  /** sorunlu parça (değişkenler açılmış) */
+  parca: string;
+  /** açılmış ifade metnindeki yeri */
+  bas?: number;
+  son?: number;
+  /** parça bir değişkenin içinden geliyorsa adı */
+  degisken?: string;
+  /** bu duruma özel açıklama */
+  aciklama: string;
+  /** bu ifadeye özel öneri (yeniden yazım) */
+  oneri?: string;
+  /** app genelinde aynı parçayı tanıyan anahtar */
+  anahtar: string;
+  /** nesneler arası bulgularda ilgili diğer nesneler */
+  ilgili?: string[];
+  bilincli?: Karar;
+}
+export interface IfadeOzet {
+  nesneId: string;
+  yer: Yer;
+  etiket?: string;
+  /** yazıldığı gibi */
+  metin: string;
+  /** değişkenler açılmış (yalnız farklıysa) */
+  acik?: string;
+  kutuphane?: string;
+  degiskenler?: string[];
+  /** ayrıştırıcı çözemedi (Engine de doğrulamadı) */
+  cozulemedi?: string;
+}
+export interface NesneOzet {
+  id: string;
+  tip: string;
+  baslik: string;
+  sayfaId?: string;
+  sayfa?: string;
+  sayfaDurum?: HamNesne['sayfaDurum'];
+  boyutlar: string[];
+  anaNesne?: string;
+  ifadeSayisi: number;
+}
+export interface ModelIsi {
+  anahtar: string;
+  kural: string[];
+  onem: Onem;
+  tur: 'Kolon' | 'Bayrak' | 'Eşleme' | 'Özet tablo' | 'Takvim' | 'Alan taşıma' | 'İlişki' | 'Anahtar';
+  parca: string;
+  /** script satırı taslağı */
+  script?: string;
+  not?: string;
+  alanlar: string[];
+  nesneler: string[];
+  bulgular: string[];
+}
+export interface Sayilar {
+  kritik: number;
+  uyari: number;
+  bilgi: number;
+  bilincli: number;
+}
+export interface Sonuc {
+  ortam: string;
+  app: AppOzet;
+  nesneler: NesneOzet[];
+  ifadeler: IfadeOzet[];
+  bulgular: Bulgu[];
+  modelIsleri: ModelIsi[];
+  sayilar: Sayilar;
+  /** model okunamadıysa neden; D1, D7, D8, E1 ve H1'in alan kısmı atlanır */
+  modelHata?: string;
+  modelOzet?: { tablo: number; alan: number };
+  cozulemeyen: number;
+  okunamayan?: AppIcerik['okunamayan'];
+}
+export interface AppOzet {
+  id: string;
+  ad: string;
+  stream?: string;
+  sahip?: string;
+  sonYukleme?: string;
+  degisti?: string;
+  boyut?: number;
+  /** son denetim */
+  okundu?: string;
+  sayilar?: Sayilar;
+  nesne?: number;
+  ifade?: number;
+  modelIsi?: number;
+  modelHata?: string;
+  /** beklemede: sırada · okunuyor · hata · tamam · yok: hiç okunmadı (kapsam dışı) */
+  durum: 'yok' | 'beklemede' | 'okunuyor' | 'tamam' | 'hata';
+  hata?: string;
+  /** değişti ama yenisi henüz okunmadı */
+  eski?: boolean;
+}
+export interface Karar {
+  kapsam: 'nesne' | 'app';
+  not: string;
+  kim: string;
+  zaman: string;
+}
+export interface Limitler {
+  /** A4: kaç kademe iç içe If gruplama sayılır */
+  ifKademe: number;
+  /** C3: aynı Aggr kaç nesnede olunca bulgu */
+  aggrNesne: number;
+  /** D7: boyut ile ölçü arasındaki tablo kaç satırdan sonra büyük */
+  buyukTablo: number;
+  /** E1: alanda bu kadar farklı değerden sonra */
+  esitlemeDeger: number;
+  /** E7: kaç alanda sabit koşul */
+  sabitAlan: number;
+  /** E8: alanda bu kadar farklı değerden sonra Bilgi yerine Uyarı */
+  aramaDeger: number;
+  /** G2: birebir aynı ifade kaç nesnede olunca bulgu */
+  ayniNesne: number;
+  /** I1: kaç kolondan sonra */
+  tabloKolon: number;
+}
+export interface DenetimAyari {
+  kapali: string[];
+  onem: Record<string, Onem>;
+  limit: Limitler;
+}
+export interface TaramaDurumu {
+  /** tarama aralığı (dk) */
+  dakika: number;
+  sonOkuma?: string;
+  hata?: string;
+  /** sırada bekleyen + okunan app sayısı */
+  kalan: number;
+  okunan: string[];
+  toplam: number;
+  /** son turda tam okunan / yalnız modeli yenilenen app sayısı */
+  sonTur?: { tam: number; model: number };
+  uyari?: string;
+}
+export interface AppListesi {
+  ortam: string;
+  kaynak: 'qlik' | 'mock';
+  surum: string;
+  tarama: TaramaDurumu;
+  appler: AppOzet[];
+  hubUrl?: string;
+}

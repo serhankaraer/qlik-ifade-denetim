@@ -1,0 +1,7 @@
+{
+  "_aciklama": "Örnek veriyle deneme: npm run start:demo. Örnek kullanıcılar: serhan/deneme (hepsi, ayar değiştirebilir), ekipa/deneme (yalnız Prod'da Operasyon stream'i).",
+  "server": { "dataDir": "./data/demo" },
+  "qlik": { "mode": "mock", "hubUrl": "https://qlik.sirket.local" },
+  "ortamlar": [{ "id": "prod", "ad": "Prod" }, { "id": "test", "ad": "Test" }],
+  "auth": { "mode": "mock", "session": { "secretFile": "./data/demo/oturum.key" } }
+}

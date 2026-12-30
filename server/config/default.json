@@ -1,0 +1,48 @@
+{
+  "server": {
+    "port": 3300,
+    "publicDir": "./public",
+    "dataDir": "./data",
+    "_aciklama": "dataDir: okunan ifadeler (ortam başına app/<id>.json), bilinçli işaretleri, kural ayarları ve oturum anahtarı burada tutulur. Yeni sürüme geçerken bu klasörü koruyun."
+  },
+  "qlik": {
+    "mode": "qlik",
+    "qrsUrl": "",
+    "engineUrl": "",
+    "hubUrl": "",
+    "certDir": "./certs",
+    "caFile": "root.pem",
+    "certFile": "client.pem",
+    "keyFile": "client_key.pem",
+    "rejectUnauthorized": false,
+    "userDirectory": "INTERNAL",
+    "userId": "sa_repository",
+    "headers": {},
+    "timeoutMs": 60000,
+    "schemaVersion": "12.2027.0",
+    "modelOkuma": "metadata",
+    "sozdizimiKontrol": true,
+    "_aciklama": "Tüm ortamlara ortak varsayılanlar; her ortamın 'qlik' alanı bunun üstüne yazılır. mode: qlik | mock (örnek veri). qrsUrl: https://<sunucu>:4242, engineUrl: wss://<sunucu>:4747 (ikisi de sertifikayla doğrudan). hubUrl: 'Qlik'te aç' bağlantısı için https://<sunucu>[/<sanal proxy>]; boşsa bağlantı görünmez. Sertifikalar QMC > Certificates > Export (Platform-independent PEM, şifresiz) -> certDir. userDirectory/userId: bütün app'leri görebilen servis kullanıcısı. modelOkuma: metadata (app açılmadan /v1/apps/<id>/data/metadata) | veriyle (metadata okunamazsa app VERİYLE açılır, ağırdır) | kapali. sozdizimiKontrol: ifadeler Engine CheckExpression ile de sınanır."
+  },
+  "tarama": {
+    "dakika": 5,
+    "paralel": 2,
+    "streamler": [],
+    "haricStreamler": [],
+    "yayimlanmamis": false,
+    "appler": [],
+    "_aciklama": "Sunucu app listesini saatin 'dakika' katlarında QRS'ten okur; yalnız ifadesi ya da yüklemesi değişen app'leri açar. Kullanıcı istekleri Qlik'e gitmez. paralel: aynı anda açılan app sayısı. streamler boşsa bütün yayımlanmış app'ler taranır; haricStreamler çıkarılır (ör. yalnız QVD üreten app'ler). appler: stream'ine bakılmadan taranacak app id ya da adları. Her ortamda 'tarama' ile ezilebilir."
+  },
+  "ortamlar": [{ "id": "prod", "ad": "Prod", "qlik": {} }],
+  "auth": {
+    "mode": "none",
+    "ldap": { "url": "ldaps://dc01.sirket.local:636", "domain": "SIRKET", "upnSuffix": "sirket.local", "baseDN": "", "timeoutMs": 5000, "tlsInsecure": false, "caFile": "" },
+    "mockUsers": {
+      "SIRKET\\serhan": { "sifre": "deneme", "ad": "Serhan", "gruplar": ["QS_Yonetici"] },
+      "SIRKET\\ekipa": { "sifre": "deneme", "ad": "Ekip A", "gruplar": ["QS_Ekip_Operasyon"] }
+    },
+    "session": { "cookieName": "qid_oturum", "ttlHours": 10, "secure": false, "secret": "", "secretFile": "./data/oturum.key" },
+    "yetkiFile": "./config/yetki.json",
+    "_aciklama": "mode: none (giriş yok, herkes her şeyi görür ve ayarları değiştirebilir) | ldap (Active Directory) | mock (mockUsers; yalnız geliştirme). Görünürlük yetkiFile'daki AD grubu eşlemesiyle belirlenir. Ortam: AUTH_MODE."
+  }
+}
