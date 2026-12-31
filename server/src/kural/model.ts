@@ -52,12 +52,33 @@ export class ModelGrafi {
   tarihTuru(ad: string): ModelAlani['tarih'] {
     return this.alan.get(ad)?.tarih;
   }
+  /** her zaman tek değeri seçili ya da tek değeri olan alan */
+  tekSecim(ad: string): boolean {
+    const f = this.alan.get(ad);
+    return !!f && (!!f.tekSecim || f.farkli === 1);
+  }
+  /** alanı boş kayıt sayısı; anahtarda ve sayı gelmediyse bilinmez */
+  bos(ad: string): number | undefined {
+    const f = this.alan.get(ad);
+    const n = f?.tablolar.length === 1 ? this.satir.get(f.tablolar[0]) : undefined;
+    return n === undefined || f?.dolu === undefined || f.dolu > n ? undefined : n - f.dolu;
+  }
+  tablodakiler(t: string): ModelAlani[] {
+    return [...this.alan.values()].filter((f) => !f.sistem && f.tablolar.includes(t));
+  }
   /** satır sayısı bilinmiyorsa boş sayılmaz */
   bosTablo(t: string): boolean {
     return this.satir.get(t) === 0;
   }
   satirSayisi(t: string): number {
     return this.satir.get(t) ?? 0;
+  }
+  satirBilinen(t: string): number | undefined {
+    return this.satir.get(t);
+  }
+  /** anahtar iki tabloda da tekrar ediyor: çoktan çoğa bağ */
+  ikiYandaTekrar(x: Adim): boolean {
+    return this.cogaltir(x) && this.cogaltir({ a: x.b, b: x.a, alanlar: x.alanlar });
   }
   /** en kısa bağ yolu; bağ yoksa undefined */
   yol(bas: string, hedef: Set<string>): Adim[] | undefined {

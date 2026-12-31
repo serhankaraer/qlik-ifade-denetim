@@ -159,7 +159,7 @@ it('ayar değişince Qlik okunmadan yeniden denetlenir', async () => {
   await kur();
   k.cagri = [];
   const r = await request(app.getHttpServer()).post('/api/ayar').send({ kapali: ['A1', 'ZZ'], onem: { A2: 'yanlis' }, limit: { tabloKolon: -1, sabitAlan: 5 } });
-  expect(r.body.ayar).toMatchObject({ kapali: ['A1'], onem: {}, limit: { tabloKolon: 10, sabitAlan: 5 } });
+  expect(r.body.ayar).toMatchObject({ kapali: ['A1', 'D11'], onem: {}, limit: { tabloKolon: 10, sabitAlan: 5 } });
   expect((await get('/api/denetim?app=a1')).bulgular).toEqual([]);
   expect(k.cagri).toEqual([]);
 });

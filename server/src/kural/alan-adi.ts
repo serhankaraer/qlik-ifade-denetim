@@ -11,6 +11,18 @@ const DIGER_ZAMAN = /^(hafta|week|gun|day|ceyrek|quarter)$/;
 export const zamanAdi = (ad: string) => sozler(ad).some((x) => YILLI.test(x) || AY.test(x) || DIGER_ZAMAN.test(x));
 /** yılı olmayan ay alanı */
 export const ayAdi = (ad: string) => sozler(ad).some((x) => AY.test(x)) && !sozler(ad).some((x) => YILLI.test(x));
+/** adı yalnız dönem söyleyen alan: Yil, YilAy, AyNo. "VadeTarihi" gibi ayrı bir olayın tarihi değildir */
+export const yalinDonem = (ad: string) => {
+  const s = sozler(ad);
+  return s.length > 0 && s.every((x) => ((YILLI.test(x) && !/^(tarih|tarihi|date)$/.test(x)) || AY.test(x) || DIGER_ZAMAN.test(x) || /^(no|adi|ad|kod|kodu|name)$/.test(x)));
+};
+/** değeri hangi yıla ait olduğunu da söyler: YilAy, Donem, Tarih. Ay, Hafta, Ceyrek söylemez */
+export const yilliAd = (ad: string) => sozler(ad).some((x) => YILLI.test(x));
+/** yalnız yıl */
+export const yilAdi = (ad: string) => sozler(ad).some((x) => /^(yil|yili|year)$/.test(x)) && !sozler(ad).some((x) => AY.test(x) || DIGER_ZAMAN.test(x));
+export const saatAdi = (ad: string) => sozler(ad).some((x) => /^(saat|saati|zaman|zamani|time|timestamp|datetime)$/.test(x));
+export const kodAdi = (ad: string) => /^(kod|kodu|code)$/.test(sozler(ad).at(-1) ?? '');
+export const takvimAdi = (ad: string) => sozler(ad).some((x) => /^(takvim|takvimi|calendar)$/.test(x));
 export const tarihAdi = (ad: string) => sozler(ad).some((x) => /^(tarih|tarihi|date)$/.test(x));
 export const oranAdi = (ad: string) => /^(oran|orani|yuzde|yuzdesi|ratio|pct|percent|percentage|marj|marji)$/.test(sozler(ad).at(-1) ?? '');
 export const bayrakAdi = (ad: string) => {

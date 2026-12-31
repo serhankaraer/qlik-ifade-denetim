@@ -3,7 +3,7 @@ import { gecenMetinler, nesneleriCikar, type Kutuphane, type NesneAgaci } from '
 import type { AppKaydi, Kaynak } from './kaynak';
 
 /** Örnek veri: Engine'in GetFullPropertyTree ve metadata çıktısıyla aynı biçimde, elle yazılmış birkaç app */
-type Olcu = [etiket: string, ifade: string];
+type Olcu = [etiket: string, ifade: string, ek?: { toplam?: string; bicim?: string }];
 interface Grafik {
   id: string;
   tip: string;
@@ -12,6 +12,7 @@ interface Grafik {
   olcu?: Olcu[];
   kosul?: string;
   goster?: string;
+  bosGizli?: boolean;
   renk?: string;
 }
 interface MockApp {
@@ -42,8 +43,8 @@ function agac(id: string, ad: string, g: Grafik[]): NesneAgaci {
         ...(x.boyut || x.olcu
           ? {
               qHyperCubeDef: {
-                qDimensions: (x.boyut ?? []).map((b) => ({ qDef: { qFieldDefs: [typeof b === 'string' ? b : b[1]], qFieldLabels: [typeof b === 'string' ? '' : b[0]] } })),
-                qMeasures: (x.olcu ?? []).map(([l, d], i) => ({ ...(d.startsWith('ana:') ? { qLibraryId: d.slice(4) } : { qDef: { qLabel: l, qDef: d } }), ...(x.renk && !i ? { qAttributeExpressions: [{ qExpression: x.renk }] } : {}) })),
+                qDimensions: (x.boyut ?? []).map((b) => ({ qNullSuppression: x.bosGizli, qDef: { qFieldDefs: [typeof b === 'string' ? b : b[1]], qFieldLabels: [typeof b === 'string' ? '' : b[0]] } })),
+                qMeasures: (x.olcu ?? []).map(([l, d, ek], i) => ({ ...(d.startsWith('ana:') ? { qLibraryId: d.slice(4) } : { qDef: { qLabel: l, qDef: d, qAggrFunc: ek?.toplam, ...(ek?.bicim ? { qNumFormat: { qType: 'F', qFmt: ek.bicim } } : {}) } }), ...(x.renk && !i ? { qAttributeExpressions: [{ qExpression: x.renk }] } : {}) })),
                 ...(x.kosul ? { qCalcCondition: { qCond: { qv: x.kosul } } } : {}),
               },
             }
@@ -68,11 +69,12 @@ const TAHSILAT: Model = {
   sectionAccess: true,
 };
 const OLAY: Model = {
-  tablolar: [{ ad: 'Olay', satir: 860_000 }, { ad: 'Takim', satir: 140 }, { ad: 'Uygulama', satir: 620 }, { ad: 'Degisiklik', satir: 430_000 }],
+  tablolar: [{ ad: 'Olay', satir: 860_000 }, { ad: 'Takim', satir: 140 }, { ad: 'Uygulama', satir: 620 }, { ad: 'Degisiklik', satir: 430_000 }, { ad: 'OlayTakvim', satir: 1461 }],
   sectionAccess: false,
   alanlar: [
     ...alan('Olay Takim', 'TakimKod', 140), ...alan('Olay Uygulama', 'UygulamaKod', 620), ...alan('Olay Degisiklik', 'OlayAnahtar', 410_000, true), ...alan('Degisiklik', 'DegisiklikNo', 52_000, true),
-    ...alan('Olay', 'OlayNo', 860_000), ...alan('Olay', 'Aciklama', 640_000), ...alan('Olay', 'Durum Oncelik Kanal', 8), ...alan('Olay', 'AcilisZamani KapanisZamani SlaDk CozumDk', 200_000), ...alan('Olay', 'Yil Ay', 12),
+    ...alan('Olay', 'OlayNo', 860_000), ...alan('Olay', 'Aciklama', 640_000), ...alan('Olay', 'Durum Oncelik Kanal', 8), ...alan('Olay', 'AcilisZamani KapanisZamani SlaDk CozumDk', 200_000), ...alan('Olay', 'Yil Ay', 12), ...alan('Olay OlayTakvim', 'AcilisGunu', 1461), ...alan('OlayTakvim', 'TakvimYil', 4), ...alan('OlayTakvim', 'TakvimAy', 12), ...alan('OlayTakvim', 'TakvimYilAy', 48),
+    ...alan('Olay', 'Maliyet KesintiDk', 9000), ...alan('Olay', 'OncelikKodu', 40), { ad: 'IslemTarihi', tablolar: ['Olay'], farkli: 790_000, sayisal: true, bayt: 6_320_000, tarih: 'zaman' }, { ad: 'KokNeden', tablolar: ['Olay'], farkli: 14, sayisal: false, bayt: 336, dolu: 610_000 },
     ...alan('Takim', 'TakimAdi Direktorluk', 140), ...alan('Uygulama', 'UygulamaAdi Kritiklik', 620),
   ],
 };
@@ -130,7 +132,7 @@ const APPLER: MockApp[] = [
   },
   {
     id: '1c0a7f52-0002-4d3e-9a10-000000000002', ad: 'Olay Yönetimi', stream: 'Operasyon', sahip: 'Ekip B', degistiren: 'mehmet.k', dakikaOnce: 22, boyut: 265_000_000, model: OLAY,
-    degiskenler: { vSla: '240' },
+    degiskenler: { vSla: '240', vFark: 'Sum(Maliyet)-100', vKatsayi: '0,5', vDurumlu: 'Sum({<Durum={$1}>} Maliyet)' },
     sayfalar: [
       {
         id: 'ol-1', ad: 'Olay özeti', durum: 'genel', grafikler: [
@@ -141,6 +143,18 @@ const APPLER: MockApp[] = [
           { id: 'olBar2', tip: 'linechart', ad: 'Günlük olay', boyut: [['Gün', '=Date(Floor(AcilisZamani))']], olcu: [['Olay', 'Count(distinct OlayNo)'], ['Tüm zamanlar', "Count({1<Durum={'Kapalı'}>} distinct OlayNo)"]] },
           { id: 'olKpi3', tip: 'kpi', ad: 'Son açılış', olcu: [['Son açılış', 'Max(Floor(AcilisZamani))']] },
           { id: 'olTxt', tip: 'text-image', ad: "='Son güncelleme: ' & Now()" },
+        ],
+      },
+      {
+        id: 'ol-2', ad: 'Gizli hatalar', durum: 'genel', grafikler: [
+          { id: 'gzKpi1', tip: 'kpi', ad: 'Önceki yıl maliyeti', olcu: [['Önceki yıl', 'Sum({<TakvimYil={$(=Max(TakvimYil)-1)}>} Maliyet)'], ['Seçili yıl', 'Sum({<TakvimYil={$(=Only(TakvimYil))}>} Maliyet)']] },
+          { id: 'gzBar1', tip: 'barchart', ad: 'Yıllara göre maliyet', boyut: ['TakvimYil'], olcu: [['Önceki yıl', 'Sum({<TakvimYil={$(=Max(TakvimYil)-1)}, AcilisGunu=, TakvimYilAy=>} Maliyet)']] },
+          { id: 'gzKpi2', tip: 'kpi', ad: 'Koşul hataları', olcu: [['Açık ya da bekleyen', "Sum(If(Durum='Açık' or 'Beklemede', Maliyet))"], ['Match', "Sum(If(Match(Durum,'Açık','Beklemede')=1, Maliyet))"], ['Pahalı olay', 'Sum(Maliyet>=1000)'], ['Nedensiz hariç', "Sum({<KokNeden-={'Test'}>} Maliyet)"]] },
+          { id: 'gzKpi3', tip: 'kpi', ad: 'Değişken hataları', olcu: [['Kalan bütçe', '1000-$(vFark)'], ['Katsayılı', 'RangeSum(10,$(vKatsayi))'], ['Açık ve kapalı', "$(vDurumlu('Açık','Kapalı'))"]] },
+          { id: 'gzTab1', tip: 'table', ad: 'Takım özeti', bosGizli: true, boyut: ['TakimAdi'], olcu: [['Uygulama', 'Count(distinct UygulamaKod)', { toplam: 'Sum' }], ['Kesinti payı', 'Sum(KesintiDk)/Sum(CozumDk)*100', { bicim: '0,0%' }], ['Tekil maliyet', 'Sum(distinct Maliyet)']] },
+          { id: 'gzTab2', tip: 'table', ad: 'Olay dökümü', boyut: ['OlayNo', 'TakimAdi', 'UygulamaAdi', 'OncelikKodu', 'IslemTarihi'], olcu: [['Son durum', 'FirstSortedValue(Durum,-IslemTarihi)'], ['İlk 10', 'If(Rank(Sum(Maliyet))<=10, Sum(Maliyet))']] },
+          { id: 'gzBar2', tip: 'barchart', ad: 'Değişikliğe göre maliyet', boyut: ['DegisiklikNo'], olcu: [['Maliyet', 'Sum(Maliyet)']] },
+          { id: 'gzLine', tip: 'linechart', ad: 'Haftalık olay', boyut: [['Hafta', "=Year(AcilisGunu)&'-'&Week(AcilisGunu)"]], olcu: [['Olay', 'Count(distinct OlayNo)']] },
         ],
       },
     ],
@@ -167,7 +181,7 @@ export class MockKaynak implements Kaynak {
     return {
       appler: APPLER.map((a): AppKaydi => {
         const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
-        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock5|${a.id}` };
+        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock6|${a.id}` };
       }),
     };
   }

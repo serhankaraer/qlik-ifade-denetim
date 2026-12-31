@@ -374,7 +374,9 @@ export function ayarDuzelt(x: unknown): DenetimAyari {
     const v = Number(g.limit?.[k]);
     if (Number.isFinite(v) && v >= 1) limit[k] = Math.floor(v);
   }
+  // D11 1.5'te varsayılan olarak kapandı; o sürümden önce kaydedilmiş ayarda (kayitBoyut sınırı yok) da kapatılır
+  const kapali = !Array.isArray(g.kapali) ? VARSAYILAN_AYAR.kapali : g.limit?.kayitBoyut === undefined ? [...new Set([...g.kapali, ...VARSAYILAN_AYAR.kapali])] : g.kapali;
   const onem: DenetimAyari['onem'] = {};
   for (const [k, v] of Object.entries(g.onem ?? {})) if (KURAL.has(k) && k !== COZULEMEDI && ['kritik', 'uyari', 'bilgi'].includes(v)) onem[k] = v;
-  return { ...VARSAYILAN_AYAR, kapali: (Array.isArray(g.kapali) ? g.kapali : []).filter((k) => KURAL.has(k) && k !== COZULEMEDI), onem, limit };
+  return { ...VARSAYILAN_AYAR, kapali: kapali.filter((k) => KURAL.has(k) && k !== COZULEMEDI), onem, limit };
 }

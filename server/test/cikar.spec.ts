@@ -30,6 +30,9 @@ it('metadata yanıtını modele çevirir', () => {
   expect(modelCevir({ fields: [{ name: 'A', src_tables: ['T', '$Syn 1 Table'], cardinal: 3 }], tables: [{ name: 'T', no_of_rows: 9 }, { name: '$Syn 1 Table', no_of_rows: 1 }] })).toEqual({ tablolar: [{ ad: 'T', satir: 9 }], alanlar: [{ ad: 'A', tablolar: ['T'], farkli: 3, sistem: undefined }] });
   expect(modelCevir({ has_section_access: true, fields: [{ name: 'A', src_tables: ['T'], cardinal: 3, byte_size: 40, is_numeric: false }], tables: [{ name: 'T', no_of_rows: 9 }] })).toMatchObject({ sectionAccess: true, alanlar: [{ bayt: 40, sayisal: false }] });
   expect(() => modelCevir({})).toThrow();
+  const dolu = (...n: number[]) => modelCevir({ fields: n.map((x, i) => ({ name: `f${i}`, src_tables: ['T'], cardinal: 3, total_count: x })), tables: [{ name: 'T', no_of_rows: 9 }] }).alanlar.map((x) => x.dolu);
+  expect(dolu(9, 5, 0)).toEqual([9, 5, undefined]);
+  expect(dolu(9, 9)).toEqual([undefined, undefined]); // boşların sayılmadığına dair kanıt yok
 });
 
 it('ifadenin nesnedeki yeri', () => {

@@ -133,7 +133,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
       </div>
       {s.modelHata && (
         <div className="banner" title={s.modelHata}>
-          Veri modeli okunamadı. Modele bakan kurallar (D1, D7-D9, D11, B6, C9, E1, E9, J1-J5 ve H1'in alan kontrolü) bu app'te çalışmadı ya da eksik çalıştı. Neden: {s.modelHata}
+          Veri modeli okunamadı. Modele bakan kurallar (D1, D7-D9, D11, D15, B6, C9, E1, E9, E13, J1-J10 ve H1'in alan kontrolü) bu app'te çalışmadı ya da eksik çalıştı. Neden: {s.modelHata}
         </div>
       )}
       {a.hata && <div className="banner">Son okuma hata verdi, eski sonuç gösteriliyor: {a.hata}</div>}

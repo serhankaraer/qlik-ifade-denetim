@@ -30,6 +30,8 @@ export interface Acilmis {
   /** kullanılan değişkenler (iç içe olanlar dahil) */
   degiskenler: string[];
   tanimsiz: string[];
+  /** çağrıda tanımın kullandığından ($1, $2…) çok parametre var */
+  fazla: { ad: string; verilen: number; beklenen: number; ham: string }[];
   /** iç içe değişken zinciri: ['v1','v2'] (2 ve daha derinse) */
   zincir?: string[];
 }
@@ -87,7 +89,7 @@ export function yorumsuz(x: string, desen = PARCALAR): string {
 /** Değişkenleri ($(v), $(v(a,b))) metin olarak açar; hesaplanan genişletmelerin yerine yer tutucu koyar. Açıklamalar atılır. */
 export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
   const kucuk = new Map([...tanimlar.keys()].map((k) => [k.toLowerCase(), k]));
-  const r: Acilmis = { ozgun: yorumsuz(ozgun), metin: '', yt: [], parcalar: [], degiskenler: [], tanimsiz: [] };
+  const r: Acilmis = { ozgun: yorumsuz(ozgun), metin: '', yt: [], parcalar: [], degiskenler: [], tanimsiz: [], fazla: [] };
   const koy = (y: YerTutucu) => `${YT_BAS}${r.yt.push(y) - 1}${YT_SON}`;
 
   const cevir = (x: string, yol: string[], parca?: (metin: string, s: number, e: number, degisken?: string) => void): string => {
@@ -135,6 +137,9 @@ export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
         continue;
       }
       const arg = m?.[2] !== undefined ? bol(m[2]).map((a) => a.trim()) : [];
+      const verilen = arg.map((a) => a !== '').lastIndexOf(true) + 1;
+      const beklenen = Math.max(0, ...[...tanim.matchAll(/\$([1-9])/g)].map((y) => Number(y[1])));
+      if (verilen > beklenen && !r.fazla.some((y) => y.ham === ham)) r.fazla.push({ ad: gercek, verilen, beklenen, ham });
       tanim = tanim.replace(/\$([1-9])/g, (_, n) => arg[Number(n) - 1] ?? '');
       if (!tanim.trim()) ekle(koy({ tur: 'bos', ad: gercek, ham }), k, i, gercek);
       else if (tanim.trimStart().startsWith('=')) ekle(koy({ tur: 'degisken', ad: gercek, ifade: tanim.trimStart().slice(1), ham }), k, i, gercek);

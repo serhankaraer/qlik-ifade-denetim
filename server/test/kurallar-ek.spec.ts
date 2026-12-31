@@ -1,5 +1,5 @@
 import { ayAdi, bayrakAdi, oranAdi, zamanAdi } from '../src/kural/alan-adi';
-import { denetle } from '../src/kural/denetle';
+import { denetle, VARSAYILAN_AYAR } from '../src/kural/denetle';
 import { modelCevir } from '../src/qlik/engine';
 import type { AppIcerik, HamIfade, HamNesne, Model, ModelAlani } from '../src/tipler';
 
@@ -16,7 +16,7 @@ type N = { boyut?: string[]; tip?: string; ifadeler?: HamIfade[]; model?: Model;
 const calis = (olcu: string | undefined, o: N = {}) => {
   const n: HamNesne = { id: 'n', tip: o.tip ?? 'barchart', baslik: 'n', hiperkup: true, hesaplamaKosulu: true, kolon: 2, boyutlar: (o.boyut ?? []).map((x) => ({ alanlar: [x] })), ifadeler: [...(olcu ? [{ yer: 'Ölçü' as const, metin: olcu }] : []), ...(o.ifadeler ?? [])] };
   const ic: AppIcerik = { nesneler: [n], degiskenler: Object.entries(o.v ?? {}).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [], model: o.model ?? MODEL };
-  return denetle(ic);
+  return denetle(ic, { ...VARSAYILAN_AYAR, kapali: [] });
 };
 const kod = (x: string, o?: N) => calis(x, o).bulgular.map((b) => b.kural);
 const bul = (k: string, x: string | undefined, o?: N) => calis(x, o).bulgular.find((b) => b.kural === k);

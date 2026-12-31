@@ -5,10 +5,13 @@ import type { DenetimAyari, Limitler, Onem } from '../tipler';
 
 const LIMIT_AD: Record<keyof Limitler, [string, string]> = {
   tabloKolon: ['I1', 'Hesaplama koşulu istenen tablo: en az kolon'],
-  tabloDeger: ['I1', 'Hesaplama koşulu istenen tablo: boyutunda en az farklı değer'],
+  tabloDeger: ['I1, I7', 'Hesaplama koşulu istenen tablo: boyutunda en az farklı değer'],
+  kayitBoyut: ['I7', 'Kayıt düzeyinde liste: en az boyut'],
+  seyrekSatir: ['J10', 'Seyrek alan aranan tablo: en az satır'],
+  seyrekYuzde: ['J10', 'Seyrek alan: dolu satır en çok yüzde kaç'],
   ayrintiDeger: ['J1, J4', 'Gerektiğinden ayrıntılı ya da geniş saklanan alan: en az farklı değer'],
   anahtarDeger: ['J3, D11', 'AutoNumber istenen metin anahtar ve Aggr boyutu olan anahtar: en az farklı değer'],
-  buyukTablo: ['D7', 'Boyut ile ölçü arasında büyük sayılan tablo: en az satır'],
+  buyukTablo: ['D7, D1', 'Büyük sayılan tablo: en az satır (D7: boyut ile ölçü arasında; D1: ölçünün dışındaki tablo, altında kalırsa Uyarı)'],
   sabitAlan: ['E7', 'Set analysis’te sabit koşul: en az alan'],
   esitlemeDeger: ['E1', 'Alanı alana eşitleme: bundan çok farklı değer varsa'],
   aramaDeger: ['E8', 'Jokerli arama: bundan çok farklı değer varsa Uyarı olur'],

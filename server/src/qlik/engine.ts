@@ -3,7 +3,7 @@ import WebSocket from 'ws';
 import type { QlikConfig } from '../config';
 import { ac } from '../ifade/ac';
 import type { AppIcerik, HamDegisken, HamNesne, HamYerImi, Model, ModelAlani } from '../tipler';
-import { gecenMetinler, nesneleriCikar, yerImiCevir, type Kutuphane, type NesneAgaci } from './cikar';
+import { bicimOku, gecenMetinler, nesneleriCikar, yerImiCevir, type Kutuphane, type NesneAgaci } from './cikar';
 import { getirici, kullaniciBasligi, sertifikaOku, type Sertifika, type Yanit } from './istek';
 import type { AppKaydi, Kaynak } from './kaynak';
 import { QrsListesi } from './qrs';
@@ -27,15 +27,23 @@ const satirOku = (x: any) => (x === undefined || x === null || x === '' || !Numb
 /** Alan etiketleri: günler hem $date hem $timestamp, saatli değerler yalnız $timestamp taşır */
 const tarihOku = (t: any): ModelAlani['tarih'] => (!Array.isArray(t) || !t.length ? undefined : t.includes('$date') ? 'tarih' : t.includes('$timestamp') ? 'zaman' : 'degil');
 
+/** total_count: alanın kayıt sayısı. Anahtarda ve yalnız farklı değeri bilinen alanda 0 gelir, o zaman bilinmiyor sayılır */
+const doluOku = (f: any): number | undefined => (f.distinct_only || typeof f.total_count !== 'number' ? undefined : f.total_count > 0 ? f.total_count : f.cardinal === 0 ? 0 : undefined);
+
 /** /data/metadata yanıtı → model. Sentetik ($Syn) ve sistem tabloları atılır. */
 export function modelCevir(d: any): Model {
   if (!Array.isArray(d?.fields) || !Array.isArray(d?.tables)) throw new Error('beklenmeyen yanıt (fields/tables yok)');
   const sistem = (t: any) => !!t.is_system || /^\$/.test(t.name);
   const tablolar = d.tables.filter((t: any) => !sistem(t)).map((t: any) => ({ ad: String(t.name), satir: satirOku(t.no_of_rows) }));
   const var_ = new Set(tablolar.map((t: { ad: string }) => t.ad));
+  const satir = new Map<string, number>(tablolar.map((t: { ad: string; satir: number }) => [t.ad, t.satir]));
+  const alanlar: ModelAlani[] = d.fields.map((f: any) => ({ ad: String(f.name), tablolar: (f.src_tables ?? []).map(String).filter((t: string) => var_.has(t)), farkli: Number(f.cardinal) || 0, sistem: f.is_system || undefined, bayt: typeof f.byte_size === 'number' ? f.byte_size : undefined, sayisal: typeof f.is_numeric === 'boolean' ? f.is_numeric : undefined, tarih: tarihOku(f.tags), dolu: doluOku(f), tekSecim: f.always_one_selected || undefined }));
+  // Hiçbir alanda sayı satır sayısının altına inmiyorsa Qlik boşları da saymış olabilir: "boş yok" denmez, bilinmiyor sayılır
+  const eksik = (a: ModelAlani) => a.dolu !== undefined && a.tablolar.length === 1 && a.dolu < satir.get(a.tablolar[0])!;
+  if (!alanlar.some(eksik)) for (const a of alanlar) a.dolu = undefined;
   return {
     tablolar,
-    alanlar: d.fields.map((f: any) => ({ ad: String(f.name), tablolar: (f.src_tables ?? []).map(String).filter((t: string) => var_.has(t)), farkli: Number(f.cardinal) || 0, sistem: f.is_system || undefined, bayt: typeof f.byte_size === 'number' ? f.byte_size : undefined, sayisal: typeof f.is_numeric === 'boolean' ? f.is_numeric : undefined, tarih: tarihOku(f.tags) })),
+    alanlar,
     sectionAccess: typeof d.has_section_access === 'boolean' ? d.has_section_access : undefined,
   };
 }
@@ -47,6 +55,7 @@ export function tablolardanModel(qtr: any[]): Model {
     for (const f of t.qFields ?? []) {
       const a = alan.get(f.qName) ?? { ad: String(f.qName), tablolar: [], farkli: 0, tarih: tarihOku(f.qTags) };
       a.tablolar.push(String(t.qName));
+      a.dolu = a.tablolar.length === 1 && Number.isFinite(f.qnNonNulls) ? Number(f.qnNonNulls) : undefined;
       a.farkli = Math.max(a.farkli, Number(f.qnTotalDistinctValues) || 0);
       alan.set(f.qName, a);
     }
@@ -168,7 +177,7 @@ export class QlikKaynagi implements Kaynak {
     await sinirli(olculer, 8, (x) =>
       dene(x.qMeta?.title, async () => {
         const p = await (await doc.getMeasure(x.qInfo.qId)).getProperties();
-        kut.olcu.set(x.qInfo.qId, { ad: String(p.qMetaDef?.title ?? p.qMeasure?.qLabel ?? ''), ifade: String(p.qMeasure?.qDef ?? '') });
+        kut.olcu.set(x.qInfo.qId, { ad: String(p.qMetaDef?.title ?? p.qMeasure?.qLabel ?? ''), ifade: String(p.qMeasure?.qDef ?? ''), bicim: bicimOku(p.qMeasure?.qNumFormat) });
       }),
     );
     await sinirli(boyutlar, 8, (x) =>
@@ -197,7 +206,7 @@ export class QlikKaynagi implements Kaynak {
       nesneler,
       gecenAlanlar: [...gecen],
       degiskenler,
-      anaOlculer: [...kut.olcu].map(([id, v]) => ({ id, ...v })),
+      anaOlculer: [...kut.olcu].map(([id, v]) => ({ id, ad: v.ad, ifade: v.ifade })),
       anaBoyutlar: [...kut.boyut].map(([id, v]) => ({ id, ...v })),
       yerImleri: await this.yerImleri(doc),
       okunamayan,
