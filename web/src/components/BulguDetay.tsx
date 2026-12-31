@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { katmanlar } from '../../../server/src/ifade/ac';
 import { kararVer } from '../api';
-import { baytYaz, bekliyor, ISARET_AD, nesneAdresi, onayli, say, sayiYaz, TUR_AD, zaman } from '../suz';
+import { baytYaz, bekliyor, ISARET_AD, nesneAdresi, onayli, say, sayiYaz, sinifMi, TUR_AD, zaman } from '../suz';
 import type { Bulgu, IfadeOzet, Kural, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
-import { Kopyala, Onemli, Sayilar } from './Parcalar';
+import { Kopyala, Onemli, Renkli, Sayilar } from './Parcalar';
 
 export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti, onKural }: { /** kural rehberini açar */ onKural: (id: string) => void; s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; kim: string; hubUrl?: string; /** orta panelde bulguya gider */ onGit: (b: Bulgu) => void; onNesne: (id: string) => void; onDegisti: () => void }) {
   if (!b) return <div className="details muted">Ayrıntısını görmek için listeden bir bulgu seçin.</div>;
@@ -44,14 +45,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
 
       {i && (
         <>
-          <h4>İfade</h4>
-          <Ifade metin={i.acik ?? i.metin} bas={b.bas} son={b.son} />
-          {i.acik && (
-            <>
-              <h4>Yazıldığı gibi{b.degisken ? `, sorunlu parça ${b.degisken} değişkeninde` : ''}</h4>
-              <pre className="ifade">{i.metin}</pre>
-            </>
-          )}
+          <Ifade key={`${s.app.id}|${b.ifade}`} i={i} b={b} tanim={s.degiskenTanimlari} />
         </>
       )}
 
@@ -59,7 +53,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
 
       <h4>Bulgu</h4>
       <p><Onemli o={b.onem} /> <b>{kisaAd(k)}</b> <span className="kod">{b.kural}</span> <span className="muted">{k && TUR_AD[k.tur]}</span></p>
-      {k && k.onem !== 'cozulemedi' && <p><button className="link" onClick={() => onKural(b.kural)}>Kural bilgisi ve test sonucu</button></p>}
+      {k && !sinifMi(k.onem) && <p><button className="link" onClick={() => onKural(b.kural)}>Kural bilgisi ve test sonucu</button></p>}
       <p>{b.aciklama}</p>
       <h4>Etki</h4>
       <p>{k?.etki}.</p>
@@ -80,7 +74,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
       {b.oneri && (
         <>
           <h4>Bu ifade için öneri</h4>
-          <pre className="ifade oneri">{b.oneri}</pre>
+          <pre className="ifade oneri"><Renkli metin={b.oneri} /></pre>
           <Kopyala metin={b.oneri} /> <span className="muted small">Uygulamadan önce eski ve yeni rakamı karşılaştırın.</span>
         </>
       )}
@@ -113,14 +107,57 @@ export function BolumYazi({ i }: { i: IfadeOzet }) {
   );
 }
 
-function Ifade({ metin, bas, son }: { metin: string; bas?: number; son?: number }) {
-  if (bas === undefined || son === undefined || bas < 0 || son > metin.length) return <pre className="ifade">{metin}</pre>;
+/** Değişkenler açılmış hali; iç içe değişken varsa katman katman, metin seçen açılım varsa olası yazımlar */
+function Ifade({ i, b, tanim }: { i: IfadeOzet; b: Bulgu; tanim?: Record<string, string> }) {
+  const k = useMemo(() => {
+    const m = new Map(Object.entries(tanim ?? {}));
+    const x = katmanlar(i.metin, m);
+    // bulgunun yeri, $(=…) içi açılmamış metne göre yazılıdır; tam açık metindeki yeri aynı açılımla bulunur
+    const tam = x.metin[x.metin.length - 1];
+    const temel = i.acik ?? i.metin;
+    const ac = (y: string) => { const z = katmanlar(y, m).metin; return z[z.length - 1]; };
+    let yer: [number, number] | undefined;
+    if (b.bas !== undefined && b.son !== undefined) {
+      if (temel === tam) yer = [b.bas, b.son];
+      else if (ac(temel) === tam) {
+        const parca = ac(temel.slice(b.bas, b.son));
+        const bas = ac(temel.slice(0, b.bas)).length;
+        if (tam.startsWith(parca, bas)) yer = [bas, bas + parca.length];
+        else if (tam.includes(parca)) yer = [tam.indexOf(parca), tam.indexOf(parca) + parca.length];
+      }
+    }
+    return { ...x, yer, adlar: new Set(m.keys()) };
+  }, [i, b, tanim]);
+  const son = k.ad.length;
+  const [secilen, setSecilen] = useState<number>();
+  const n = Math.min(secilen ?? son, son);
+  // tam açıkken yeri bulunamayan parça hiç işaretlenmez; değişkensiz ifadede metin aynen gösterilir
+  const metin = n === 0 ? i.metin : k.metin[n];
+  const yer = son === 0 && !i.acik ? [b.bas, b.son] : n === son ? k.yer : undefined;
   return (
-    <pre className="ifade">
-      {metin.slice(0, bas)}
-      <mark>{metin.slice(bas, son)}</mark>
-      {metin.slice(son)}
-    </pre>
+    <>
+      <h4>İfade</h4>
+      {son > 0 && (
+        <>
+          <p className="muted small">{son === 1 ? 'Değişken var, tek katman.' : `İç içe değişken var, ${son} katman.`}{b.degisken ? ` Sorunlu parça ${b.degisken} değişkeninde.` : ''}</p>
+          <div className="seg small katman" role="group" aria-label="Değişken katmanı">
+            {k.metin.map((_, x) => (
+              <button key={x} className={x === n ? 'on' : ''} aria-pressed={x === n} title={x ? `Açılan: ${k.ad.slice(0, x).flat().join(', ')}` : 'Değişkenler açılmadan'} onClick={() => setSecilen(x)}>
+                {x === 0 ? 'Yazıldığı gibi' : x === son ? 'Tamamı açık' : `${x}. katman`}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <pre className="ifade"><Renkli metin={metin} bas={yer?.[0]} son={yer?.[1]} degiskenler={k.adlar} /></pre>
+      {son > 0 && n > 0 && <p className="muted small">{son === 1 ? 'Açılan' : `${n}. katmanda açılan`}: {k.ad[n - 1].join(', ')}</p>}
+      {i.olasi && (
+        <details className="olasi" open={i.olasi.n <= 3}>
+          <summary>$(…) açılımının {sayiYaz(i.olasi.n)} olası yazımı var{i.olasi.n > i.olasi.l.length && i.olasi.n > 20 ? `, ilk ${i.olasi.l.length} tanesi denetlendi` : ', hepsi denetlendi'}</summary>
+          {i.olasi.l.map((x) => <pre key={x} className="ifade"><Renkli metin={x} degiskenler={k.adlar} /></pre>)}
+        </details>
+      )}
+    </>
   );
 }
 
@@ -143,7 +180,7 @@ function Otekiler({ s, b, kural, onGit }: { s: Sonuc; b: Bulgu; kural: Map<strin
               <div>
                 {x.id === b.id ? <b>{kisaAd(kural.get(x.kural))}</b> : <button className="link" title="Orta panelde bu bulguya git" onClick={() => onGit(x)}>{kisaAd(kural.get(x.kural))}</button>} <span className="kod">{x.kural}</span>
                 {onayli(x) && <span className="rozet">onaylı bilinçli</span>}
-                <code className="tek" title={x.parca}>{x.parca}</code>
+                <code className="tek" title={x.parca}><Renkli metin={x.parca} /></code>
                 <span className="muted small">{x.aciklama}</span>
               </div>
             </li>

@@ -9,7 +9,7 @@ import { parseCookies, SessionSigner } from '../auth/session';
 import type { AppConfig } from '../config';
 import { VARSAYILAN_AYAR } from '../kural/denetle';
 import { kanitOku } from '../kural/kanit';
-import { COZULEMEDI, KURAL, KURALLAR } from '../kural/katalog';
+import { KURAL, KURALLAR, SINIF } from '../kural/katalog';
 import { APP_CONFIG, TaramaService } from '../tarama/tarama.service';
 import type { Sonuc } from '../tipler';
 
@@ -173,7 +173,7 @@ export class DenetimController {
   @Get('kurallar')
   kurallar(@Req() req: Request) {
     const k = this.kim(req);
-    return { kurallar: [...KURALLAR, KURAL.get(COZULEMEDI)!], ayar: this.tarama.kuralAyari, varsayilan: VARSAYILAN_AYAR, yonetici: k.access.yonetici };
+    return { kurallar: [...KURALLAR, ...[...SINIF].map((k) => KURAL.get(k)!)], ayar: this.tarama.kuralAyari, varsayilan: VARSAYILAN_AYAR, yonetici: k.access.yonetici };
   }
 
   @Post('ayar')

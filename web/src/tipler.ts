@@ -22,6 +22,8 @@ export interface KanitSatiri {
   /** ortanca süre */
   ms?: number | null;
   ilkMs?: number | null;
+  /** hatalı yazıma göre kaç kat hızlı (1'den küçükse yavaş, 1: ölçülebilir fark yok) */
+  kat?: number;
   enAzMs?: number | null;
   enCokMs?: number | null;
   /** bellek testinde */

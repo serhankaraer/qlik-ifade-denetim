@@ -260,3 +260,14 @@ code.tanim { white-space: pre-wrap; }
 .rehber .rol.hatali { color: var(--kritik); } .rehber .rol.dogru { color: #1e7a3c; }
 .veri { display: flex; flex-wrap: wrap; gap: 16px; } .veri .tablo { width: auto; border: 1px solid #dde3ea; } .veri .tablo th { position: static; } .veri .tablo td { padding: 3px 10px; } .veri caption { text-align: left; font-weight: 600; font-size: 12px; padding: 2px 0; }
 .rehber .tablo th.r { text-align: right; }
+
+/* ifade renkleri: Qlik ifade ekranındaki ayrım (fonksiyon, alan, değişken, metin) */
+.r-fn { color: #0b5cad; } .r-alan { color: #8a5a00; } .r-metin { color: #1e7a3c; } .r-sayi { color: #b0307a; } .r-degisken { color: #6b3fa0; font-weight: 600; } .r-anahtar { color: #0b5cad; font-weight: 600; } .r-aciklama { color: #7b8794; font-style: italic; }
+pre.ifade mark { color: inherit; box-shadow: 0 0 0 1px #f0a8a0; }
+.katman { flex-wrap: wrap; row-gap: 4px; margin: 4px 0; }
+.olasi { margin: 6px 0; } .olasi summary { cursor: pointer; font-size: 12px; color: #52606d; }
+.chip.tur-s.on { background: #2f6db5; color: #fff; border-color: #2f6db5; }
+:root { --dinamik: #0f6b6b; --dinamik-bg: #dff3f2; }
+.chip.dinamik.on, .say.dinamik { background: var(--dinamik-bg); color: var(--dinamik); border-color: var(--dinamik); }
+.onem.dinamik { background: var(--dinamik-bg); color: var(--dinamik); } .onem.dinamik:empty { background: #35a3a0; }
+.kutu.dinamik b { color: var(--dinamik); }

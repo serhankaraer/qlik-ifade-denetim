@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ayarKaydet, type KuralBilgisi } from '../api';
-import { ONEM_AD, ONEMLER } from '../suz';
+import { ONEM_AD, ONEMLER, sinifMi } from '../suz';
 import type { DenetimAyari, Limitler, Onem } from '../tipler';
 
 const LIMIT_AD: Record<keyof Limitler, [string, string]> = {
@@ -31,8 +31,8 @@ export function Ayarlar({ bilgi, onKapat, onKaydet }: { bilgi: KuralBilgisi; onK
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onKapat]);
-  // ayrıştırılamayan ifade kural değil, ayrı kategori: kapatılamaz
-  const kurallar = bilgi.kurallar.filter((k) => k.onem !== 'cozulemedi');
+  // ayrıştırılamayan ve dinamik ifade kural değil, ayrı sınıf: kapatılamaz
+  const kurallar = bilgi.kurallar.filter((k) => !sinifMi(k.onem));
   const gruplar = [...new Set(kurallar.map((k) => k.grup))];
   return (
     <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && onKapat()}>
@@ -74,7 +74,7 @@ export function Ayarlar({ bilgi, onKapat, onKaydet }: { bilgi: KuralBilgisi; onK
                           }}
                         >
                           <option value="">Varsayılan ({ONEM_AD[k.onem]})</option>
-                          {ONEMLER.filter((o) => o !== 'cozulemedi').map((o) => (
+                          {ONEMLER.filter((o) => !sinifMi(o)).map((o) => (
                             <option key={o} value={o}>Hep {ONEM_AD[o]}</option>
                           ))}
                         </select>

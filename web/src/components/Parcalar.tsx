@@ -1,8 +1,16 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { isaretle, renklendir, type RenkParcasi } from '../renk';
 import { ONEM_AD, ONEMLER, sayiYaz, toplam, type OnemSayisi } from '../suz';
 import type { Onem } from '../tipler';
 
 export const Onemli = ({ o, kisa }: { o: Onem; kisa?: boolean }) => <span className={`onem ${o}`}>{kisa ? '' : ONEM_AD[o]}</span>;
+
+/** İfadeyi Qlik'in ifade ekranındaki gibi renklendirir; bas-son arası bulgunun parçasıdır */
+export const Renkli = memo(function Renkli({ metin, bas, son, degiskenler }: { metin: string; bas?: number; son?: number; degiskenler?: ReadonlySet<string> }) {
+  const p = useMemo(() => isaretle(renklendir(metin, degiskenler), bas, son), [metin, bas, son, degiskenler]);
+  const ciz = (l: RenkParcasi[]) => l.map((x) => (x.t ? <span key={x.s} className={`r-${x.t}`}>{metin.slice(x.s, x.e)}</span> : metin.slice(x.s, x.e)));
+  return <>{ciz(p.once)}{!!p.ic.length && <mark>{ciz(p.ic)}</mark>}{ciz(p.sonra)}</>;
+});
 
 /** top: birden çok önem varsa toplam da yazılır */
 export function Sayilar({ s, top }: { s?: OnemSayisi; top?: boolean }) {

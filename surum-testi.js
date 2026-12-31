@@ -214,10 +214,20 @@ function kanitUret(referans) {
   const ac = oku('kural-aciklamalari.json');
   const script = { 1: fs.readFileSync(yol('test-veri.qvs'), 'utf8'), 2: fs.readFileSync(yol('test-veri2.qvs'), 'utf8') };
   const kosuOf = (id) => referans.kosular.filter((k) => k.dogruluk[id] || k.hiz[id] || (id === 'P00' && k.onbellek) || k.bellek?.[id]).at(-1);
-  // Açıklamadaki {P01|If}, {T04|0}, {T16|toplam} yerlerine son koşunun ölçümü yazılır
+  // Kaç kat: küçük farklar ölçüm oynaması olduğu için oran yazılmaz (null)
+  const kat = (a, b) => (Math.abs(a - b) < 10 || Math.abs(a - b) < b * 0.1 ? null : a / Math.max(b, 1));
+  const katYaz = (x) => `${x.toLocaleString('tr-TR', { maximumFractionDigits: x < 10 ? 1 : 0 })} kat`;
+  // {P01|If/Set}: If'in süresi Set'inkinin kaç katı. Açıklamadaki {P01|If}, {T04|0}, {T16|toplam} yerlerine son koşunun ölçümü yazılır
   const doldur = (m) =>
     m.replace(/\{([TPM]\d+b?)\|([^{}|]+)(?:\|(\w+))?\}/g, (_, id, ad, alan) => {
       const k = kosuOf(id);
+      if (ad.includes('/')) {
+        const sureOf = (x) => { const v = id === 'P00' ? k.onbellek[x] : k.hiz[id][x]?.[alan || 'ms']; if (v == null) throw new Error(`${id} testinde "${x}" yok`); return v; };
+        const [a, b] = ad.split('/').map(sureOf);
+        const o = kat(a, b);
+        if (o === null) throw new Error(`${id}: ${ad} farkı ölçülemeyecek kadar küçük, metni düzeltin`);
+        return katYaz(o);
+      }
       if (id === 'P00') return sure(k.onbellek[ad]);
       if (id[0] === 'M') return boyut(k.bellek[id][ad]);
       if (id[0] === 'T') return sayi(ad === 'toplam' ? k.dogruluk[id].toplam[0] : k.dogruluk[id].satirlar[0][Number(ad)]);
@@ -270,7 +280,7 @@ function kanitUret(referans) {
             const o = r[ad];
             return { rol: ROL_AD[rol(t.id, k, i, adlar.length)], ad, ifade: temiz(v.at(-1)), ...(v.length > 1 ? { boyutlar: v.slice(0, -1).map(temiz) } : {}), sonuc: sayi(o.sonuc) + (o.satir ? ` (${bin(o.satir)} satır)` : ''), ms: o.ms, ...(o.ilk !== undefined ? { ilkMs: o.ilk } : {}), enAzMs: o.enAz, enCokMs: o.enCok };
           }),
-          yorum: t.olcut === 'enCok' ? 'Boyut ilk turdan sonra önbellekten geldi; gerçek hesap süresi için en uzun süreye bakın.' : t.id === 'P16' ? 'Sonuçlar farklı görünür, çünkü Pick’li tablonun toplam satırı boştur ve son satır yazılmıştır.' : t.id === 'P25' ? 'Sonuç sütunu toplam satırıdır; oranın toplamı 1 olmalıdır.' : '',
+          yorum: t.olcut === 'enCok' ? 'Boyut ilk turdan sonra önbellekten geldi; oran ilk hesaptan alındı.' : t.id === 'P16' ? 'Sonuçlar farklı görünür, çünkü Pick’li tablonun toplam satırı boştur ve son satır yazılmıştır.' : t.id === 'P25' ? 'Sonuç sütunu toplam satırıdır; oranın toplamı 1 olmalıdır.' : '',
         });
       }
       for (const t of T.bellek.filter(ilgili)) {
@@ -281,10 +291,17 @@ function kanitUret(referans) {
       }
     }
     const tablolar = [...new Set([...onEk].flatMap((x) => { const [no, p] = x.split('/'); return (TABLO[no][p] || []).map((ad) => `${no}/${ad}`); }))].map((x) => { const [no, ad] = x.split('/'); return tabloOku(script[no], ad); });
-    const veri = [...[...onEk].map((x) => VERI[x]).filter(Boolean), ...(buyuk ? [`Süre ve bellek, ${bin(buyuk)} satırlık örnek hareket tablosunda ölçüldü.`] : [])].join(' ');
+    const veri = [...[...onEk].map((x) => VERI[x]).filter(Boolean), ...(buyuk ? [`Hız ve bellek, ${bin(buyuk)} satırlık örnek hareket tablosunda ölçüldü.`] : [])].join(' ');
     if ((a.olcum === 'olculmedi') !== !kanit.length) throw new Error(`${k}: "${a.olcum}" yazıyor ama ${kanit.length} kanıt var`);
     cikti.kurallar[k] = { olcum: a.olcum, aciklama: a.aciklama, ornek: { yanlis: a.yanlis, dogru: a.dogru }, sonuc: doldur(a.sonuc), veri, tablolar, kanit };
   }
+  // Ekranda süre yerine hatalı yazıma göre kaç kat olduğu gösterilir
+  for (const r of Object.values(cikti.kurallar))
+    for (const t of r.kanit) {
+      const olcut = /ilk hesaptan/.test(t.yorum) ? 'enCokMs' : 'ms';
+      const temel = t.satirlar.find((s) => s.rol === 'hatali' && s[olcut] != null);
+      if (temel) for (const s of t.satirlar) if (s !== temel && s[olcut] != null) s.kat = kat(temel[olcut], s[olcut]) === null ? 1 : Number((temel[olcut] / Math.max(s[olcut], 1)).toPrecision(4));
+    }
   fs.writeFileSync(yol('kural-kanit.json'), `${JSON.stringify(cikti, null, 1)}\n`, 'utf8');
   console.log(`kural-kanit.json yazıldı: ${Object.keys(cikti.kurallar).length} kural, ${cikti.kosular.length} koşu`);
 }

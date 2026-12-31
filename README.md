@@ -150,7 +150,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 
 - **App listesi:** arama kutusu app, stream, sahip ve son değiştirende arar; birden çok kelime yazılırsa hepsi geçmelidir. Stream, app, sahip ve son değiştiren süzgeçlerinde birden çok seçim yapılır: aynı süzgeçte seçilenlerden herhangi birine, farklı süzgeçlerin hepsine uyanlar listelenir. Bir süzgecin seçenekleri öbürlerine göre daralır (stream seçilince yalnız o stream'in app'leri ve kişileri).
 - **Tüm app'ler:** üç görünüm vardır: App'ler, Nesneler (düzeltmeye nereden başlanacağı) ve Hata türleri (kaç app'te, kaç nesnede). Önem, hata türü, nesne tipi ve hız/doğruluk/bakım süzgeçlerinde birden çok seçim yapılır; hata türü listesinin içinde aranabilir. Sütun başlığına tıklanınca sıralanır. Süzgeç, açılan app'in içinde de geçerli kalır.
-- **Kategoriler:** Kritik, Uyarı, Bilgi ve **Ayrıştırılamadı**. Sonuncusu, uygulamanın çözemediği için hiçbir kuraldan geçmeyen ifadelerdir. Qlik'in kendisi sözdizimi hatası bildirdiyse H1 (Kritik) yazılır.
+- **Kategoriler:** Kritik, Uyarı, Bilgi, **Ayrıştırılamadı** ve **Dinamik ifade**. Ayrıştırılamadı, uygulamanın çözemediği için hiçbir kuraldan geçmeyen ifadelerdir. Dinamik ifade, metni çalışma anında üretildiği için elle bakılması gerekenlerdir; hata sayısına girmez. Qlik'in kendisi sözdizimi hatası bildirdiyse H1 (Kritik) yazılır.
 - **Son değiştiren:** app'in sayfa, ana öğe ve değişkenlerinde en son değişikliği yapan kişi (QRS `modifiedByUserName`). `INTERNAL` servis hesapları kişi sayılmaz.
 - **Nesneler ve İfadeler:** nesne ve ifade başına toplam hata sayısı yazar; kritiğe, toplama ya da ada göre sıralanır. Nesneler sayfalara göre gruplanır, istenirse tek listede sıralanır. Kişisel sayfalar ve topluluk sayfaları ayrı ayrı hariç tutulabilir. Sayfa adının yanında id'si ve **Sayfayı aç** bağlantısı vardır.
 - **Ayrıntı (sağ panel):** nesnenin türü ve id'si, ifadenin nesnede yazıldığı bölüm (ör. "Ölçü 2: Tahsilat › Sıralama") ve **Nesneyi aç**: nesne Qlik'te tek başına açılır (`/single/?appid=…&obj=…`). **Bu ifadedeki bütün bulgular** özeti ve sayıyı gösterir; açılınca liste gelir, tıklanan bulgu orta panelde açılır. Bağlantılar `qlik.hubUrl` boşsa görünmez; sanal proxy varsa adrese önekini ekleyin.
@@ -160,7 +160,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 - **Modele taşınacaklar:** script'te yapılacak iş, taslak satırı ve bu işle sadeleşecek nesne sayısı. En çok nesneyi etkileyen önce gelir.
 - **Alanlar:** veri modelindeki alanların ve tabloların bulguları (J1-J10), bellekte en çok yer kaplayan önce. Alanın tablosu, farklı değer sayısı ve bellekteki boyutu yazar.
 - **Bilinçli işaretleme:** geliştirici nedenini yazıp onaya gönderir. Onaylanana kadar hata sayılır. Onaylanınca hata sayılarından düşer; kendi kategorisinde "onaylı bilinçli" etiketiyle ve ayrıca **Bilinçliler** sekmesinde görünür. Reddedilirse hata olarak kalır. İşaret istenirse app'teki bütün aynı parçalara uygulanır; ifadenin o parçası değişirse düşer. 1.4 öncesi işaretler onay bekliyor sayılır.
-- **Kural rehberi:** her kuralın açıklaması, örneği, etkisi, aksiyonu ve gerçek Qlik'te ölçülen sonucu (hatalı ve önerilen yazımın rakamı, süresi, Engine sürümü). Bulgunun ayrıntısındaki **Kural bilgisi ve test sonucu** bağlantısıyla da açılır. Ölçülmeyen kuralda bu yazar. Sonuçlar kök klasördeki `kural-kanit.json` dosyasından okunur; dosya değişince yeniden başlatmak gerekmez.
+- **Kural rehberi:** her kuralın açıklaması, örneği, etkisi, aksiyonu ve gerçek Qlik'te ölçülen sonucu (hatalı ve önerilen yazımın rakamı, kaç kat hızlı olduğu, Engine sürümü). Bulgunun ayrıntısındaki **Kural bilgisi ve test sonucu** bağlantısıyla da açılır. Ölçülmeyen kuralda bu yazar. Sonuçlar kök klasördeki `kural-kanit.json` dosyasından okunur; dosya değişince yeniden başlatmak gerekmez. Hız, Doğruluk ve Bakım düğmeleriyle süzülür.
 - **Kural ayarları:** kuralı kapatma, önemini değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
 
 ![Modele taşınacaklar](docs/02-model.png)
@@ -180,6 +180,14 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - **Açıklamalar** (`//` ve `/* */`) atılır: içlerindeki hesap, alan ve değişken bulgu üretmez, tekrar aramasında fark sayılmaz. Ekranda yazıldığı hali görünür.
+- **`$(…)` açılımları** dört türe ayrılır:
+  - *Sabit değişken* (`{<$(vFiltre)>}`): tanımı yerine konur.
+  - *Değer hesaplayan* (`Yil={$(=Max(Yil))}`): yerine tek bir değer varmış gibi dış ifade denetlenir, içteki hesap ayrıca denetlenir.
+  - *Metin seçen* (`$(=If(vSecim=1,'Sum(A)','Sum(B)'))`, `Pick`, `$(vOlcu_$(vSecim))`): her olası metin ayrı ifade gibi denetlenir. Bir ifadede en çok 20 olası yazım denetlenir; fazlası varsa Dinamik ifade bulgusu toplam sayıyı yazar.
+  - *Metin üreten* (`$(='Sum(' & vAlan & ')')`, formülü metin alanından okuyan `$(=Only(Formul))`): **Dinamik ifade** olur. İfadenin kalanı ayrıştırılabiliyorsa yine denetlenir.
+- **Değişken katmanları:** ayrıntı panelinde ifade yazıldığı gibi, katman katman ya da tamamı açılmış görülür; `$(=…)` içindeki değişkenler de açılır, tanımı `=` ile başlayan değişken `$(=tanım)` olarak yazılır. `$()` olmadan yazılan değişken adı (`vDonem='YTD'`) açılmaz, Qlik onu değer olarak okur.
+- **Renkler:** fonksiyon, alan, değişken ve metin Qlik’in ifade ekranındaki gibi ayrı renktedir; Qlik renk kodlarını yayımlamadığı için tonlar yaklaşıktır.
+- **Set işlemleri:** `Alan=-{'x'}` (x dışındaki bütün değerler), `{'a'}-{'b'}`, `P()+{…}`, `{-($+BM01)}` gibi yazımlar Qlik'in söz dizimine göre okunur. `=-{…}` kullanıcının o alandaki seçimini yok sayar, `-=` seçimin içinden çıkarır; aynı sayılmaz.
 - **Aynı set mi:** tekrar arayan bütün kurallar (A10, C3, C12, D6, E12, G1-G4, I3) koşul ve değer sırasını, tırnak ve `$` farkını, `+` ve `*` ile birleşen setlerin sırasını yok sayar.
 - **A14** (3 ve daha derin If): çözüm koşulun neye baktığına göre yazılır. Satırdan bağımsızsa (değişken, seçim fonksiyonu) kod döndüren tek değişken ve hesap başına değişken, hazır taslağıyla; satırdaki değerse KPI tablosu; kod çevirmeyse script kolonu; bir hesabın eşiğiyse If kalabilir. Koşuldaki alan nesnenin boyutu değilse değerinin seçimden mi satırdan mı geldiği anlaşılamaz, bulgu bunu söyler. Bu If için A4, A6 ve A7 ayrıca yazılmaz. Toplamın içindeki If'ler derin de olsa A1-A3'te kalır.
 - **H3** (eşittirli değişken): ölçünün tamamı değişkense Kritik, bir parçasıysa Uyarı.

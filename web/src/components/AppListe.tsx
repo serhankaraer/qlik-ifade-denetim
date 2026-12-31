@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { AppListesi, AppOzet, AramaDizini, Kural } from '../tipler';
-import { appSecenek, appSuz, appSuzgeciVar, BOS_APP_SUZGECI, dizinAppleri, dizinKurallari, dizinSuz, ONEM_AD, ONEMLER, sayiYaz, sirala, suzgecVar, topla, toplam, zaman, type AppAlani, type AppSira, type AppSuzgeci, type AramaSatiri, type HataTuru, type OnemSayisi, type Suzgec } from '../suz';
+import { appSecenek, appSuz, appSuzgeciVar, BOS_APP_SUZGECI, dizinAppleri, dizinKurallari, dizinSuz, ONEM_AD, ONEMLER, sayiYaz, sifir, sirala, suzgecVar, topla, toplam, zaman, type AppAlani, type AppSira, type AppSuzgeci, type AramaSatiri, type HataTuru, type OnemSayisi, type Suzgec } from '../suz';
 import { kisaAd } from './AppGorunum';
 import { asOptions, MultiSelect } from './MultiSelect';
 import { Liste, Sayilar } from './Parcalar';
@@ -212,4 +212,4 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
   );
 }
 const BOS_DIZIN: AramaDizini = { appler: {} };
-const SIFIR: OnemSayisi = { kritik: 0, uyari: 0, bilgi: 0, cozulemedi: 0 };
+const SIFIR: OnemSayisi = sifir();

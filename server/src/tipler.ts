@@ -1,6 +1,7 @@
 /** Sunucu ile arayüzün ortak tipleri (tek kaynak) */
 /** cozulemedi: ayrıştırılamayan ifade, kurallardan geçmedi */
-export type Onem = 'kritik' | 'uyari' | 'bilgi' | 'cozulemedi';
+/** dinamik: ifadenin bir parçası çalışma anında üretiliyor, elle bakılmalı; hata sayılmaz */
+export type Onem = 'kritik' | 'uyari' | 'bilgi' | 'cozulemedi' | 'dinamik';
 /** kuralın neyi koruduğu */
 export type KuralTuru = 'hiz' | 'dogruluk' | 'bakim';
 
@@ -165,6 +166,12 @@ export interface IfadeOzet {
   degiskenler?: string[];
   /** ayrıştırıcı çözemedi (Engine de doğrulamadı) */
   cozulemedi?: string;
+  /** $(…) ile üretilen parça önceden bilinemiyor */
+  dinamik?: string;
+  /** iç içe değişken katmanı (1: yalnız düz değişken); değişken yoksa boş */
+  katman?: number;
+  /** $(=If(…,'Sum(A)','Sum(B)')) gibi metin seçen açılımların bütün olası yazımları; l en çok 20 tane */
+  olasi?: { l: string[]; n: number };
 }
 export interface NesneOzet {
   id: string;
@@ -205,6 +212,7 @@ export interface Sayilar {
   uyari: number;
   bilgi: number;
   cozulemedi: number;
+  dinamik: number;
   /** onaylanmış bilinçli işaretler; yukarıdaki sayılara girmez */
   bilincli: number;
   /** onay bekleyen işaretler; yukarıdaki sayılara da girer */
@@ -242,6 +250,8 @@ export interface Sonuc {
   modelHata?: string;
   modelOzet?: { tablo: number; alan: number };
   cozulemeyen: number;
+  /** ifadelerde geçen değişkenlerin tanımları; ekrandaki katman gösterimi bunlarla açar */
+  degiskenTanimlari: Record<string, string>;
   /** ekrandaki kullanıcının rolü */
   yetki?: AppYetkisi;
   okunamayan?: AppIcerik['okunamayan'];

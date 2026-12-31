@@ -1,14 +1,15 @@
 import { createHash } from 'crypto';
-import { ac, goster, ozgunYazim, yorumsuz, type Acilmis, type DegiskenTanimlari, type YerTutucu } from '../ifade/ac';
-import { ayristir, type Alan, type Degistirici, type Dugum, type Fn, type Kume, type KumeOge, type KumeTerim } from '../ifade/ayristir';
+import { ac, goster, katmanlar, ozgunYazim, yorumsuz, type Acilmis, type DegiskenTanimlari, type YerTutucu } from '../ifade/ac';
+import { ayristir, tersiMi, type Alan, type Degistirici, type Dugum, type Fn, type Kume, type KumeOge, type KumeTerim } from '../ifade/ayristir';
+import { Acilimlar, EN_COK_METIN, ifadeYerindekiler, yerineKoy, type Acilim } from '../ifade/dinamik';
 import * as F from '../ifade/fonksiyonlar';
-import { AyristirmaHatasi } from '../ifade/sozcuk';
+import { AyristirmaHatasi, sozcukler } from '../ifade/sozcuk';
 import { alanYaz, kumeYaz, metinYaz, yaz } from '../ifade/yaz';
 import type { AppIcerik, Bulgu, DenetimAyari, HamIfade, HamNesne, IfadeOzet, Limitler, ModelAlani, ModelIsi, NesneOzet, Onem, Yer } from '../tipler';
 import { ayAdi, bayrakAdi, isaretAdi, kodAdi, oranAdi, saatAdi, takvimAdi, tarihAdi, yalinDonem, yilAdi, yilliAd, zamanAdi } from './alan-adi';
 import { adlar, AlanKullanimi } from './alanlar';
 import { baglam, disIslecler, ondalikVirgul, yuzdeBicimi } from './gizli';
-import { COZULEMEDI, KURAL } from './katalog';
+import { COZULEMEDI, DINAMIK, KURAL } from './katalog';
 import { ModelGrafi } from './model';
 
 export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, aggrNesne: 3, buyukTablo: 100_000, metinSatir: 1_000_000, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
@@ -26,6 +27,7 @@ export interface DenetimCiktisi {
   bulgular: Bulgu[];
   modelIsleri: ModelIsi[];
   cozulemeyen: number;
+  degiskenTanimlari: Record<string, string>;
 }
 
 type IsTanimi = Pick<ModelIsi, 'tur' | 'script' | 'not'> & {
@@ -122,6 +124,7 @@ class Denetim {
   private readonly kullanilanDegisken = new Set<string>();
   private readonly kullanim: AlanKullanimi;
   private cozulemeyen = 0;
+  private readonly degiskenTanimlari: Record<string, string> = {};
 
   constructor(
     private readonly ic: AppIcerik,
@@ -159,6 +162,7 @@ class Denetim {
       bulgular: [...this.bulgular.values()],
       modelIsleri: [...this.isler.values()].sort((a, b) => b.nesneler.length - a.nesneler.length || a.parca.localeCompare(b.parca, 'tr')),
       cozulemeyen: this.cozulemeyen,
+      degiskenTanimlari: this.degiskenTanimlari,
     };
   }
 
@@ -391,6 +395,11 @@ class Denetim {
       const no = this.ifadeOzet.length;
       const gosterim = goster(acik.metin, acik.yt);
       const oz: IfadeOzet = { nesneId: n.id, yer: h.yer, etiket: h.etiket, konum: h.konum, metin: h.metin, kutuphane: h.kutuphane, acik: gosterim !== h.metin ? gosterim : undefined, degiskenler: acik.degiskenler.length ? acik.degiskenler : undefined };
+      if (h.metin.includes('$(')) {
+        const kat = katmanlar(h.metin, this.tanimlar).ad;
+        if (kat.length) oz.katman = kat.length;
+        for (const v of kat.flat()) this.degiskenTanimlari[v] = this.tanimlar.get(v)!;
+      }
       this.ifadeOzet.push(oz);
       const i: Ifade = { no, ham: h, nesne: n, yer: h.yer, acik, kok: { k: 'bos', s: 0, e: 0 }, norm: '', anlam: '', birebir: gosterim.trim().replace(/^=\s*/, ''), etiket: h.etiket };
       for (const v of acik.tanimsiz) {
@@ -414,7 +423,7 @@ class Denetim {
       }
       if (engine) this.bulgu('H1', i, { s: 0, e: acik.metin.length }, `Qlik ifadeyi kabul etmiyor: ${engine}`, { kimlik: `sozdizimi|${engine}` });
       if (hata) {
-        if (!engine) {
+        if (!engine && !this.acilimlar(i, oz, hata)) {
           this.cozulemeyen++;
           oz.cozulemedi = hata.message;
           const m = acik.metin;
@@ -425,8 +434,107 @@ class Denetim {
       if (i.kok.k === 'bos') continue;
       this.ifadeler.push(i);
       this.ifadeKurallari(i);
+      if (!engine && acik.yt.length) this.acilimlar(i, oz);
     }
     this.renkTekrari(n);
+  }
+
+  /**
+   * Sonucu ifadenin kendisine giren $(…) açılımları. Metin seçenin her olası metni ayrı ifade gibi denetlenir, metni üreten "dinamik ifade" olur.
+   * Değer hesaplayan için yapılacak bir şey yok: dış ifade yer tutucuyla, içteki hesap altIfadeler'de denetlenir.
+   * hata verildiyse ifade yer tutucuyla ayrıştırılamadı; true: nedeni açılım, ayrıştırılamayan sayılmaz.
+   */
+  private acilimlar(i: Ifade, oz: IfadeOzet, hata?: AyristirmaHatasi): boolean {
+    const yt = [...i.acik.yt];
+    const a = new Acilimlar(yt, this.tanimlar, (ad) => !!this.model?.tablolar(ad).length, (ad) => this.model?.sayisal(ad) === false);
+    const yerler = hata ? this.sozcukYerindekiler(i.acik.metin, hata.konum) : ifadeYerindekiler(i.kok);
+    const secilen = new Map<number, Acilim>();
+    const ureten: number[] = [];
+    for (const [no, yer] of yerler) {
+      if (yt[no]?.tur === 'bilinmeyen') continue;
+      const x = a.bul(no);
+      if (x.tur === 'secen') {
+        // sayı, tırnaklı değer ya da boş: yer tutucu yeterli
+        if (hata || x.l!.some((m) => m.trim() && !/^\s*(-?[\d.]+|'[^']*')\s*$/.test(m))) secilen.set(no, x);
+      } else if (x.tur === 'ureten' || yer === 'filtre') ureten.push(no);
+    }
+    a.degiskenler.forEach((v) => this.kullanilanDegisken.add(v));
+    for (const v of a.eksik) this.bulgu('H1', i, { s: 0, e: i.acik.metin.length }, `Değişken adı çalışma anında kuruluyor; olası adlardan "${v}" tanımlı değil.`, { kimlik: `adli|${v}`, oneri: `${v} değişkenini tanımla.` });
+
+    let gecen = 0;
+    let bozuk: { metin: string; hata: string } | undefined;
+    if (secilen.size) {
+      const o = yerineKoy(i.acik.metin, secilen);
+      const metinler = o.l.filter((x) => x.trim());
+      const cok = o.n > EN_COK_METIN;
+      if (o.n > 1) oz.olasi = { l: metinler.map((x) => goster(x, yt)), n: o.n };
+      for (const m of metinler) {
+        try {
+          this.olasiIfade(i, m, yt, ayristir(m), [...secilen.keys()]);
+          gecen++;
+        } catch (e) {
+          if (!(e instanceof AyristirmaHatasi)) throw e;
+          bozuk ??= { metin: goster(m, yt), hata: e.message };
+        }
+      }
+      if (cok) this.dinamikBulgu(i, [...secilen.keys()][0], `Açılımlar ${say(o.n)} ayrı ifade üretebiliyor; yalnız ilk ${EN_COK_METIN} tanesi denetlendi, kalanına elle bakılmalı.`, 'cok');
+    }
+    if (ureten.length) {
+      const l = [...new Set(ureten.map((n) => kes(yt[n].ham, 60)))].join(', ');
+      oz.dinamik = `${l} çalışma anında ifade metni üretiyor`;
+      this.dinamikBulgu(i, ureten[0], `${l} ifadenin metnini çalışma anında üretiyor; ortaya ne çıkacağı önceden bilinemez. ${hata && !gecen ? 'Bu yüzden ifadenin kalanı da kurallardan geçirilemedi' : 'İfadenin kalanı denetlendi, bu parça denetlenmedi'}; elle bakılmalı.`, 'ureten');
+      // dışı ayrıştırılamasa da $(=…) içindeki hesaplara bakılır
+      if (hata && !gecen) this.altIfadeler(i);
+      return true;
+    }
+    // öteki yazımlar geçti: bozuk olan yalnız o seçimde hata verir. Boş seçenek (If'in yazılmayan dalı) sayılmaz
+    if (bozuk && gecen) {
+      this.cozulemeyen++;
+      this.bulgu(COZULEMEDI, i, { s: 0, e: i.acik.metin.length }, `$(…) açılımının olası metinlerinden biri ayrıştırılamadı: ${kes(bozuk.metin, 120)} (${bozuk.hata}).`, { kimlik: `olasi|${bozuk.metin}` });
+    }
+    return gecen > 0;
+  }
+
+  /** Ayrıştırılamayan metinde tek başına duran yer tutucular. Hatanın olduğu yerdeki, değer hesaplıyor görünse de metin üretiyordur */
+  private sozcukYerindekiler(metin: string, konum: number): Map<number, 'ifade' | 'filtre'> {
+    const out = new Map<number, 'ifade' | 'filtre'>();
+    try {
+      const l = sozcukler(metin);
+      l.forEach((x, n) => x.t === 'yt' && out.set(Number(x.v), x.s === konum || l[n + 1]?.s === konum ? 'filtre' : 'ifade'));
+    } catch {
+      for (const m of metin.matchAll(/\uE000(\d+)\uE001/g)) out.set(Number(m[1]), 'ifade');
+    }
+    return out;
+  }
+
+  private dinamikBulgu(i: Ifade, no: number, aciklama: string, kimlik: string) {
+    const s = Math.max(0, i.acik.metin.indexOf(`\uE000${no}\uE001`));
+    this.bulgu(DINAMIK, i, { s, e: s + String(no).length + 2 }, aciklama, { kimlik: `${kimlik}|${i.acik.yt[no]?.ham ?? ''}` });
+  }
+
+  /** Bir olası yazım: kurallardan geçer, bulguları yazıldığı ifadede aranıp işaretlenir */
+  private olasiIfade(i: Ifade, metin: string, yt: YerTutucu[], kok: Dugum, secilen: number[]) {
+    if (kok.k === 'bos') return;
+    const ozgun = goster(metin, yt);
+    // değişken '': metnin parçaları özgün yazımla eşleşmez, ozgunYazim bilinmiyor der
+    const acik: Acilmis = { ozgun, metin, yt, parcalar: [{ s: 0, e: metin.length, os: 0, oe: ozgun.length, degisken: '' }], degiskenler: i.acik.degiskenler, tanimsiz: [], fazla: [] };
+    const alt: Ifade = { ...i, acik, kok, norm: '', anlam: '', birebir: ozgun };
+    alt.norm = this.n(kok, alt);
+    alt.anlam = this.anlam(kok, alt);
+    const once = new Set(this.bulgular.keys());
+    this.ifadeKurallari(alt);
+    const tumu = goster(i.acik.metin, i.acik.yt);
+    const taban = Math.max(0, Math.min(...secilen.map((n) => tumu.indexOf(yt[n].ham))));
+    this.yerlestir(once, (p) => (tumu.indexOf(p, taban) >= 0 ? tumu.indexOf(p, taban) : tumu.indexOf(p)));
+  }
+  /** Başka metinde bulunan yeni bulguların ekrandaki yeri */
+  private yerlestir(once: Set<string>, bul: (parca: string) => number) {
+    for (const [k, b] of this.bulgular) {
+      if (once.has(k)) continue;
+      const p = b.parca ? bul(b.parca) : -1;
+      b.bas = p >= 0 ? p : undefined;
+      b.son = p >= 0 ? p + b.parca.length : undefined;
+    }
   }
 
   /** I3: renk ifadesi nesnenin bir ölçüsünü yeniden hesaplıyor */
@@ -526,17 +634,7 @@ class Denetim {
     this.kullanimEkle(kok, alt);
     const tumu = goster(i.acik.metin, i.acik.yt);
     const taban = tumu.indexOf(ham);
-    for (const [k, b] of this.bulgular) {
-      if (once.has(k)) continue;
-      const p = taban < 0 ? -1 : tumu.indexOf(b.parca, taban);
-      if (p >= 0) {
-        b.bas = p;
-        b.son = p + b.parca.length;
-      } else {
-        b.bas = undefined;
-        b.son = undefined;
-      }
-    }
+    this.yerlestir(once, (p) => (taban < 0 ? -1 : tumu.indexOf(p, taban)));
   }
 
   // ---------- H1 ----------
@@ -1534,12 +1632,12 @@ class Denetim {
         this.gizliSet(d, t, i, c, f);
         this.degistiriciKurallari(d, i);
       }
-      const sabit = t.d.filter((d) => ['=', '*=', '-='].includes(d.op) && d.ogeler.length && d.ogeler.every((o) => o.t === 'deger' && !/[\uE000]/.test(o.v) && !(o.q === 'cift' && /^[<>=]/.test(o.v)) && !this.degiskenden(i, o)));
+      const sabit = t.d.filter((d) => ['=', '*=', '-='].includes(d.op) && (!d.terim || (tersiMi(d) && d.op !== '-=')) && d.ogeler.length && d.ogeler.every((o) => o.t === 'deger' && !/[\uE000]/.test(o.v) && !(o.q === 'cift' && /^[<>=]/.test(o.v)) && !this.degiskenden(i, o)));
       if (new Set(sabit.map((d) => d.alan)).size >= this.lim.sabitAlan) {
         const kosul = sabit.map((d) => {
           const v = d.ogeler.map((o) => (o.t === 'deger' ? (o.q === 'ciplak' && /^-?\d+(\.\d+)?$/.test(o.v) ? o.v : metinYaz(o.v)) : ''));
           const joker = d.ogeler.some((o) => o.t === 'deger' && o.q !== 'metin' && /[*?]/.test(o.v));
-          return `${d.op === '-=' ? `Len(Trim(${alanYaz(d.alan)}))>0 and not ` : ''}${joker ? 'WildMatch' : 'Match'}(${alanYaz(d.alan)}, ${v.join(', ')})`;
+          return `${d.op === '-=' || tersiMi(d) ? `Len(Trim(${alanYaz(d.alan)}))>0 and not ` : ''}${joker ? 'WildMatch' : 'Match'}(${alanYaz(d.alan)}, ${v.join(', ')})`;
         });
         const ezilen = sabit.filter((d) => d.op === '=').map((d) => `${alanYaz(d.alan)}=`);
         const alanlar = sabit.map((d) => d.alan);
@@ -1559,30 +1657,32 @@ class Denetim {
       const m = o.t === 'yt' ? [String(o.i)] : o.t === 'deger' ? [...o.v.matchAll(/\uE000(\d+)\uE001/g)].map((x) => x[1]) : [];
       return m.some((n) => new RegExp(`\\b${s}\\s*\\(`, 'i').test(i.acik.yt[Number(n)]?.ifade ?? ''));
     };
+    // {'a'}-{'b'} ya da -{'a'} yazımında öbür parçalar ve işaret korunur
+    const tekDeger = (yeni: string, o: KumeOge) => (d.terim ? `{<${this.degistir(d, i, [{ s: o.s, e: o.e, yeni }])}>}` : `{<${alanYaz(d.alan)}${d.op}{${yeni}}>}`);
     for (const o of d.ogeler) {
       if (o.t === 'pe') {
         if (o.kume) this.kumeKurallari(o.kume, i);
         continue;
       }
       if (o.t === 'alan') {
-        if (!o.durum && o.ad !== d.alan && this.model?.var(o.ad) !== false) {
+        if (!o.durum && o.ad !== d.alan && !d.terim?.some((t) => t.on?.includes('-') || t.op === '+' || t.op === '/') && this.model?.var(o.ad) !== false) {
           this.bulgu('E1', i, d, `${alan} alanı ${o.ad} alanının yalnız seçili değerlerini alıyor; ${o.ad} alanında seçim yoksa sonuç 0 olur.`, { is: { tur: 'Bayrak', script: `If(${alanYaz(d.alan)}=${alanYaz(o.ad)}, 1, 0) as [Yeni_Bayrak]`, not: 'Set analysis seçili değer listesini eşitler, bayrak satır satır karşılaştırır: eski ve yeni rakamı karşılaştır.', alanlar: [d.alan, o.ad], kaynak: null } });
         }
         continue;
       }
       if (yt(o, 'GetFieldSelections') || yt(o, 'GetCurrentSelections')) {
-        this.bulgu('E6', i, d, `${alan} filtresi GetFieldSelections metniyle yazılıyor.`, { oneri: d.alanYt === undefined ? `{<${alanYaz(d.alan)}${d.op}P(${alanYaz(d.alan)})>}` : undefined });
+        this.bulgu('E6', i, d, `${alan} filtresi GetFieldSelections metniyle yazılıyor.`, { oneri: d.alanYt === undefined && !d.terim ? `{<${alanYaz(d.alan)}${d.op}P(${alanYaz(d.alan)})>}` : undefined });
         break;
       }
       if (yt(o, 'Concat')) {
-        this.bulgu('E5', i, d, `${alan} filtresi Concat ile metne çevrilen değer listesinden yazılıyor.`, { oneri: d.alanYt === undefined ? `{<${alanYaz(d.alan)}${d.op}P(${alanYaz(d.alan)})>}` : undefined });
+        this.bulgu('E5', i, d, `${alan} filtresi Concat ile metne çevrilen değer listesinden yazılıyor.`, { oneri: d.alanYt === undefined && !d.terim ? `{<${alanYaz(d.alan)}${d.op}P(${alanYaz(d.alan)})>}` : undefined });
         break;
       }
       if (this.hesapliTarih(d, o, i)) break;
       if (o.t !== 'deger') continue;
       const dinamik = o.v.includes('\uE000');
       if (o.q === 'metin' && o.v.includes('*')) {
-        this.bulgu('E2', i, d, `'${kes(goster(o.v, i.acik.yt), 40)}' tek tırnakta: * joker değil, harf sayılır.`, { oneri: `{<${alanYaz(d.alan)}${d.op}{"${goster(o.v, i.acik.yt)}"}>}` });
+        this.bulgu('E2', i, d, `'${kes(goster(o.v, i.acik.yt), 40)}' tek tırnakta: * joker değil, harf sayılır.`, { oneri: tekDeger(`"${goster(o.v, i.acik.yt)}"`, o) });
         continue;
       }
       const arama = o.q === 'cift' && o.v.trimStart().startsWith('=');
@@ -1595,10 +1695,10 @@ class Denetim {
         });
         if (arama) this.altIfade(o.v.trimStart().slice(1).replace(/\uE000(\d+)\uE001/g, (_, n) => i.acik.yt[Number(n)]?.ham ?? ''), i, goster(o.v, i.acik.yt));
       } else if (o.q === 'cift' && !dinamik && !/^\s*[<>]/.test(o.v) && !/^\**$/.test(o.v.trim())) {
-        this.bulgu('E3', i, d, `"${kes(o.v, 40)}" çift tırnakta: birebir değer değil, arama.`, { oneri: `{<${alanYaz(d.alan)}${d.op}{${metinYaz(o.v)}}>}` });
+        this.bulgu('E3', i, d, `"${kes(o.v, 40)}" çift tırnakta: birebir değer değil, arama.`, { oneri: tekDeger(metinYaz(o.v), o) });
       }
       if (!dinamik && !this.degiskenden(i, o) && this.donemMi(d.alan, o.v)) {
-        this.bulgu('E4', i, d, `${alan} için dönem elle yazılmış: ${kes(o.v, 30)}.`, { oneri: /^\d{4}$/.test(o.v.trim()) ? `{<${alanYaz(d.alan)}={$(=Max(${alanYaz(d.alan)}))}>}` : undefined });
+        this.bulgu('E4', i, d, `${alan} için dönem elle yazılmış: ${kes(o.v, 30)}.`, { oneri: /^\d{4}$/.test(o.v.trim()) && !d.terim ? `{<${alanYaz(d.alan)}={$(=Max(${alanYaz(d.alan)}))}>}` : undefined });
       }
     }
   }
@@ -1622,7 +1722,7 @@ class Denetim {
       if (bos !== 0 && this.model?.var(d.alan) !== false)
         this.bulgu('E16', i, d, bos ? `${d.alan} alanı ${say(bos)} kayıtta boş; -= bu kayıtları da dışarıda bırakıyor.` : `-= ile ${d.alan} alanı boş olan kayıtlar da dışarıda kalır; alanda boş değer olup olmadığı okunamadı.`, { onem: bos ? undefined : 'bilgi' });
     }
-    if ((d.op !== '=' && d.op !== '*=') || d.ogeler.length !== 1) return;
+    if ((d.op !== '=' && d.op !== '*=') || d.ogeler.length !== 1 || d.terim) return;
     const h = this.tekHesap(d, d.ogeler[0], i);
     if (!h) return;
     this.tekSecimDegeri(d, h, i);
@@ -1680,7 +1780,7 @@ class Denetim {
     if (boyut) this.bulgu('E14', i, f, `Önceki dönem ${d.alan} setiyle bulunuyor ama nesnenin boyutu ${boyut}. Set satırı kaydırmaz: önceki dönemin rakamı kendi satırında kalır, son dönemin satırında 0 görünür.`);
   }
   private anlamKume(t: KumeTerim, i: Ifade) {
-    return kumeYaz({ s: t.s, e: t.e, terimler: [{ ...t, op: undefined }] }, { yt: i.acik.yt, bicim: 'anlam' });
+    return kumeYaz({ s: t.s, e: t.e, terimler: [{ ...t, op: undefined, on: undefined, son: undefined }] }, { yt: i.acik.yt, bicim: 'anlam' });
   }
 
   /** E10: {<Tarih={$(=Max(Tarih))}>} · E11: {<Ay={$(=Max(Ay)-1)}>}. ">=…" gibi aramalara bakılmaz */
@@ -1702,7 +1802,7 @@ class Denetim {
     if (!sayi) return false;
     const f = tur === 'zaman' ? 'Timestamp' : 'Date';
     this.bulgu('E10', i, d, `${kes(y.ham, 40)} sayı döndürür, ${d.alan} ise biçimli tarih; değerler eşleşmez.`, {
-      oneri: d.ogeler.length === 1 ? `{<${alanYaz(d.alan)}${d.op}{'$(=${f}(${y.tur === 'degisken' && y.ad ? `$(${y.ad})` : y.ifade!.trim()}))'}>}` : undefined,
+      oneri: d.ogeler.length === 1 && !d.terim ? `{<${alanYaz(d.alan)}${d.op}{'$(=${f}(${y.tur === 'degisken' && y.ad ? `$(${y.ad})` : y.ifade!.trim()}))'}>}` : undefined,
     });
     return true;
   }
@@ -1984,8 +2084,15 @@ class Denetim {
     const satir = f.tablolar.length === 1 ? this.model!.satirBilinen(f.tablolar[0]) : undefined;
     if (satir && satir >= this.lim.seyrekSatir && f.dolu !== undefined && f.dolu * 100 <= satir * this.lim.seyrekYuzde) {
       const yuzde = ((f.dolu / satir) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-      this.ekle('J10', id, undefined, f.ad, `${f.tablolar[0]} tablosundaki ${say(satir)} satırın yalnız ${say(f.dolu)} tanesinde dolu (%${yuzde}).`, { kimlik: `j10|${f.ad}`, ilgili: this.kullanim.nesneler(f.ad) });
+      this.ekle('J10', id, undefined, f.ad, `${f.tablolar[0]} tablosundaki ${say(satir)} satırın yalnız ${say(f.dolu)} tanesinde dolu (%${yuzde}). ${this.satirYeri(f, satir)}`, { kimlik: `j10|${f.ad}`, ilgili: this.kullanim.nesneler(f.ad) });
     }
+  }
+
+  /** Satırdaki işaretçi, tekil değerleri (boş varsa 2 fazlasını) ayırt edecek kadar bittir; Qlik Sense'te kolon bir bütün olarak byte'a yuvarlanır */
+  private satirYeri(f: ModelAlani, satir: number): string {
+    const bit = Math.ceil(Math.log2(f.farkli + 2));
+    const yer = (n: number) => { const mb = (n * bit) / 8 / 1024 ** 2; return mb >= 1 ? `${say(Math.round(mb))} MB` : `${say(Math.ceil(mb * 1024))} KB`; };
+    return `${say(f.farkli)} tekil değer satır başına yaklaşık ${bit} bit ister: ${say(satir)} satırda ${yer(satir)}, bunun ${yer(satir - f.dolu!)} kadarı boş satırlara gidiyor. Tekil değer arttıkça bütün satırlar uzar.`;
   }
 
   /** J4: sayı ya da tarih, metniyle birlikte saklanıyor */
@@ -2020,7 +2127,7 @@ class Denetim {
     for (const i of this.ifadeOzet) {
       adlar(yorumsuz(i.metin), gecen);
       if (i.acik) adlar(i.acik, gecen);
-      if (i.cozulemedi || ic.sozdizimi?.[i.metin]) hamMetin(i.acik ?? yorumsuz(i.metin), i.nesneId);
+      if (i.cozulemedi || i.dinamik || i.olasi || ic.sozdizimi?.[i.metin]) hamMetin(i.acik ?? yorumsuz(i.metin), i.nesneId);
     }
     const denetlenen = new Set(nesneler.map((n) => n.id));
     for (const d of ic.degiskenler) {

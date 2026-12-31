@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nest
 import * as path from 'path';
 import type { AppConfig, OrtamConfig, TaramaConfig } from '../config';
 import { denetle, karariAnahtari, VARSAYILAN_AYAR, VARSAYILAN_LIMIT } from '../kural/denetle';
-import { COZULEMEDI, KURAL } from '../kural/katalog';
+import { KURAL, SINIF } from '../kural/katalog';
 import { QlikKaynagi } from '../qlik/engine';
 import type { AppKaydi, Kaynak } from '../qlik/kaynak';
 import { MockKaynak } from '../qlik/mock';
@@ -332,7 +332,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-const bosSayi = (): Sayilar => ({ kritik: 0, uyari: 0, bilgi: 0, cozulemedi: 0, bilincli: 0, bekleyen: 0 });
+const bosSayi = (): Sayilar => ({ kritik: 0, uyari: 0, bilgi: 0, cozulemedi: 0, dinamik: 0, bilincli: 0, bekleyen: 0 });
 export const onayli = (b: { bilincli?: Karar }) => b.bilincli?.durum === 'onayli';
 export const bekliyor = (b: { bilincli?: Karar }) => !!b.bilincli && (b.bilincli.durum ?? 'bekliyor') === 'bekliyor';
 
@@ -377,6 +377,6 @@ export function ayarDuzelt(x: unknown): DenetimAyari {
   // D11 1.5'te varsayılan olarak kapandı; o sürümden önce kaydedilmiş ayarda (kayitBoyut sınırı yok) da kapatılır
   const kapali = !Array.isArray(g.kapali) ? VARSAYILAN_AYAR.kapali : g.limit?.kayitBoyut === undefined ? [...new Set([...g.kapali, ...VARSAYILAN_AYAR.kapali])] : g.kapali;
   const onem: DenetimAyari['onem'] = {};
-  for (const [k, v] of Object.entries(g.onem ?? {})) if (KURAL.has(k) && k !== COZULEMEDI && ['kritik', 'uyari', 'bilgi'].includes(v)) onem[k] = v;
-  return { ...VARSAYILAN_AYAR, kapali: kapali.filter((k) => KURAL.has(k) && k !== COZULEMEDI), onem, limit };
+  for (const [k, v] of Object.entries(g.onem ?? {})) if (KURAL.has(k) && !SINIF.has(k) && ['kritik', 'uyari', 'bilgi'].includes(v)) onem[k] = v;
+  return { ...VARSAYILAN_AYAR, kapali: kapali.filter((k) => KURAL.has(k) && !SINIF.has(k)), onem, limit };
 }
