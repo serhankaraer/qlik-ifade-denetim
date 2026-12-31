@@ -182,6 +182,31 @@ describe('nesneler arası', () => {
     expect(kurallar(u)).toEqual(['G2']);
     expect(kurallar(['a', 'b', 'c'].map((i) => n(i, 'Sum(X)')))).toEqual([]);
   });
+  describe('G1, G2: tekrar', () => {
+    const A = "Sum({<Durum={'Açık'}, Tip={'K','T'}>} X)";
+    const g = (x: string[], ek: Partial<AppIcerik> = {}) => denetle({ ...ic(x.map((y, i) => n(`n${i}`, y, `o${i}`))), ...ek }).bulgular.filter((b) => /^G[12]$/.test(b.kural)).map((b) => [b.nesneId, b.kural, b.onem, b.oneri]);
+    it('hep aynı: Bilgi; biri farklı yazılmış: Uyarı ve yaygın yazım önerilir', () => {
+      expect(g([A, A, A])).toEqual(['n0', 'n1', 'n2'].map((i) => [i, 'G2', 'bilgi', undefined]));
+      expect(g([A, A, "Sum({$<Tip={T,K}, Durum={Açık}>} X)"])).toEqual([['n0', 'G1', 'uyari', undefined], ['n1', 'G1', 'uyari', undefined], ['n2', 'G1', 'uyari', A]]);
+      expect(g(['Sum(X)', 'Sum(X)', 'sum( X )']).map((x) => x[2])).toEqual(['bilgi', 'bilgi', 'bilgi']);
+      expect(g([A, "Sum({<Durum={'Açık'}, Tip={'K'}>} X)"])).toEqual([]);
+      expect(g([A, "Sum({<Durum-={'Açık'}, Tip={'K','T'}>} X)"])).toEqual([]);
+    });
+    it('modele mi, master measure mı', () => {
+      const acik = (x: string, ek: Partial<AppIcerik> = {}) => denetle({ ...ic(['a', 'b', 'c'].map((i) => n(i, x, i))), ...ek }).bulgular.find((b) => b.kural === 'G2')!.aciklama;
+      expect(acik(A)).toContain('Modele taşınacak parçası yok, doğrudan master measure yap');
+      expect(acik('Sum(If(Kapanis>Hedef, X))')).toContain('Önce A2 bulgusundaki parçayı modele taşı, kalan toplamı master measure yap');
+      expect(acik("Sum({1<Durum={'Açık'}>} X)", { model: { ...MODEL, sectionAccess: false } })).toContain('özet tabloya da taşınabilir');
+      expect(acik(A, { anaOlculer: [{ id: 'm', ad: 'Açık tutar', ifade: "Sum({<Tip={'T','K'},Durum={'Açık'}>} X)" }] })).toContain('"Açık tutar" adıyla master measure olarak zaten var');
+    });
+    it('master measure ya da tek değişkenden gelenler tekrar değildir', () => {
+      const kut = ['a', 'b', 'c'].map((i) => ({ ...nesne(i, {}), ifadeler: [{ yer: 'Ölçü' as Yer, etiket: 'M', metin: A, kutuphane: 'M' }] }));
+      expect(kurallar(kut)).toEqual([]);
+      expect(kurallar(['a', 'b', 'c'].map((i) => n(i, '$(v)', i)), { v: A })).toEqual([]);
+      // biri elle yazılmışsa yalnız o
+      expect(denetle({ ...ic([...kut, n('d', A, 'd')]), anaOlculer: [{ id: 'm', ad: 'M', ifade: A }] }).bulgular.map((b) => [b.kural, b.nesneId])).toEqual([['G2', 'd']]);
+    });
+  });
   it('G3 kalıp', () => expect(kurallar([n('a', "Sum({<Durum={'Açık'}>} X)", 'a'), n('b', "Sum({<Durum={'Kapalı'}>} X)", 'b')])).toEqual(['G3']));
   it('G4 aynı başlık', () => expect(kurallar([n('a', 'Sum(X)/Sum(Y)'), n('b', 'Sum(X)/Sum(A)', 'ORAN')])).toEqual(['G4']));
   it('C3 aynı Aggr', () => {

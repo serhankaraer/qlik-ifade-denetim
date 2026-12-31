@@ -1378,6 +1378,38 @@ class Denetim {
   }
 
   // ---------- G, C3: nesneler arası ----------
+  private anaOlcuAnlamlari(): Map<string, string> {
+    const m = new Map<string, string>();
+    for (const o of this.ic.anaOlculer) {
+      try {
+        const a = ac(o.ifade, this.tanimlar);
+        m.set(yaz(ayristir(a.metin), { yt: a.yt, bicim: 'anlam' }), o.ad);
+      } catch {
+        /* çözülemeyen ana ölçü eşleştirilmez */
+      }
+    }
+    return m;
+  }
+  /** ifade no → ifadeyi değiştirecek model işleri */
+  private ifadeIsleri(): Map<number, { kural: string; ozet: boolean }[]> {
+    const m = new Map<number, { kural: string; ozet: boolean }[]>();
+    for (const x of this.isler.values()) {
+      if (x.tur === 'İlişki' || x.tur === 'Alan taşıma') continue;
+      for (const id of x.bulgular) {
+        const b = this.bulgular.get(id);
+        if (b?.ifade !== undefined) m.set(b.ifade, [...(m.get(b.ifade) ?? []), { kural: b.kural, ozet: b.kural === 'E9' }]);
+      }
+    }
+    return m;
+  }
+  /** Kayıt düzeyindeki parça modele, seçimle değişen toplam master measure'a */
+  private tekrarCozumu(anaOlcu: string | undefined, isler: { kural: string; ozet: boolean }[]): string {
+    if (anaOlcu) return `Bu hesap "${anaOlcu}" adıyla master measure olarak zaten var, onu kullan.`;
+    const kod = [...new Set(isler.filter((x) => !x.ozet).map((x) => x.kural))].sort().join(', ');
+    if (kod) return `Önce ${kod} bulgusundaki parçayı modele taşı, kalan toplamı master measure yap.`;
+    if (isler.length) return 'Seçimden bağımsız olduğu için modelde özet tabloya da taşınabilir (E9); taşınmazsa master measure yap.';
+    return 'Modele taşınacak parçası yok, doğrudan master measure yap.';
+  }
   private nesnelerArasi() {
     const olcu = this.ifadeler.filter((i) => i.yer === 'Ölçü' && icerir(i.kok, toplamMi));
     const tekNesne = (l: Ifade[]) => [...new Map(l.map((i) => [i.nesne.id, i])).values()];
@@ -1393,12 +1425,26 @@ class Denetim {
     const tum = (i: Ifade) => ({ s: 0, e: i.acik.metin.length });
     const sade = (d: Dugum) => toplamMi(d) && !d.kume && d.a.every((x) => x.k === 'alan');
 
-    for (const [norm, l] of grupla(olcu, (i) => i.norm)) {
-      const yazim = new Set(l.map((i) => i.birebir));
-      if (yazim.size > 1) {
-        for (const i of l) this.bulgu('G1', i, tum(i), `Aynı hesap ${yazim.size} farklı yazımla ${tekNesne(l).length} nesnede var.`, { ilgili: digerleri(l, i), kimlik: norm });
-      } else if (tekNesne(l).length >= this.lim.ayniNesne && !sade(l[0].kok)) {
-        for (const i of l) this.bulgu('G2', i, tum(i), `Aynı ifade ${tekNesne(l).length} nesnede elle yazılmış.`, { ilgili: digerleri(l, i), kimlik: norm });
+    // tek yerden yönetilen yazım: ana ölçü ya da bütünü bir değişkenden gelen ifade
+    const anaDegil = olcu.filter((i) => i.nesne.grup !== 'anaOlcu');
+    const kutuphane = new Map(this.ifadeOzet.map((o, no) => [no, o.kutuphane]));
+    const merkezi = (i: Ifade) => !!kutuphane.get(i.no) || this.degiskenden(i, i.kok);
+    const anlam = (i: Ifade) => yaz(i.kok, { yt: i.acik.yt, bicim: 'anlam' });
+    const ana = this.anaOlcuAnlamlari();
+    const is = this.ifadeIsleri();
+    for (const [a, l] of grupla(anaDegil, anlam)) {
+      const el = l.filter((i) => !merkezi(i));
+      if (!el.length) continue;
+      const adet = new Map<string, number>();
+      for (const i of l) adet.set(i.birebir, (adet.get(i.birebir) ?? 0) + 1);
+      const nesne = tekNesne(l).length;
+      const duz = sade(l[0].kok);
+      const cozum = (i: Ifade) => (duz ? '' : ` ${this.tekrarCozumu(ana.get(a), is.get(i.no) ?? [])}`);
+      if (adet.size > 1) {
+        const yaygin = [...adet].sort((x, y) => y[1] - x[1])[0][0];
+        for (const i of el) this.bulgu('G1', i, tum(i), `Aynı hesap ${nesne} nesnede ${adet.size} farklı yazımla var.${duz ? ' Düz toplam olduğu için yazımı eşitlemek yeter.' : cozum(i)}`, { onem: duz ? 'bilgi' : undefined, ilgili: digerleri(l, i), kimlik: i.norm, oneri: i.birebir !== yaygin ? yaygin : undefined });
+      } else if (!duz && (nesne >= this.lim.ayniNesne || (ana.has(a) && nesne > 0))) {
+        for (const i of el) this.bulgu('G2', i, tum(i), `${nesne > 1 ? `Aynı ifade ${nesne} nesnede, hepsinde aynı yazılmış.` : 'İfade elle yazılmış.'}${cozum(i)}`, { ilgili: digerleri(l, i), kimlik: i.norm });
       }
     }
     for (const [kalip, l] of grupla(olcu, (i) => yaz(i.kok, { yt: i.acik.yt, bicim: 'kalip' }))) {

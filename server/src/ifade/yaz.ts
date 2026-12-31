@@ -4,8 +4,8 @@ import type { YerTutucu } from './ac';
 
 export interface YazSecenek {
   yt: YerTutucu[];
-  /** norm: karşılaştırma için tek biçim (fonksiyon adı küçük, boşluksuz ayrıntı) · kalip: norm + set değerleri yerine ? */
-  bicim?: 'norm' | 'kalip';
+  /** norm: karşılaştırma için tek biçim (fonksiyon adı küçük, boşluksuz ayrıntı) · kalip: norm + set değerleri yerine ? · anlam: norm + set içinde sonucu değiştirmeyen sıra ve tırnak farkları giderilmiş */
+  bicim?: 'norm' | 'kalip' | 'anlam';
 }
 
 const AD = /^[\p{L}_][\p{L}\p{N}_]*$/u;
@@ -20,19 +20,22 @@ function oge(x: KumeOge, o: YazSecenek): string {
   if (x.t === 'alan') return (x.durum ? `${x.durum}::` : '') + alanYaz(x.ad);
   if (x.t === 'pe') return `${x.fn.toUpperCase()}(${x.kume ? `${kumeYaz(x.kume, o)} ` : ''}${x.alan ? alanYaz(x.alan) : ''})`;
   const v = metin(x.v, o);
+  if (o.bicim === 'anlam' && (x.q === 'ciplak' || x.q === 'koseli') && !/[*?]/.test(v)) return metinYaz(v);
   return x.q === 'metin' ? metinYaz(v) : x.q === 'cift' ? `"${v.replace(/"/g, '""')}"` : x.q === 'koseli' ? `[${v}]` : v;
 }
 
 export function kumeYaz(k: Kume, o: YazSecenek): string {
+  const sirala = (l: string[]) => (o.bicim === 'anlam' ? [...l].sort() : l);
   const t = k.terimler.map((t) => {
     const d = t.d.map((d) => {
       const alan = d.alanYt !== undefined ? yt(d.alanYt, o) : alanYaz(d.alan);
       if (!d.op) return alan;
       if (o.bicim === 'kalip' && d.ogeler.length && d.ogeler.every((x) => x.t === 'deger')) return `${alan}${d.op}{?}`;
       const duz = d.ogeler.every((x) => x.t === 'deger' || x.t === 'yt');
-      return `${alan}${d.op}${!d.ogeler.length ? '' : duz ? `{${d.ogeler.map((x) => oge(x, o)).join(',')}}` : d.ogeler.map((x) => oge(x, o)).join('+')}`;
+      return `${alan}${d.op}${!d.ogeler.length ? '' : duz ? `{${sirala(d.ogeler.map((x) => oge(x, o))).join(',')}}` : d.ogeler.map((x) => oge(x, o)).join('+')}`;
     });
-    return `${t.op ?? ''}${metin(t.kimlik ?? '', o)}${t.d.length || t.kimlik === undefined ? `<${d.join(', ')}>` : ''}`;
+    const kimlik = o.bicim === 'anlam' && t.kimlik === '$' && t.d.length ? '' : metin(t.kimlik ?? '', o);
+    return `${t.op ?? ''}${kimlik}${t.d.length || t.kimlik === undefined ? `<${sirala(d).join(', ')}>` : ''}`;
   });
   return `{${t.join('')}}`;
 }

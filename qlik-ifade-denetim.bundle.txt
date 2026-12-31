@@ -8087,7 +8087,8 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **D7:** bir nesnede aynı ölçü tablosu ve aynı boyut için tek bulgu yazılır.
 - **D8:** yalnız `Sum` ve distinct olmayan `Count` için; Min, Max, Avg'da yazılmaz.
 - **F1:** yalnız tablo ve çubuk grafikte. **F2:** `Before` ve `After` da dahil.
-- **G2:** düz `Sum(Alan)` tekrarları yazılmaz.
+- **G1, G2** (aynı hesap birçok nesnede): hepsi birebir aynı yazılmışsa Bilgi (G2), biri bile farklı yazılmışsa Uyarı (G1). Set içinde koşul ve değer sırası, tırnak ve `$` farkı da aynı hesap sayılır. Düz `Sum(Alan)` için G2 yazılmaz, G1 Bilgi olur.
+- **Modele mi, master measure'a mı:** tek kayıttan hesaplanan parça (bayrak, satır çarpımı, metin işleme) modele, seçimle değişen toplam master measure'a gider. Bulgu her ifade için hangisinin geçerli olduğunu yazar. Aynı hesabın master measure'ı zaten varsa adı yazılır. Ana ölçüden ya da bütünüyle tek değişkenden gelen ifadeler tekrar sayılmaz.
 - **A8:** yalnız seçici bir alan ise.
 - **I1:** kolon sayısı ya da boyutundaki farklı değer sayısı (100.000) sınırı aşan tablo.
 - **J1** (gerektiğinden ayrıntılı alan): alanın geçtiği her yer aynı `Floor`, `Round`, `SubField` gibi çevirmeden geçiyorsa ya da yalnız güne bakan fonksiyonlarla kullanılıyorsa. `Round(Sum(X))` ve sayı biçimi kanıt sayılmaz. Set analysis, yer imi, liste kutusu ya da boyutta alanın kendisi kullanılıyorsa çıkmaz.
@@ -9577,8 +9578,8 @@ import type { YerTutucu } from './ac';
 
 export interface YazSecenek {
   yt: YerTutucu[];
-  /** norm: karşılaştırma için tek biçim (fonksiyon adı küçük, boşluksuz ayrıntı) · kalip: norm + set değerleri yerine ? */
-  bicim?: 'norm' | 'kalip';
+  /** norm: karşılaştırma için tek biçim (fonksiyon adı küçük, boşluksuz ayrıntı) · kalip: norm + set değerleri yerine ? · anlam: norm + set içinde sonucu değiştirmeyen sıra ve tırnak farkları giderilmiş */
+  bicim?: 'norm' | 'kalip' | 'anlam';
 }
 
 const AD = /^[\p{L}_][\p{L}\p{N}_]*$/u;
@@ -9593,19 +9594,22 @@ function oge(x: KumeOge, o: YazSecenek): string {
   if (x.t === 'alan') return (x.durum ? `${x.durum}::` : '') + alanYaz(x.ad);
   if (x.t === 'pe') return `${x.fn.toUpperCase()}(${x.kume ? `${kumeYaz(x.kume, o)} ` : ''}${x.alan ? alanYaz(x.alan) : ''})`;
   const v = metin(x.v, o);
+  if (o.bicim === 'anlam' && (x.q === 'ciplak' || x.q === 'koseli') && !/[*?]/.test(v)) return metinYaz(v);
   return x.q === 'metin' ? metinYaz(v) : x.q === 'cift' ? `"${v.replace(/"/g, '""')}"` : x.q === 'koseli' ? `[${v}]` : v;
 }
 
 export function kumeYaz(k: Kume, o: YazSecenek): string {
+  const sirala = (l: string[]) => (o.bicim === 'anlam' ? [...l].sort() : l);
   const t = k.terimler.map((t) => {
     const d = t.d.map((d) => {
       const alan = d.alanYt !== undefined ? yt(d.alanYt, o) : alanYaz(d.alan);
       if (!d.op) return alan;
       if (o.bicim === 'kalip' && d.ogeler.length && d.ogeler.every((x) => x.t === 'deger')) return `${alan}${d.op}{?}`;
       const duz = d.ogeler.every((x) => x.t === 'deger' || x.t === 'yt');
-      return `${alan}${d.op}${!d.ogeler.length ? '' : duz ? `{${d.ogeler.map((x) => oge(x, o)).join(',')}}` : d.ogeler.map((x) => oge(x, o)).join('+')}`;
+      return `${alan}${d.op}${!d.ogeler.length ? '' : duz ? `{${sirala(d.ogeler.map((x) => oge(x, o))).join(',')}}` : d.ogeler.map((x) => oge(x, o)).join('+')}`;
     });
-    return `${t.op ?? ''}${metin(t.kimlik ?? '', o)}${t.d.length || t.kimlik === undefined ? `<${d.join(', ')}>` : ''}`;
+    const kimlik = o.bicim === 'anlam' && t.kimlik === '$' && t.d.length ? '' : metin(t.kimlik ?? '', o);
+    return `${t.op ?? ''}${kimlik}${t.d.length || t.kimlik === undefined ? `<${sirala(d).join(', ')}>` : ''}`;
   });
   return `{${t.join('')}}`;
 }
@@ -11233,6 +11237,38 @@ class Denetim {
   }
 
   // ---------- G, C3: nesneler arası ----------
+  private anaOlcuAnlamlari(): Map<string, string> {
+    const m = new Map<string, string>();
+    for (const o of this.ic.anaOlculer) {
+      try {
+        const a = ac(o.ifade, this.tanimlar);
+        m.set(yaz(ayristir(a.metin), { yt: a.yt, bicim: 'anlam' }), o.ad);
+      } catch {
+        /* çözülemeyen ana ölçü eşleştirilmez */
+      }
+    }
+    return m;
+  }
+  /** ifade no → ifadeyi değiştirecek model işleri */
+  private ifadeIsleri(): Map<number, { kural: string; ozet: boolean }[]> {
+    const m = new Map<number, { kural: string; ozet: boolean }[]>();
+    for (const x of this.isler.values()) {
+      if (x.tur === 'İlişki' || x.tur === 'Alan taşıma') continue;
+      for (const id of x.bulgular) {
+        const b = this.bulgular.get(id);
+        if (b?.ifade !== undefined) m.set(b.ifade, [...(m.get(b.ifade) ?? []), { kural: b.kural, ozet: b.kural === 'E9' }]);
+      }
+    }
+    return m;
+  }
+  /** Kayıt düzeyindeki parça modele, seçimle değişen toplam master measure'a */
+  private tekrarCozumu(anaOlcu: string | undefined, isler: { kural: string; ozet: boolean }[]): string {
+    if (anaOlcu) return `Bu hesap "${anaOlcu}" adıyla master measure olarak zaten var, onu kullan.`;
+    const kod = [...new Set(isler.filter((x) => !x.ozet).map((x) => x.kural))].sort().join(', ');
+    if (kod) return `Önce ${kod} bulgusundaki parçayı modele taşı, kalan toplamı master measure yap.`;
+    if (isler.length) return 'Seçimden bağımsız olduğu için modelde özet tabloya da taşınabilir (E9); taşınmazsa master measure yap.';
+    return 'Modele taşınacak parçası yok, doğrudan master measure yap.';
+  }
   private nesnelerArasi() {
     const olcu = this.ifadeler.filter((i) => i.yer === 'Ölçü' && icerir(i.kok, toplamMi));
     const tekNesne = (l: Ifade[]) => [...new Map(l.map((i) => [i.nesne.id, i])).values()];
@@ -11248,12 +11284,26 @@ class Denetim {
     const tum = (i: Ifade) => ({ s: 0, e: i.acik.metin.length });
     const sade = (d: Dugum) => toplamMi(d) && !d.kume && d.a.every((x) => x.k === 'alan');
 
-    for (const [norm, l] of grupla(olcu, (i) => i.norm)) {
-      const yazim = new Set(l.map((i) => i.birebir));
-      if (yazim.size > 1) {
-        for (const i of l) this.bulgu('G1', i, tum(i), `Aynı hesap ${yazim.size} farklı yazımla ${tekNesne(l).length} nesnede var.`, { ilgili: digerleri(l, i), kimlik: norm });
-      } else if (tekNesne(l).length >= this.lim.ayniNesne && !sade(l[0].kok)) {
-        for (const i of l) this.bulgu('G2', i, tum(i), `Aynı ifade ${tekNesne(l).length} nesnede elle yazılmış.`, { ilgili: digerleri(l, i), kimlik: norm });
+    // tek yerden yönetilen yazım: ana ölçü ya da bütünü bir değişkenden gelen ifade
+    const anaDegil = olcu.filter((i) => i.nesne.grup !== 'anaOlcu');
+    const kutuphane = new Map(this.ifadeOzet.map((o, no) => [no, o.kutuphane]));
+    const merkezi = (i: Ifade) => !!kutuphane.get(i.no) || this.degiskenden(i, i.kok);
+    const anlam = (i: Ifade) => yaz(i.kok, { yt: i.acik.yt, bicim: 'anlam' });
+    const ana = this.anaOlcuAnlamlari();
+    const is = this.ifadeIsleri();
+    for (const [a, l] of grupla(anaDegil, anlam)) {
+      const el = l.filter((i) => !merkezi(i));
+      if (!el.length) continue;
+      const adet = new Map<string, number>();
+      for (const i of l) adet.set(i.birebir, (adet.get(i.birebir) ?? 0) + 1);
+      const nesne = tekNesne(l).length;
+      const duz = sade(l[0].kok);
+      const cozum = (i: Ifade) => (duz ? '' : ` ${this.tekrarCozumu(ana.get(a), is.get(i.no) ?? [])}`);
+      if (adet.size > 1) {
+        const yaygin = [...adet].sort((x, y) => y[1] - x[1])[0][0];
+        for (const i of el) this.bulgu('G1', i, tum(i), `Aynı hesap ${nesne} nesnede ${adet.size} farklı yazımla var.${duz ? ' Düz toplam olduğu için yazımı eşitlemek yeter.' : cozum(i)}`, { onem: duz ? 'bilgi' : undefined, ilgili: digerleri(l, i), kimlik: i.norm, oneri: i.birebir !== yaygin ? yaygin : undefined });
+      } else if (!duz && (nesne >= this.lim.ayniNesne || (ana.has(a) && nesne > 0))) {
+        for (const i of el) this.bulgu('G2', i, tum(i), `${nesne > 1 ? `Aynı ifade ${nesne} nesnede, hepsinde aynı yazılmış.` : 'İfade elle yazılmış.'}${cozum(i)}`, { ilgili: digerleri(l, i), kimlik: i.norm });
       }
     }
     for (const [kalip, l] of grupla(olcu, (i) => yaz(i.kok, { yt: i.acik.yt, bicim: 'kalip' }))) {
@@ -11459,8 +11509,8 @@ export const KURALLAR: Kural[] = [
   {"id": "F1", "grup": "Satırlar arası hesap", "ad": "Satırlar arası fonksiyon sıralamayı kapatıyor", "onem": "uyari", "tur": "dogruluk", "ornek": "Sum(X)-Above(Sum(X))", "etki": "Above, Below, Top gibi fonksiyon varken tablo ölçüye göre sıralanamaz", "aksiyon": "Önceki dönemi script’te kolon yap ya da set analysis ile hesapla"},
   {"id": "F2", "grup": "Satırlar arası hesap", "ad": "Pivot dışında First ya da Last", "onem": "kritik", "tur": "dogruluk", "ornek": "düz tabloda First(Sum(X))", "etki": "Pivot tablo dışında sonuç boş gelir", "aksiyon": "Düz tabloda Top ya da Bottom kullan"},
   {"id": "F3", "grup": "Satırlar arası hesap", "ad": "Above ile hareketli dönem, eksik aya karşı önlemsiz", "onem": "uyari", "tur": "dogruluk", "ornek": "RangeSum(Above(Sum(X),0,3))", "etki": "Verisi olmayan ay satır olarak gelmez; üç aylık toplam dördüncü aya taşar", "aksiyon": "Script’te As-Of tablosu kur ya da ifadeye + Sum({1} 0) ekleyip sıfır değerleri göster"},
-  {"id": "G1", "grup": "Nesneler arası tekrar", "ad": "Aynı ifade, farklı yazım", "onem": "uyari", "tur": "hiz", "ornek": "Sum(Tutar) ve sum( Tutar )", "etki": "Önbellek ortak kullanılamaz; aynı hesap yeniden yapılır", "aksiyon": "Yazımı eşitle, ifadeyi tek değişkenden kullan"},
-  {"id": "G2", "grup": "Nesneler arası tekrar", "ad": "Aynı ifade, birebir", "onem": "bilgi", "tur": "bakim", "ornek": "aynı Sum(Tutar)/Sum(Hedef)", "etki": "Değişiklik her nesnede ayrı yapılır, biri unutulabilir", "aksiyon": "Satır hesabını modele taşı, kalan ifadeyi tek değişkende tut"},
+  {"id": "G1", "grup": "Nesneler arası tekrar", "ad": "Aynı ifade, farklı yazım", "onem": "uyari", "tur": "hiz", "ornek": "{<Durum={'Açık'}, Tip={'K'}>} ve {<Tip={'K'}, Durum={'Açık'}>}", "etki": "Önbellek ortak kullanılamaz; kopyalar zamanla birbirinden ayrılıp farklı rakam gösterebilir", "aksiyon": "Kayıt düzeyindeki parçayı modele taşı, kalan toplamı tek master measure yap. Düz Sum(Alan) için yalnız yazımı eşitle"},
+  {"id": "G2", "grup": "Nesneler arası tekrar", "ad": "Aynı ifade, birebir", "onem": "bilgi", "tur": "bakim", "ornek": "3 nesnede aynı Sum({<Durum={'Açık'}>} Tutar)", "etki": "Değişiklik her nesnede ayrı yapılır, biri unutulabilir", "aksiyon": "Kayıt düzeyindeki parçayı modele taşı, kalan toplamı tek master measure yap"},
   {"id": "G3", "grup": "Nesneler arası tekrar", "ad": "Aynı kalıp, farklı filtre değeri", "onem": "uyari", "tur": "bakim", "ornek": "{<Durum={'Açık'}>} ve {<Durum={'Kapalı'}>}", "etki": "Kopyalar çoğalır, kural değişince hepsi düzeltilir", "aksiyon": "Parametreli değişken kullan ($(vTutar('Açık'))) ya da filtre alanını boyut yap"},
   {"id": "G4", "grup": "Nesneler arası tekrar", "ad": "Aynı başlık, farklı ifade", "onem": "kritik", "tur": "dogruluk", "ornek": "iki ayrı “Tahsilat Oranı”", "etki": "Kullanıcı aynı gösterge için iki farklı rakam görür", "aksiyon": "Doğru tanımı iş birimiyle seç, birini düzelt ya da adını değiştir"},
   {"id": "H1", "grup": "Doğruluk ve bakım", "ad": "Modelde olmayan alan ya da sözdizimi hatası", "onem": "kritik", "tur": "dogruluk", "ornek": "silinmiş alan adı", "etki": "İfade hesaplanamaz, nesne boş ya da hatalı görünür", "aksiyon": "Alan adını düzelt ya da nesneyi kaldır"},
@@ -13783,6 +13833,31 @@ describe('nesneler arası', () => {
     const u = ['a', 'b', 'c'].map((i) => n(i, 'Sum(X)/Sum(Y)'));
     expect(kurallar(u)).toEqual(['G2']);
     expect(kurallar(['a', 'b', 'c'].map((i) => n(i, 'Sum(X)')))).toEqual([]);
+  });
+  describe('G1, G2: tekrar', () => {
+    const A = "Sum({<Durum={'Açık'}, Tip={'K','T'}>} X)";
+    const g = (x: string[], ek: Partial<AppIcerik> = {}) => denetle({ ...ic(x.map((y, i) => n(`n${i}`, y, `o${i}`))), ...ek }).bulgular.filter((b) => /^G[12]$/.test(b.kural)).map((b) => [b.nesneId, b.kural, b.onem, b.oneri]);
+    it('hep aynı: Bilgi; biri farklı yazılmış: Uyarı ve yaygın yazım önerilir', () => {
+      expect(g([A, A, A])).toEqual(['n0', 'n1', 'n2'].map((i) => [i, 'G2', 'bilgi', undefined]));
+      expect(g([A, A, "Sum({$<Tip={T,K}, Durum={Açık}>} X)"])).toEqual([['n0', 'G1', 'uyari', undefined], ['n1', 'G1', 'uyari', undefined], ['n2', 'G1', 'uyari', A]]);
+      expect(g(['Sum(X)', 'Sum(X)', 'sum( X )']).map((x) => x[2])).toEqual(['bilgi', 'bilgi', 'bilgi']);
+      expect(g([A, "Sum({<Durum={'Açık'}, Tip={'K'}>} X)"])).toEqual([]);
+      expect(g([A, "Sum({<Durum-={'Açık'}, Tip={'K','T'}>} X)"])).toEqual([]);
+    });
+    it('modele mi, master measure mı', () => {
+      const acik = (x: string, ek: Partial<AppIcerik> = {}) => denetle({ ...ic(['a', 'b', 'c'].map((i) => n(i, x, i))), ...ek }).bulgular.find((b) => b.kural === 'G2')!.aciklama;
+      expect(acik(A)).toContain('Modele taşınacak parçası yok, doğrudan master measure yap');
+      expect(acik('Sum(If(Kapanis>Hedef, X))')).toContain('Önce A2 bulgusundaki parçayı modele taşı, kalan toplamı master measure yap');
+      expect(acik("Sum({1<Durum={'Açık'}>} X)", { model: { ...MODEL, sectionAccess: false } })).toContain('özet tabloya da taşınabilir');
+      expect(acik(A, { anaOlculer: [{ id: 'm', ad: 'Açık tutar', ifade: "Sum({<Tip={'T','K'},Durum={'Açık'}>} X)" }] })).toContain('"Açık tutar" adıyla master measure olarak zaten var');
+    });
+    it('master measure ya da tek değişkenden gelenler tekrar değildir', () => {
+      const kut = ['a', 'b', 'c'].map((i) => ({ ...nesne(i, {}), ifadeler: [{ yer: 'Ölçü' as Yer, etiket: 'M', metin: A, kutuphane: 'M' }] }));
+      expect(kurallar(kut)).toEqual([]);
+      expect(kurallar(['a', 'b', 'c'].map((i) => n(i, '$(v)', i)), { v: A })).toEqual([]);
+      // biri elle yazılmışsa yalnız o
+      expect(denetle({ ...ic([...kut, n('d', A, 'd')]), anaOlculer: [{ id: 'm', ad: 'M', ifade: A }] }).bulgular.map((b) => [b.kural, b.nesneId])).toEqual([['G2', 'd']]);
+    });
   });
   it('G3 kalıp', () => expect(kurallar([n('a', "Sum({<Durum={'Açık'}>} X)", 'a'), n('b', "Sum({<Durum={'Kapalı'}>} X)", 'b')])).toEqual(['G3']));
   it('G4 aynı başlık', () => expect(kurallar([n('a', 'Sum(X)/Sum(Y)'), n('b', 'Sum(X)/Sum(A)', 'ORAN')])).toEqual(['G4']));
