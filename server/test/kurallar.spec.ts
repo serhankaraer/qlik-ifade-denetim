@@ -256,7 +256,7 @@ describe('sayfada olmayan öğeler', () => {
     ...ic([{ ...nesne('n', { olcu: 'Sum(Tutar)*$(vKat)' }), ifadeler: [{ yer: 'Ölçü', etiket: 'Ciro', metin: 'Sum(Tutar)*$(vKat)', kutuphane: 'Ciro' }] }], { vKat: '2', vBos: 'metin', vHesap: "=Sum(If(Durum='Açık',Tutar))" }),
     anaOlculer: [{ id: 'm1', ad: 'Ciro', ifade: 'Sum(Tutar)*$(vKat)' }, { id: 'm2', ad: 'Eski', ifade: "Sum(If(Durum='Açık',Tutar))" }],
     anaBoyutlar: [{ id: 'd1', ad: 'Bölge', alanlar: ['Bolge'] }],
-    yerImleri: [{ id: 'b1', ad: 'Açıklar', durum: 'genel', secimler: [{ alan: 'Durum', sayi: 1 }, { alan: 'YokAlan', sayi: 2 }, { alan: 'Tarih.autoCalendar.Ay', sayi: 1 }] }],
+    yerImleri: [{ id: 'b1', ad: 'Açıklar', secimler: [{ alan: 'Durum', sayi: 1 }, { alan: 'YokAlan', sayi: 2 }, { alan: 'Tarih.autoCalendar.Ay', sayi: 1 }] }],
   });
   const s = denetle(app());
   const o = (id: string) => s.nesneler.find((x) => x.id === id)!;
@@ -337,12 +337,14 @@ describe('J: model alanları', () => {
     expect(j(calis(x), 'J1')).toEqual(['Zaman']);
     expect(j(calis(x, {}, ['Zaman']), 'J1')).toEqual([]);
     expect(j(calis(x, { gecenAlanlar: ['Zaman'] }), 'J1')).toEqual([]);
-    expect(j(calis(x, { yerImleri: [{ id: 'b', ad: 'b', durum: 'genel', secimler: [{ alan: 'Zaman' }] }] }), 'J1')).toEqual([]);
+    expect(j(calis(x, { yerImleri: [{ id: 'b', ad: 'b', secimler: [{ alan: 'Zaman' }] }] }), 'J1')).toEqual([]);
     expect(j(calis([...x, 'Sum(Zaman']), 'J1')).toEqual([]);
   });
   it('J2: hiçbir yerde geçmeyen alan; anahtar listeye girmez', () => {
     expect(j(calis(['Sum(Tutar)']), 'J2')).toEqual(['Zaman', 'Oran', 'Hesap', 'Az']);
-    const ek: Partial<AppIcerik> = { gecenAlanlar: ['Zaman'], degiskenler: [{ ad: 'v', tanim: 'Oran' }], yerImleri: [{ id: 'b', ad: 'b', durum: 'genel', secimler: [{ alan: 'Hesap' }] }], anaBoyutlar: [{ id: 'd', ad: 'd', alanlar: ['[Az]'] }] };
+    const not = (disSayfa?: number) => calis(['Sum(Tutar)'], { disSayfa }).bulgular.find((b) => b.kural === 'J2')!.aciklama;
+    expect([not(), not(3)].map((x) => /3 kişisel ya da topluluk sayfası denetlenmez/.test(x))).toEqual([false, true]);
+    const ek: Partial<AppIcerik> = { gecenAlanlar: ['Zaman'], degiskenler: [{ ad: 'v', tanim: 'Oran' }], yerImleri: [{ id: 'b', ad: 'b', secimler: [{ alan: 'Hesap' }] }], anaBoyutlar: [{ id: 'd', ad: 'd', alanlar: ['[Az]'] }] };
     expect(j(calis(['Sum(Tutar)'], ek), 'J2')).toEqual([]);
     expect(j(calis(['Sum({<Zaman={1}>} [Oran])', 'Sum(Hesap'], {}, ["=Az & 'x'"]), 'J2')).toEqual(['Tutar']);
   });

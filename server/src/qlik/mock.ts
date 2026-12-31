@@ -24,7 +24,7 @@ interface MockApp {
   degistiren: string;
   dakikaOnce: number;
   boyut: number;
-  sayfalar: { id: string; ad: string; durum: HamNesne['sayfaDurum']; grafikler: Grafik[] }[];
+  sayfalar: { id: string; ad: string; grafikler: Grafik[] }[];
   degiskenler: Record<string, string>;
   model?: Model;
   anaOlculer?: AppIcerik['anaOlculer'];
@@ -90,12 +90,12 @@ const APPLER: MockApp[] = [
     ],
     anaBoyutlar: [{ id: 'mb1', ad: 'Dönem', alanlar: ['Yil', 'Ay'] }],
     yerImleri: [
-      { id: 'bm1', ad: 'Açık hukuk dosyaları', durum: 'genel', secimler: [{ alan: 'DosyaTipi', sayi: 1 }, { alan: 'DosyaDurum', sayi: 2 }] },
-      { id: 'bm2', ad: 'Eski bölge kırılımı', durum: 'topluluk', secimler: [{ alan: 'EskiBolge', sayi: 3 }, { alan: 'Yil', sayi: 1 }] },
+      { id: 'bm1', ad: 'Açık hukuk dosyaları', secimler: [{ alan: 'DosyaTipi', sayi: 1 }, { alan: 'DosyaDurum', sayi: 2 }] },
+      { id: 'bm2', ad: 'Eski bölge kırılımı', secimler: [{ alan: 'EskiBolge', sayi: 3 }, { alan: 'Yil', sayi: 1 }] },
     ],
     sayfalar: [
       {
-        id: 'th-ozet', ad: 'Özet', durum: 'genel', grafikler: [
+        id: 'th-ozet', ad: 'Özet', grafikler: [
           { id: 'thKpi1', tip: 'kpi', ad: 'Açık dosya tahsilatı', olcu: [['Açık dosya tahsilatı', "Sum(If(DosyaDurum='Açık', TahsilatTutari))"]] },
           { id: 'thKpi2', tip: 'kpi', ad: 'Tahsilat oranı', olcu: [['Tahsilat Oranı', 'Sum(TahsilatTutari)/Sum(BorcTutari)']] },
           { id: 'thKpi6', tip: 'kpi', ad: 'Dönem tahsilatı', olcu: [['Dönem tahsilatı', 'Sum(If(Tarih>=$(=Min(Tarih)), TahsilatTutari))']] },
@@ -106,7 +106,7 @@ const APPLER: MockApp[] = [
         ],
       },
       {
-        id: 'th-detay', ad: 'Dosya detayı', durum: 'genel', grafikler: [
+        id: 'th-detay', ad: 'Dosya detayı', grafikler: [
           {
             id: 'thTab1', tip: 'table', ad: 'Dosya listesi',
             boyut: ['DosyaNo', ['Müşteri', "=MusteriAd & ' ' & MusteriSoyad"], 'SubeAd', 'Avukat', 'DosyaTipi', ['Açılış ayı', '=MonthName(AcilisTarihi)']],
@@ -119,7 +119,7 @@ const APPLER: MockApp[] = [
         ],
       },
       {
-        id: 'th-hukuk', ad: 'Hukuk takibi', durum: 'topluluk', grafikler: [
+        id: 'th-hukuk', ad: 'Hukuk takibi', grafikler: [
           { id: 'thKpi4', tip: 'kpi', ad: 'Tahsilat oranı', olcu: [['Tahsilat Oranı', "Sum({<DosyaTipi={'Hukuk'}>} TahsilatTutari)/Sum({<DosyaTipi={'Hukuk'}>} BorcTutari)"]] },
           { id: 'thBar5', tip: 'barchart', ad: 'Avukat sıralaması', boyut: ['Avukat'], olcu: [['Tahsilat', "Sum({<DosyaTipi={'Hukuk'}, DosyaDurum={'Açık','İcra'}, Kanal-={'Test'}>} TahsilatTutari)"], ['Genel toplam', '$(vToplam)']] },
           { id: 'thTab3', tip: 'pivot-table', ad: 'Avukat ve ay', boyut: ['Avukat', 'Ay'], olcu: [['Ortalama tahsilat', 'Avg(Aggr(Sum(TahsilatTutari), DosyaNo))'], ['Kredi dosyası', "/* eski: Sum(If(DosyaTipi='Kredi', $(vEskiTutar))) */\nSum({<DosyaTipi={'*Kredi*'}>} TahsilatTutari) // Sum(Max(TahsilatTutari))"], ['Durum oranı', '$(vOran)']] },
@@ -136,7 +136,7 @@ const APPLER: MockApp[] = [
     degiskenler: { vGosterge: '1', vHamTutar: 'Maliyet', vNetTutar: '$(vHamTutar)-KesintiDk', vYilFiltre: "TakvimYil={$(=Max(TakvimYil))}, Durum-={'$1'}", vNetOlcu: "Sum({<$(vYilFiltre(İptal))>} $(vNetTutar))", vSecim: "=If(vGosterge=1,'MALIYET','ADET')", vOlcu_MALIYET: "Sum(If(Durum='Kapalı',Maliyet))", vOlcu_ADET: 'Count(distinct OlayNo)', vSla: '240', vFark: 'Sum(Maliyet)-100', vKatsayi: '0,5', vDurumlu: 'Sum({<Durum={$1}>} Maliyet)' },
     sayfalar: [
       {
-        id: 'ol-1', ad: 'Olay özeti', durum: 'genel', grafikler: [
+        id: 'ol-1', ad: 'Olay özeti', grafikler: [
           { id: 'olKpi1', tip: 'kpi', ad: 'Açık olay', olcu: [['Açık olay', "Count({<Durum={'Açık'}>} distinct OlayNo)"]] },
           { id: 'olKpi2', tip: 'kpi', ad: 'Kapalı olay', olcu: [['Kapalı olay', "Count({<Durum={'Kapalı'}>} distinct OlayNo)"]] },
           { id: 'olBar1', tip: 'barchart', ad: 'Takıma göre olay', boyut: ['TakimAdi'], olcu: [['Olay', 'Count(distinct OlayNo)'], ['SLA aşan', 'Count(distinct If(CozumDk>SlaDk, OlayNo))']] },
@@ -147,7 +147,7 @@ const APPLER: MockApp[] = [
         ],
       },
       {
-        id: 'ol-2', ad: 'Gizli hatalar', durum: 'genel', grafikler: [
+        id: 'ol-2', ad: 'Gizli hatalar', grafikler: [
           { id: 'gzKpi1', tip: 'kpi', ad: 'Önceki yıl maliyeti', olcu: [['Önceki yıl', 'Sum({<TakvimYil={$(=Max(TakvimYil)-1)}>} Maliyet)'], ['Seçili yıl', 'Sum({<TakvimYil={$(=Only(TakvimYil))}>} Maliyet)']] },
           { id: 'gzBar1', tip: 'barchart', ad: 'Yıllara göre maliyet', boyut: ['TakvimYil'], olcu: [['Önceki yıl', 'Sum({<TakvimYil={$(=Max(TakvimYil)-1)}, AcilisGunu=, TakvimYilAy=>} Maliyet)']] },
           { id: 'gzKpi2', tip: 'kpi', ad: 'Koşul hataları', olcu: [['Açık ya da bekleyen', "Sum(If(Durum='Açık' or 'Beklemede', Maliyet))"], ['Match', "Sum(If(Match(Durum,'Açık','Beklemede')=1, Maliyet))"], ['Pahalı olay', 'Sum(Maliyet>=1000)'], ['Nedensiz hariç', "Sum({<KokNeden-={'Test'}>} Maliyet)"]] },
@@ -167,7 +167,7 @@ const APPLER: MockApp[] = [
     degiskenler: {},
     sayfalar: [
       {
-        id: 'sk-1', ad: 'Karne', durum: 'genel', grafikler: [
+        id: 'sk-1', ad: 'Karne', grafikler: [
           { id: 'skBar1', tip: 'barchart', ad: 'Şube kârı', boyut: ['SubeAd'], olcu: [['Kâr', 'Sum(Gelir)-Sum(Gider)']] },
           { id: 'skKpi1', tip: 'kpi', ad: 'Verimlilik', olcu: [['Verimlilik', 'If(Sum(Gider)>0, Sum(Gelir)/Sum(Gider))']] },
         ],
@@ -179,7 +179,7 @@ const APPLER: MockApp[] = [
     degiskenler: { vBin: '1000' },
     sayfalar: [
       {
-        id: 'ot-1', ad: 'Deneme', durum: 'kisisel', grafikler: [
+        id: 'ot-1', ad: 'Deneme', grafikler: [
           { id: 'otBar1', tip: 'barchart', ad: 'Takım bazında açık olay', boyut: ['TakimAdi'], olcu: [['Açık', "Sum(If(Durum='Açık', OlayAdet))"], ['Bin TL', 'Sum(Maliyet/1000)']] },
           { id: 'otKpi1', tip: 'kpi', ad: 'Ortalama süre', olcu: [['Süre', "Avg({<Durum={'Kapalı'}>} CozumDk)"]] },
         ],
@@ -196,7 +196,7 @@ export class MockKaynak implements Kaynak {
     return {
       appler: APPLER.map((a): AppKaydi => {
         const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
-        return { id: a.id, name: a.ad, stream: a.stream ? { name: a.stream } : null, owner: { userDirectory: 'SIRKET', userId: a.sahipKimlik, name: a.sahip }, degistiren: a.degistiren, published: !!a.stream, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock8|${a.id}` };
+        return { id: a.id, name: a.ad, stream: a.stream ? { name: a.stream } : null, owner: { userDirectory: 'SIRKET', userId: a.sahipKimlik, name: a.sahip }, degistiren: a.degistiren, published: !!a.stream, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock9|${a.id}` };
       }),
     };
   }
@@ -211,7 +211,7 @@ export class MockKaynak implements Kaynak {
     const gecen = new Set<string>();
     for (const s of a.sayfalar) gecenMetinler(agac(s.id, s.ad, s.grafikler), kut, gecen);
     return {
-      nesneler: a.sayfalar.flatMap((s) => nesneleriCikar(agac(s.id, s.ad, s.grafikler), { sayfaId: s.id, sayfa: s.ad, sayfaDurum: s.durum }, kut)),
+      nesneler: a.sayfalar.flatMap((s) => nesneleriCikar(agac(s.id, s.ad, s.grafikler), { sayfaId: s.id, sayfa: s.ad }, kut)),
       degiskenler: Object.entries(a.degiskenler).map(([ad, tanim]) => ({ ad, tanim })),
       gecenAlanlar: [...gecen],
       anaOlculer: a.anaOlculer ?? [], anaBoyutlar: a.anaBoyutlar ?? [], yerImleri: a.yerImleri ?? [], model: a.model, modelHata: a.model ? undefined : '/v1/apps/…/data/metadata: HTTP 404 (örnek hata)',

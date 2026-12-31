@@ -45,3 +45,16 @@ it('hiç okunamıyorsa app kaydının değişiklik zamanı kullanılır ve nesne
   expect((await l.oku()).uyari).toContain('Zaman aşımı');
   expect(nesneIstegi()).toBe(n);
 });
+it('denetlenmeyen sayfadaki değişiklik app’i yeniden okutmaz; yayımlanmamış app’te okutur', async () => {
+  let t = 't1';
+  const imza = async (stream: object | null) => {
+    const l = new QrsListesi(loadConfig().ortamlar[0].qlik, async (yol) => {
+      const u = new URL(yol, 'http://x').pathname;
+      return { status: 200, text: JSON.stringify(u === '/qrs/app/full' ? [{ ...APP, stream }] : u.endsWith('/count') ? { value: 1 } : [{ ...nesne(t), approved: false }]) };
+    });
+    return (await l.oku()).appler[0].imza;
+  };
+  const [a, b] = [await imza({ name: 'S' }), await imza(null)];
+  t = 't2';
+  expect([(await imza({ name: 'S' })) === a, (await imza(null)) === b]).toEqual([true, false]);
+});

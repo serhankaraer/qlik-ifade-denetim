@@ -15,18 +15,15 @@ export interface Suzgec {
   /** nesne tipleri */
   tip: string[];
   q: string;
-  kisiselHaric: boolean;
-  toplulukHaric: boolean;
   /** yalnız onay bekleyen işaretliler */
   bekleyen: boolean;
   /** onaylı bilinçliler listede görünmesin (sayılara hiç girmezler) */
   onayliHaric: boolean;
 }
-export const BOS_SUZGEC: Suzgec = { onem: [], tur: [], kural: [], tip: [], q: '', kisiselHaric: false, toplulukHaric: false, bekleyen: false, onayliHaric: false };
+export const BOS_SUZGEC: Suzgec = { onem: [], tur: [], kural: [], tip: [], q: '', bekleyen: false, onayliHaric: false };
 export const suzgecVar = (f: Suzgec) => JSON.stringify(f) !== JSON.stringify(BOS_SUZGEC);
 export const onayli = (b: Bulgu) => b.bilincli?.durum === 'onayli';
 export const bekliyor = (b: Bulgu) => !!b.bilincli && (b.bilincli.durum ?? 'bekliyor') === 'bekliyor';
-const sayfaUyar = (d: NesneOzet['sayfaDurum'], f: Suzgec) => !(f.kisiselHaric && d === 'kisisel') && !(f.toplulukHaric && d === 'topluluk');
 
 export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[] {
   const n = new Map(s.nesneler.map((x) => [x.id, x]));
@@ -39,7 +36,7 @@ export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[
     const k = kural.get(b.kural);
     if (f.tur.length && !(k && f.tur.includes(k.tur))) return false;
     const o = n.get(b.nesneId);
-    if (!sayfaUyar(o?.sayfaDurum, f) || (f.tip.length && !f.tip.includes(o?.tip ?? ''))) return false;
+    if (f.tip.length && !f.tip.includes(o?.tip ?? '')) return false;
     if (!q) return true;
     const i = b.ifade === undefined ? undefined : s.ifadeler[b.ifade];
     return kucuk([b.kural, k?.ad, b.parca, b.aciklama, o?.baslik, o?.sayfa, o?.id, i?.etiket, i?.metin].join(' ')).includes(q);
@@ -99,7 +96,6 @@ export function ifadeBazinda(s: Sonuc, l: Bulgu[], sr: Sira = 'kritik'): IfadeGr
 export interface SayfaGrubu {
   id: string;
   ad: string;
-  durum?: NesneOzet['sayfaDurum'];
   nesneler: NesneGrubu[];
   sayi: OnemSayisi;
 }
@@ -108,7 +104,7 @@ export function sayfaBazinda(l: NesneGrubu[], sr: Sira = 'kritik'): SayfaGrubu[]
   const m = new Map<string, SayfaGrubu>();
   for (const g of l) {
     const id = g.nesne.sayfaId ?? `ad:${g.nesne.sayfa ?? ''}`;
-    const s = m.get(id) ?? { id, ad: g.nesne.sayfa || 'Adsız sayfa', durum: g.nesne.sayfaDurum, nesneler: [], sayi: sifir() };
+    const s = m.get(id) ?? { id, ad: g.nesne.sayfa || 'Adsız sayfa', nesneler: [], sayi: sifir() };
     s.nesneler.push(g);
     for (const o of ONEMLER) s.sayi[o] += g.sayi[o];
     m.set(id, s);
@@ -141,7 +137,7 @@ export function ogeBazinda(s: Sonuc, l: Bulgu[], f: Suzgec, qsuz: Bulgu[]): OgeL
   const out: OgeListesi[] = [];
   for (const grup of (Object.keys(OGE_AD) as OgeGrubu[]).filter((g) => g !== 'alan')) {
     const ogeler = s.nesneler
-      .filter((n) => n.grup === grup && sayfaUyar(n.sayfaDurum, f) && (!f.tip.length || f.tip.includes(n.tip)))
+      .filter((n) => n.grup === grup && (!f.tip.length || f.tip.includes(n.tip)))
       .filter((n) => !q || uyan.has(n.id) || kucuk([n.baslik, n.tanim, n.aciklama, ...n.boyutlar, ...(n.secimler ?? []).map((x) => x.alan)].join(' ')).includes(q))
       .map((nesne) => {
         const bulgular = [...(m.get(nesne.id)?.values() ?? [])].sort((a, b) => ONEMLER.indexOf(a.onem) - ONEMLER.indexOf(b.onem));
@@ -227,7 +223,7 @@ export function dizinSuz(d: AramaDizini, appler: AppOzet[], f: Suzgec, kural: Ma
   const out: AramaSatiri[] = [];
   for (const app of appler)
     for (const nesne of d.appler[app.id] ?? []) {
-      if (!sayfaUyar(nesne.sayfaDurum, f) || (f.tip.length && !f.tip.includes(nesne.tip))) continue;
+      if (f.tip.length && !f.tip.includes(nesne.tip)) continue;
       const adda = !q || kucuk([nesne.baslik, nesne.sayfa, nesne.id].join(' ')).includes(q);
       const b = nesne.b.filter(([k, o, , bekleyen]) => {
         const x = kural.get(k);

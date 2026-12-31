@@ -55,7 +55,6 @@ export interface HamYerImi {
   id: string;
   ad: string;
   aciklama?: string;
-  durum: 'genel' | 'topluluk' | 'kisisel';
   secimler: YerImiSecimi[];
 }
 export interface HamNesne {
@@ -64,8 +63,6 @@ export interface HamNesne {
   baslik: string;
   sayfaId?: string;
   sayfa?: string;
-  /** sayfa yayımlanmış/topluluk mu, kişisel mi */
-  sayfaDurum?: 'genel' | 'topluluk' | 'kisisel';
   hiperkup: boolean;
   hesaplamaKosulu: boolean;
   kolon: number;
@@ -119,6 +116,8 @@ export interface AppIcerik {
   modelHata?: string;
   /** ifade metni → Engine CheckExpression sözdizimi hatası */
   sozdizimi?: Record<string, string>;
+  /** denetlenmeyen kişisel ve topluluk sayfalarının sayısı; içerikleri okunmaz */
+  disSayfa?: number;
   /** okunamayan nesne sayısı ve ilk hata */
   okunamayan?: { sayi: number; ilk: string };
 }
@@ -217,7 +216,6 @@ export interface NesneOzet {
   baslik: string;
   sayfaId?: string;
   sayfa?: string;
-  sayfaDurum?: HamNesne['sayfaDurum'];
   boyutlar: string[];
   anaNesne?: string;
   ifadeSayisi: number;
@@ -271,7 +269,6 @@ export interface AramaNesnesi {
   baslik: string;
   tip: string;
   sayfa?: string;
-  sayfaDurum?: NesneOzet['sayfaDurum'];
   /** [kural, önem, bulgu sayısı, onay bekleyen] */
   b: [string, Onem, number, number][];
 }

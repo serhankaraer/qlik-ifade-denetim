@@ -27,5 +27,7 @@ export interface QrsAppObject {
   objectType?: string;
   modifiedDate?: string;
   modifiedByUserName?: string;
+  /** false: kişisel ya da topluluk sayfası */
+  approved?: boolean;
   app?: { id?: string } | null;
 }

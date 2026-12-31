@@ -165,7 +165,7 @@ class Denetim {
     const ifSay = new Map<string, number>();
     for (const i of this.ifadeOzet) ifSay.set(i.nesneId, (ifSay.get(i.nesneId) ?? 0) + 1);
     const ozetle = (n: HamNesne): NesneOzet => ({
-      id: n.id, tip: n.tip, baslik: this.duzBaslik(n.baslik), sayfaId: n.sayfaId, sayfa: n.sayfa, sayfaDurum: n.sayfaDurum, anaNesne: n.anaNesne, grup: n.grup,
+      id: n.id, tip: n.tip, baslik: this.duzBaslik(n.baslik), sayfaId: n.sayfaId, sayfa: n.sayfa, anaNesne: n.anaNesne, grup: n.grup,
       boyutlar: n.boyutlar.map((b) => b.etiket || b.alanlar.join(' / ')),
       ifadeSayisi: ifSay.get(n.id) ?? 0,
       ozellik: n.boyutlar.length || n.hiperkup ? { Boyutlar: n.boyutlar.flatMap((b) => b.alanlar).join(', '), 'Ölçü sayısı': String(n.ifadeler.filter((i) => i.yer === 'Ölçü').length) } : undefined,
@@ -214,7 +214,7 @@ class Denetim {
     for (const b of this.ic.anaBoyutlar) oge(`boyut:${b.id}`, { tip: 'ana boyut', baslik: b.ad, sayfa: 'Ana boyutlar', grup: 'anaBoyut' }, { tanim: b.alanlar.join('\n') }, boyut.get(b.ad));
     for (const n of ozetler) if (n.grup === 'anaNesne') m.set(n.id, { ...n, kullanan: [...(gorsel.get(n.id) ?? [])] });
     for (const d of this.ic.degiskenler) if (!d.sistem) oge(`degisken:${d.ad}`, { tip: 'değişken', baslik: d.ad, sayfa: 'Değişkenler', grup: 'degisken' }, { tanim: d.tanim }, degisken.get(d.ad));
-    for (const y of this.ic.yerImleri) oge(`yerimi:${y.id}`, { tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', grup: 'yerImi' }, { secimler: y.secimler, aciklama: y.aciklama, sayfaDurum: y.durum });
+    for (const y of this.ic.yerImleri) oge(`yerimi:${y.id}`, { tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', grup: 'yerImi' }, { secimler: y.secimler, aciklama: y.aciklama });
     return [...m.values()];
   }
 
@@ -239,7 +239,7 @@ class Denetim {
   /** Yer iminde hesaplanan alan ya da = ile başlayan arama varsa ifade olarak denetlenir; düz alanların modelde olup olmadığına bakılır */
   private yerImiNesneleri(): HamNesne[] {
     return this.ic.yerImleri.map((y) => ({
-      id: `yerimi:${y.id}`, grup: 'yerImi' as const, tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', sayfaDurum: y.durum, hiperkup: false, hesaplamaKosulu: false, kolon: 0,
+      id: `yerimi:${y.id}`, grup: 'yerImi' as const, tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', hiperkup: false, hesaplamaKosulu: false, kolon: 0,
       boyutlar: y.secimler.map((x) => ({ alanlar: [x.alan] })),
       ifadeler: y.secimler.flatMap((x) => [
         ...(x.alan.trimStart().startsWith('=') ? [{ yer: 'Boyut' as const, metin: x.alan }] : []),
@@ -2572,13 +2572,18 @@ class Denetim {
     return gecen;
   }
 
+  /** Alan, denetlenmeyen sayfalarda kullanılıyor olabilir: silmeden önce bilinmeli */
+  private disSayfaNotu(): string {
+    const n = this.ic.disSayfa;
+    return n ? ` App'teki ${say(n)} kişisel ya da topluluk sayfası denetlenmez; alan oralarda kullanılıyor olabilir.` : '';
+  }
   private alanKurali(f: ModelAlani, geciyor: boolean) {
     const id = `alan:${f.ad}`;
     const ad = alanYaz(f.ad);
     const deger = `${say(f.farkli)} farklı değer`;
     const anahtar = f.tablolar.length > 1;
     if (!anahtar && !geciyor) {
-      this.ekle('J2', id, undefined, f.ad, `Bu app'in hiçbir ifadesinde, boyutunda, değişkeninde ve yer iminde geçmiyor (${deger}).${this.ic.model!.sectionAccess ? ' App’te section access var; alan yetki için kullanılıyor olabilir.' : ''}`, { kimlik: `j2|${f.ad}`, ...tekOneri(`DROP FIELD ${ad};`, 'Script’in sonuna eklenir. Önce section access, mashup, NPrinting ve başka app’lerde kullanılmadığını doğrula; bu app’in dışındaki kullanımı uygulama göremez. Yükleme süresini de kısaltmak için alanı LOAD satırından çıkar.', 'Script', true) });
+      this.ekle('J2', id, undefined, f.ad, `Bu app'in hiçbir ifadesinde, boyutunda, değişkeninde ve yer iminde geçmiyor (${deger}).${this.ic.model!.sectionAccess ? ' App’te section access var; alan yetki için kullanılıyor olabilir.' : ''}${this.disSayfaNotu()}`, { kimlik: `j2|${f.ad}`, ...tekOneri(`DROP FIELD ${ad};`, 'Script’in sonuna eklenir. Önce section access, mashup, NPrinting ve başka app’lerde kullanılmadığını doğrula; bu app’in dışındaki kullanımı uygulama göremez. Yükleme süresini de kısaltmak için alanı LOAD satırından çıkar.', 'Script', true) });
       return;
     }
     if (anahtar) {
@@ -2598,7 +2603,7 @@ class Denetim {
       k.tur === 'gun' ? ['hep gün ayrıntısında kullanılıyor, saat kısmı hiç gerekmiyor', k.tarih ? `Date(Floor(${ad})) as ${ad}` : `Floor(${ad}) as ${ad}`]
       : k.tur === 'parca' ? [`hep parçalanarak kullanılıyor (${yazim.join('; ')})`, yazim.map((y, i) => `${y} as [${f.ad}_${i + 1}]`).join(',\n')]
       : [`her yerde ${yazim[0]} olarak kullanılıyor`, `${yazim[0]} as ${k.sade ? ad : `[${f.ad}_Yeni]`}`];
-    this.ekle('J1', id, undefined, yazim.join('; '), `${f.ad} ${nerede} (${say(n.length)} yer, ${deger}).`, {
+    this.ekle('J1', id, undefined, yazim.join('; '), `${f.ad} ${nerede} (${say(n.length)} yer, ${deger}).${this.disSayfaNotu()}`, {
       kimlik: `j1|${f.ad}|${[...k.bicimler].sort().join('|')}`, ilgili: n,
       is: { tur: 'Kolon', script, not: k.sade ? 'Alanın adı değişmediği için ifadeler aynen çalışır.' : 'İfadelerde yeni kolonu kullan, asıl alanı yükleme.', alanlar: [f.ad] },
     });

@@ -34,7 +34,6 @@ interface Props {
   onOku: () => void;
   onDene: () => void;
 }
-const DURUM = { genel: '', topluluk: 'topluluk sayfası', kisisel: 'kişisel sayfa' };
 
 export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen, secili, git, hubUrl, onSec, onKural, tam, onTam, ozet, onOku, onDene }: Props) {
   const l = useMemo(() => bulguSuz(s, f, kural), [s, f, kural]);
@@ -185,7 +184,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                 bas={
                   <>
                     <b>{p.ad}</b>
-                    <span className="muted">{[p.durum && DURUM[p.durum], `${sayiYaz(p.nesneler.length)} nesne`].filter(Boolean).join(' · ')}</span>
+                    <span className="muted">{sayiYaz(p.nesneler.length)} nesne</span>
                   </>
                 }
                 son={<Sayilar s={p.sayi} top />}
@@ -388,7 +387,7 @@ function Isaret({ b }: { b: Bulgu }) {
 }
 const SECIM = (x: { alan: string; sayi?: number; arama?: string; durum?: string }) => `${x.durum ? `${x.durum}: ` : ''}${x.alan}${x.arama ? ` araması ${x.arama}` : x.sayi ? ` (${sayiYaz(x.sayi)} değer)` : ''}`;
 const ogeOzeti = (n: NesneOzet) => (n.secimler ? n.secimler.map((x) => x.alan).join(', ') : (n.tanim ?? n.tip));
-const kullanimYazi = (n: NesneOzet) => (n.grup === 'yerImi' ? (n.sayfaDurum ? { genel: 'genel', topluluk: 'topluluk', kisisel: 'kişisel' }[n.sayfaDurum] : '') : n.kullanan?.length ? `${sayiYaz(n.kullanan.length)} yerde kullanılıyor` : 'kullanılmıyor');
+const kullanimYazi = (n: NesneOzet) => (n.grup === 'yerImi' ? '' : n.kullanan?.length ? `${sayiYaz(n.kullanan.length)} yerde kullanılıyor` : 'kullanılmıyor');
 
 function OgeTanimi({ n, ad }: { n: NesneOzet; ad: Map<string, NesneOzet> }) {
   return (

@@ -467,7 +467,7 @@ function aramaNesneleri(s: Sonuc): AramaNesnesi[] {
     if (bekliyor(b)) x[3]++;
     m.set(b.nesneId, l.set(`${b.kural}|${b.onem}`, x));
   }
-  return [...m].map(([id, l]) => ({ id, baslik: n.get(id)?.baslik ?? id, tip: n.get(id)?.tip ?? '', sayfa: n.get(id)?.sayfa, sayfaDurum: n.get(id)?.sayfaDurum, b: [...l.values()] }));
+  return [...m].map(([id, l]) => ({ id, baslik: n.get(id)?.baslik ?? id, tip: n.get(id)?.tip ?? '', sayfa: n.get(id)?.sayfa, b: [...l.values()] }));
 }
 
 const tarih = (x?: string) => (x && !x.startsWith('1753') ? x : undefined);

@@ -127,7 +127,7 @@ async function adim(ad, f) {
     const ifade = r.nesneler.reduce((n, x) => n + x.ifadeler.length, 0);
     return {
       deger: r,
-      yazi: `${r.nesneler.length} nesne, ${ifade} ifade, ${r.degiskenler.length} değişken, ana ölçü ${r.anaOlculer.length}, ana boyut ${r.anaBoyutlar.length}, yer imi ${r.yerImleri.length}${r.okunamayan ? `\n       UYARI: ${r.okunamayan.sayi} nesne okunamadı (${r.okunamayan.ilk})` : ''}`,
+      yazi: `${r.nesneler.length} nesne, ${ifade} ifade, ${r.degiskenler.length} değişken, ana ölçü ${r.anaOlculer.length}, ana boyut ${r.anaBoyutlar.length}, yer imi ${r.yerImleri.length}, denetlenen sayfa ${new Set(r.nesneler.map((x) => x.sayfaId).filter(Boolean)).size}, denetlenmeyen kişisel ya da topluluk sayfası ${r.disSayfa || 0}${r.okunamayan ? `\n       UYARI: ${r.okunamayan.sayi} nesne okunamadı (${r.okunamayan.ilk})` : ''}`,
     };
   });
   if (!ic) return;
@@ -15292,7 +15292,7 @@ Gerçek Qlik'e bağlı ortamda giriş zorunludur. Kullanıcı AD adı ve şifres
 - Qlik'e ulaşılamazsa son bilinen liste en çok 24 saat kullanılır; o da yoksa yalnız `yetki.json`'ın gösterdiği app'ler görünür. Qlik kullanıcıyı reddederse (kayıt ya da lisans yok) eski liste de kullanılmaz. Neden ekranda yazar.
 - Taranmayan app, kullanıcı Qlik'te görse de listede yoktur.
 - Section access app'in bulgularını gizlemez: app'i Qlik'te görebilen, ifadelerini de görür. Veri okunmaz, ama ifadenin içinde yazılı değerler görünür.
-- **App içinde ayrım yapılmaz:** okuma servis kullanıcısıyla yapıldığı için app'i gören kişi, o app'teki başkalarına ait kişisel sayfaların ifadelerini de görür.
+- **Kişisel ve topluluk sayfaları hiç okunmaz**, bunların yer imleri de. Yalnız app'in kendi (onaylı) sayfaları denetlenir, app'i gören herkes aynı sonucu görür. Yayımlanmamış app'te bütün sayfalar Qlik'e göre kişisel olduğu için orada hepsi denetlenir. Kullanılmayan alan (J2) ve gereğinden ayrıntılı alan (J1) bulgularında, app'te okunmayan sayfa varsa bu yazar.
 - Bir kişinin listesini denemek için: `node baglanti-test.js prod "App adı" --kullanici "SIRKET\ali"`.
 
 **`yetki.json`** (yeri `auth.yetkiFile`) bunun üstüne eklenir. Boş olabilir (`{}`). Dosya değişince yeniden başlatmadan okunur.
@@ -15348,11 +15348,11 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 - **Tüm app'ler:** üç görünüm vardır: App'ler, Nesneler (düzeltmeye nereden başlanacağı) ve Hata türleri (kaç app'te, kaç nesnede). Önem, hata türü, nesne tipi ve hız/doğruluk/bakım süzgeçlerinde birden çok seçim yapılır; hata türü listesinin içinde aranabilir. Sütun başlığına tıklanınca sıralanır. Süzgeç, açılan app'in içinde de geçerli kalır.
 - **Kategoriler:** Kritik, Uyarı, Bilgi, **Ayrıştırılamadı** ve **Dinamik ifade**. Ayrıştırılamadı, uygulamanın çözemediği için hiçbir kuraldan geçmeyen ifadelerdir. Dinamik ifade, metni çalışma anında üretildiği için elle bakılması gerekenlerdir; hata sayısına girmez. Qlik'in kendisi sözdizimi hatası bildirdiyse H1 (Kritik) yazılır.
 - **Son değiştiren:** app'in sayfa, ana öğe ve değişkenlerinde en son değişikliği yapan kişi (QRS `modifiedByUserName`). `INTERNAL` servis hesapları kişi sayılmaz.
-- **Nesneler ve İfadeler:** nesne ve ifade başına toplam hata sayısı yazar; kritiğe, toplama ya da ada göre sıralanır. Nesneler sayfalara göre gruplanır, istenirse tek listede sıralanır. Kişisel sayfalar ve topluluk sayfaları ayrı ayrı hariç tutulabilir. Sayfa adının yanında id'si ve **Sayfayı aç** bağlantısı vardır.
+- **Nesneler ve İfadeler:** nesne ve ifade başına toplam hata sayısı yazar; kritiğe, toplama ya da ada göre sıralanır. Nesneler sayfalara göre gruplanır, istenirse tek listede sıralanır. Sayfa adının yanında id'si ve **Sayfayı aç** bağlantısı vardır.
 - **Ayrıntı (sağ panel):** nesnenin türü ve id'si, ifadenin nesnede yazıldığı bölüm (ör. "Ölçü 2: Tahsilat › Sıralama") ve **Nesneyi aç**: nesne Qlik'te tek başına açılır (`/single/?appid=…&obj=…`). **Bu ifadedeki bütün bulgular** özeti ve sayıyı gösterir; açılınca liste gelir, tıklanan bulgu orta panelde açılır. Bağlantılar `qlik.hubUrl` boşsa görünmez; sanal proxy varsa adrese önekini ekleyin.
 - **Kurallar:** kural başına bulgular, etki ve aksiyon.
 - **Sayfada olmayanlar** (Nesneler sekmesinin altında): ana ölçüler, ana boyutlar, ana görselleştirmeler, değişkenler ve yer imleri. Bulgusu olmayanlar da listelenir; tanımı ve kullanıldığı yerler yazar. Kullanılan bir öğeden doğan bulgu, sayıya kullanıldığı nesnede bir kez girer; öğenin satırında yalnız gösterilir. "Kullanılmıyor", bu app'in nesneleri için geçerlidir; script, mashup ve uzantılar aranmaz.
-- **Yer imleri:** hangi alanlarda kaç değer seçili olduğu okunur, seçili değerlerin kendisi okunup saklanmaz (veri içerir). Modelde olmayan alan H1 bulgusu olur. Yer imi değişikliği tek başına app'i yeniden okutmaz; app'in sonraki okumasında yenilenir. Servis kullanıcısının göremediği kişisel yer imleri listelenmez.
+- **Yer imleri:** hangi alanlarda kaç değer seçili olduğu okunur, seçili değerlerin kendisi okunup saklanmaz (veri içerir). Modelde olmayan alan H1 bulgusu olur. Yer imi değişikliği tek başına app'i yeniden okutmaz; app'in sonraki okumasında yenilenir. Kişisel ve topluluk yer imleri okunmaz.
 - **Modele taşınacaklar:** script'te yapılacak iş, taslak satırı ve bu işle sadeleşecek nesne sayısı. En çok nesneyi etkileyen önce gelir.
 - **Alanlar:** veri modelindeki alanların ve tabloların bulguları (J1-J10), bellekte en çok yer kaplayan önce. Alanın tablosu, farklı değer sayısı ve bellekteki boyutu yazar.
 - **Bilinçli işaretleme:** geliştirici nedenini yazıp onaya gönderir. Onaylanana kadar hata sayılır. Onaylanınca hata sayılarından düşer; kendi kategorisinde "onaylı bilinçli" etiketiyle ve ayrıca **Bilinçliler** sekmesinde görünür. Reddedilirse hata olarak kalır. İşaret istenirse app'teki bütün aynı parçalara uygulanır; 1.4 öncesi işaretler onay bekliyor sayılır.
@@ -17933,7 +17933,7 @@ class Denetim {
     const ifSay = new Map<string, number>();
     for (const i of this.ifadeOzet) ifSay.set(i.nesneId, (ifSay.get(i.nesneId) ?? 0) + 1);
     const ozetle = (n: HamNesne): NesneOzet => ({
-      id: n.id, tip: n.tip, baslik: this.duzBaslik(n.baslik), sayfaId: n.sayfaId, sayfa: n.sayfa, sayfaDurum: n.sayfaDurum, anaNesne: n.anaNesne, grup: n.grup,
+      id: n.id, tip: n.tip, baslik: this.duzBaslik(n.baslik), sayfaId: n.sayfaId, sayfa: n.sayfa, anaNesne: n.anaNesne, grup: n.grup,
       boyutlar: n.boyutlar.map((b) => b.etiket || b.alanlar.join(' / ')),
       ifadeSayisi: ifSay.get(n.id) ?? 0,
       ozellik: n.boyutlar.length || n.hiperkup ? { Boyutlar: n.boyutlar.flatMap((b) => b.alanlar).join(', '), 'Ölçü sayısı': String(n.ifadeler.filter((i) => i.yer === 'Ölçü').length) } : undefined,
@@ -17982,7 +17982,7 @@ class Denetim {
     for (const b of this.ic.anaBoyutlar) oge(`boyut:${b.id}`, { tip: 'ana boyut', baslik: b.ad, sayfa: 'Ana boyutlar', grup: 'anaBoyut' }, { tanim: b.alanlar.join('\n') }, boyut.get(b.ad));
     for (const n of ozetler) if (n.grup === 'anaNesne') m.set(n.id, { ...n, kullanan: [...(gorsel.get(n.id) ?? [])] });
     for (const d of this.ic.degiskenler) if (!d.sistem) oge(`degisken:${d.ad}`, { tip: 'değişken', baslik: d.ad, sayfa: 'Değişkenler', grup: 'degisken' }, { tanim: d.tanim }, degisken.get(d.ad));
-    for (const y of this.ic.yerImleri) oge(`yerimi:${y.id}`, { tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', grup: 'yerImi' }, { secimler: y.secimler, aciklama: y.aciklama, sayfaDurum: y.durum });
+    for (const y of this.ic.yerImleri) oge(`yerimi:${y.id}`, { tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', grup: 'yerImi' }, { secimler: y.secimler, aciklama: y.aciklama });
     return [...m.values()];
   }
 
@@ -18007,7 +18007,7 @@ class Denetim {
   /** Yer iminde hesaplanan alan ya da = ile başlayan arama varsa ifade olarak denetlenir; düz alanların modelde olup olmadığına bakılır */
   private yerImiNesneleri(): HamNesne[] {
     return this.ic.yerImleri.map((y) => ({
-      id: `yerimi:${y.id}`, grup: 'yerImi' as const, tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', sayfaDurum: y.durum, hiperkup: false, hesaplamaKosulu: false, kolon: 0,
+      id: `yerimi:${y.id}`, grup: 'yerImi' as const, tip: 'yer imi', baslik: y.ad, sayfa: 'Yer imleri', hiperkup: false, hesaplamaKosulu: false, kolon: 0,
       boyutlar: y.secimler.map((x) => ({ alanlar: [x.alan] })),
       ifadeler: y.secimler.flatMap((x) => [
         ...(x.alan.trimStart().startsWith('=') ? [{ yer: 'Boyut' as const, metin: x.alan }] : []),
@@ -20340,13 +20340,18 @@ class Denetim {
     return gecen;
   }
 
+  /** Alan, denetlenmeyen sayfalarda kullanılıyor olabilir: silmeden önce bilinmeli */
+  private disSayfaNotu(): string {
+    const n = this.ic.disSayfa;
+    return n ? ` App'teki ${say(n)} kişisel ya da topluluk sayfası denetlenmez; alan oralarda kullanılıyor olabilir.` : '';
+  }
   private alanKurali(f: ModelAlani, geciyor: boolean) {
     const id = `alan:${f.ad}`;
     const ad = alanYaz(f.ad);
     const deger = `${say(f.farkli)} farklı değer`;
     const anahtar = f.tablolar.length > 1;
     if (!anahtar && !geciyor) {
-      this.ekle('J2', id, undefined, f.ad, `Bu app'in hiçbir ifadesinde, boyutunda, değişkeninde ve yer iminde geçmiyor (${deger}).${this.ic.model!.sectionAccess ? ' App’te section access var; alan yetki için kullanılıyor olabilir.' : ''}`, { kimlik: `j2|${f.ad}`, ...tekOneri(`DROP FIELD ${ad};`, 'Script’in sonuna eklenir. Önce section access, mashup, NPrinting ve başka app’lerde kullanılmadığını doğrula; bu app’in dışındaki kullanımı uygulama göremez. Yükleme süresini de kısaltmak için alanı LOAD satırından çıkar.', 'Script', true) });
+      this.ekle('J2', id, undefined, f.ad, `Bu app'in hiçbir ifadesinde, boyutunda, değişkeninde ve yer iminde geçmiyor (${deger}).${this.ic.model!.sectionAccess ? ' App’te section access var; alan yetki için kullanılıyor olabilir.' : ''}${this.disSayfaNotu()}`, { kimlik: `j2|${f.ad}`, ...tekOneri(`DROP FIELD ${ad};`, 'Script’in sonuna eklenir. Önce section access, mashup, NPrinting ve başka app’lerde kullanılmadığını doğrula; bu app’in dışındaki kullanımı uygulama göremez. Yükleme süresini de kısaltmak için alanı LOAD satırından çıkar.', 'Script', true) });
       return;
     }
     if (anahtar) {
@@ -20366,7 +20371,7 @@ class Denetim {
       k.tur === 'gun' ? ['hep gün ayrıntısında kullanılıyor, saat kısmı hiç gerekmiyor', k.tarih ? `Date(Floor(${ad})) as ${ad}` : `Floor(${ad}) as ${ad}`]
       : k.tur === 'parca' ? [`hep parçalanarak kullanılıyor (${yazim.join('; ')})`, yazim.map((y, i) => `${y} as [${f.ad}_${i + 1}]`).join(',\n')]
       : [`her yerde ${yazim[0]} olarak kullanılıyor`, `${yazim[0]} as ${k.sade ? ad : `[${f.ad}_Yeni]`}`];
-    this.ekle('J1', id, undefined, yazim.join('; '), `${f.ad} ${nerede} (${say(n.length)} yer, ${deger}).`, {
+    this.ekle('J1', id, undefined, yazim.join('; '), `${f.ad} ${nerede} (${say(n.length)} yer, ${deger}).${this.disSayfaNotu()}`, {
       kimlik: `j1|${f.ad}|${[...k.bicimler].sort().join('|')}`, ilgili: n,
       is: { tur: 'Kolon', script, not: k.sade ? 'Alanın adı değişmediği için ifadeler aynen çalışır.' : 'İfadelerde yeni kolonu kullan, asıl alanı yükleme.', alanlar: [f.ad] },
     });
@@ -20755,7 +20760,7 @@ export function gecenMetinler(a: NesneAgaci, k: Kutuphane, out: Set<string>) {
 }
 
 /** Bir sayfanın (ya da ana görselleştirmenin) ağacındaki bütün nesneleri ve ifadelerini çıkarır */
-export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' | 'grup'>, k: Kutuphane): HamNesne[] {
+export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'grup'>, k: Kutuphane): HamNesne[] {
   const out: HamNesne[] = [];
   const gez = (a: NesneAgaci) => {
     const n = nesne(a.qProperty ?? {}, sayfa, k);
@@ -20776,10 +20781,10 @@ export function yerImiCevir(id: string, meta: any, b: any): HamYerImi {
       arama: String(f.qSelectInfo?.qTextSearch ?? '').trim() || undefined,
     })),
   );
-  return { id, ad: String(meta?.title || meta?.qName || 'Adsız yer imi'), aciklama: meta?.description || undefined, durum: meta?.approved ? 'genel' : meta?.published ? 'topluluk' : 'kisisel', secimler: secimler.filter((x: YerImiSecimi) => x.alan) };
+  return { id, ad: String(meta?.title || meta?.qName || 'Adsız yer imi'), aciklama: meta?.description || undefined, secimler: secimler.filter((x: YerImiSecimi) => x.alan) };
 }
 
-function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' | 'grup'>, k: Kutuphane): HamNesne {
+function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'grup'>, k: Kutuphane): HamNesne {
   const tip = String(p.visualization || p.qInfo?.qType || 'nesne');
   const ifadeler: HamIfade[] = [];
   const boyutlar: HamBoyut[] = [];
@@ -20942,6 +20947,12 @@ export function tablolardanModel(qtr: any[]): Model {
   return { tablolar, alanlar: [...alan.values()] };
 }
 
+/**
+ * Kişisel ve topluluk sayfaları (ve yer imleri) denetlenmez. Yayımlanmamış app'te bütün sayfalar Qlik'e göre kişiseldir;
+ * orada hepsi app'in kendi sayfası sayılır.
+ */
+const denetlenir = (x: any, app: AppKaydi) => !app.stream?.name || !!x.qMeta?.approved;
+
 /** Kullanıcı girişte beklediği için kısa tutulur */
 const KIMLIK_MS = 15_000;
 
@@ -21041,10 +21052,10 @@ export class QlikKaynagi implements Kaynak {
   }
 
   /** Okunamayan yer imi adıyla, seçimsiz listelenir */
-  private async yerImleri(doc: any): Promise<HamYerImi[]> {
+  private async yerImleri(doc: any, app: AppKaydi): Promise<HamYerImi[]> {
     try {
       const l = await this.listele(doc, { qBookmarkListDef: { qType: 'bookmark', qData: { title: '/qMetaDef/title', description: '/qMetaDef/description' } } }, 'qBookmarkList');
-      return await sinirli(l, 8, async (x) => {
+      return await sinirli(l.filter((x) => denetlenir(x, app)), 8, async (x) => {
         const meta = { ...x.qData, ...x.qMeta };
         const y = await doc.getBookmark(x.qInfo.qId).then((b: any) => b.getLayout()).catch(() => undefined);
         return yerImiCevir(String(x.qInfo.qId), meta, y?.qBookmark);
@@ -21057,26 +21068,27 @@ export class QlikKaynagi implements Kaynak {
 
   async tam(app: AppKaydi): Promise<AppIcerik> {
     const [ic, m] = await Promise.all([
-      this.app(app.id, false, (doc) => this.icerik(doc)),
+      this.app(app.id, false, (doc) => this.icerik(doc, app)),
       this.model(app.id),
     ]);
     return { ...ic, ...m };
   }
 
   async hafif(app: AppKaydi, eski: AppIcerik): Promise<AppIcerik> {
-    const [d, m] = await Promise.all([this.app(app.id, false, async (doc) => ({ degiskenler: await this.degiskenler(doc), yerImleri: await this.yerImleri(doc) })), this.model(app.id)]);
+    const [d, m] = await Promise.all([this.app(app.id, false, async (doc) => ({ degiskenler: await this.degiskenler(doc), yerImleri: await this.yerImleri(doc, app) })), this.model(app.id)]);
     const { model: _m, modelHata: _h, ...kalan } = eski;
     return { ...kalan, ...d, ...m };
   }
 
-  private async icerik(doc: any): Promise<AppIcerik> {
-    const [sayfalar, anaNesneler, olculer, boyutlar, degiskenler] = await Promise.all([
+  private async icerik(doc: any, app: AppKaydi): Promise<AppIcerik> {
+    const [butunSayfalar, anaNesneler, olculer, boyutlar, degiskenler] = await Promise.all([
       this.listele(doc, { qAppObjectListDef: { qType: 'sheet', qData: { title: '/qMetaDef/title' } } }, 'qAppObjectList'),
       this.listele(doc, { qAppObjectListDef: { qType: 'masterobject', qData: { title: '/qMetaDef/title' } } }, 'qAppObjectList'),
       this.listele(doc, { qMeasureListDef: { qType: 'measure', qData: { title: '/qMetaDef/title' } } }, 'qMeasureList'),
       this.listele(doc, { qDimensionListDef: { qType: 'dimension', qData: { title: '/qMetaDef/title' } } }, 'qDimensionList'),
       this.degiskenler(doc),
     ]);
+    const sayfalar = butunSayfalar.filter((x) => denetlenir(x, app));
     const kut: Kutuphane = { olcu: new Map(), boyut: new Map() };
     let okunamayan: AppIcerik['okunamayan'];
     const dene = async (ad: string, f: () => Promise<void>) => {
@@ -21101,8 +21113,8 @@ export class QlikKaynagi implements Kaynak {
     const nesneler: HamNesne[] = [];
     const gecen = new Set<string>();
     const agaclar = [
-      ...sayfalar.map((x) => ({ x, sayfaId: x.qInfo.qId as string, sayfa: String(x.qMeta?.title ?? x.qData?.title ?? ''), sayfaDurum: (x.qMeta?.approved ? 'genel' : x.qMeta?.published ? 'topluluk' : 'kisisel') as HamNesne['sayfaDurum'], grup: undefined })),
-      ...anaNesneler.map((x) => ({ x, sayfaId: undefined, sayfa: 'Ana görselleştirmeler', sayfaDurum: undefined, grup: 'anaNesne' as const })),
+      ...sayfalar.map((x) => ({ x, sayfaId: x.qInfo.qId as string, sayfa: String(x.qMeta?.title ?? x.qData?.title ?? ''), grup: undefined })),
+      ...anaNesneler.map((x) => ({ x, sayfaId: undefined, sayfa: 'Ana görselleştirmeler', grup: 'anaNesne' as const })),
     ];
     const cikan = await sinirli(agaclar, 4, async ({ x, ...s }) => {
       let l: HamNesne[] = [];
@@ -21120,7 +21132,8 @@ export class QlikKaynagi implements Kaynak {
       degiskenler,
       anaOlculer: [...kut.olcu].map(([id, v]) => ({ id, ad: v.ad, ifade: v.ifade })),
       anaBoyutlar: [...kut.boyut].map(([id, v]) => ({ id, ...v })),
-      yerImleri: await this.yerImleri(doc),
+      yerImleri: await this.yerImleri(doc, app),
+      disSayfa: butunSayfalar.length - sayfalar.length || undefined,
       okunamayan,
     };
     if (this.cfg.sozdizimiKontrol) ic.sozdizimi = await this.sozdizimi(doc, ic);
@@ -21296,7 +21309,7 @@ interface MockApp {
   degistiren: string;
   dakikaOnce: number;
   boyut: number;
-  sayfalar: { id: string; ad: string; durum: HamNesne['sayfaDurum']; grafikler: Grafik[] }[];
+  sayfalar: { id: string; ad: string; grafikler: Grafik[] }[];
   degiskenler: Record<string, string>;
   model?: Model;
   anaOlculer?: AppIcerik['anaOlculer'];
@@ -21362,12 +21375,12 @@ const APPLER: MockApp[] = [
     ],
     anaBoyutlar: [{ id: 'mb1', ad: 'Dönem', alanlar: ['Yil', 'Ay'] }],
     yerImleri: [
-      { id: 'bm1', ad: 'Açık hukuk dosyaları', durum: 'genel', secimler: [{ alan: 'DosyaTipi', sayi: 1 }, { alan: 'DosyaDurum', sayi: 2 }] },
-      { id: 'bm2', ad: 'Eski bölge kırılımı', durum: 'topluluk', secimler: [{ alan: 'EskiBolge', sayi: 3 }, { alan: 'Yil', sayi: 1 }] },
+      { id: 'bm1', ad: 'Açık hukuk dosyaları', secimler: [{ alan: 'DosyaTipi', sayi: 1 }, { alan: 'DosyaDurum', sayi: 2 }] },
+      { id: 'bm2', ad: 'Eski bölge kırılımı', secimler: [{ alan: 'EskiBolge', sayi: 3 }, { alan: 'Yil', sayi: 1 }] },
     ],
     sayfalar: [
       {
-        id: 'th-ozet', ad: 'Özet', durum: 'genel', grafikler: [
+        id: 'th-ozet', ad: 'Özet', grafikler: [
           { id: 'thKpi1', tip: 'kpi', ad: 'Açık dosya tahsilatı', olcu: [['Açık dosya tahsilatı', "Sum(If(DosyaDurum='Açık', TahsilatTutari))"]] },
           { id: 'thKpi2', tip: 'kpi', ad: 'Tahsilat oranı', olcu: [['Tahsilat Oranı', 'Sum(TahsilatTutari)/Sum(BorcTutari)']] },
           { id: 'thKpi6', tip: 'kpi', ad: 'Dönem tahsilatı', olcu: [['Dönem tahsilatı', 'Sum(If(Tarih>=$(=Min(Tarih)), TahsilatTutari))']] },
@@ -21378,7 +21391,7 @@ const APPLER: MockApp[] = [
         ],
       },
       {
-        id: 'th-detay', ad: 'Dosya detayı', durum: 'genel', grafikler: [
+        id: 'th-detay', ad: 'Dosya detayı', grafikler: [
           {
             id: 'thTab1', tip: 'table', ad: 'Dosya listesi',
             boyut: ['DosyaNo', ['Müşteri', "=MusteriAd & ' ' & MusteriSoyad"], 'SubeAd', 'Avukat', 'DosyaTipi', ['Açılış ayı', '=MonthName(AcilisTarihi)']],
@@ -21391,7 +21404,7 @@ const APPLER: MockApp[] = [
         ],
       },
       {
-        id: 'th-hukuk', ad: 'Hukuk takibi', durum: 'topluluk', grafikler: [
+        id: 'th-hukuk', ad: 'Hukuk takibi', grafikler: [
           { id: 'thKpi4', tip: 'kpi', ad: 'Tahsilat oranı', olcu: [['Tahsilat Oranı', "Sum({<DosyaTipi={'Hukuk'}>} TahsilatTutari)/Sum({<DosyaTipi={'Hukuk'}>} BorcTutari)"]] },
           { id: 'thBar5', tip: 'barchart', ad: 'Avukat sıralaması', boyut: ['Avukat'], olcu: [['Tahsilat', "Sum({<DosyaTipi={'Hukuk'}, DosyaDurum={'Açık','İcra'}, Kanal-={'Test'}>} TahsilatTutari)"], ['Genel toplam', '$(vToplam)']] },
           { id: 'thTab3', tip: 'pivot-table', ad: 'Avukat ve ay', boyut: ['Avukat', 'Ay'], olcu: [['Ortalama tahsilat', 'Avg(Aggr(Sum(TahsilatTutari), DosyaNo))'], ['Kredi dosyası', "/* eski: Sum(If(DosyaTipi='Kredi', $(vEskiTutar))) */\nSum({<DosyaTipi={'*Kredi*'}>} TahsilatTutari) // Sum(Max(TahsilatTutari))"], ['Durum oranı', '$(vOran)']] },
@@ -21408,7 +21421,7 @@ const APPLER: MockApp[] = [
     degiskenler: { vGosterge: '1', vHamTutar: 'Maliyet', vNetTutar: '$(vHamTutar)-KesintiDk', vYilFiltre: "TakvimYil={$(=Max(TakvimYil))}, Durum-={'$1'}", vNetOlcu: "Sum({<$(vYilFiltre(İptal))>} $(vNetTutar))", vSecim: "=If(vGosterge=1,'MALIYET','ADET')", vOlcu_MALIYET: "Sum(If(Durum='Kapalı',Maliyet))", vOlcu_ADET: 'Count(distinct OlayNo)', vSla: '240', vFark: 'Sum(Maliyet)-100', vKatsayi: '0,5', vDurumlu: 'Sum({<Durum={$1}>} Maliyet)' },
     sayfalar: [
       {
-        id: 'ol-1', ad: 'Olay özeti', durum: 'genel', grafikler: [
+        id: 'ol-1', ad: 'Olay özeti', grafikler: [
           { id: 'olKpi1', tip: 'kpi', ad: 'Açık olay', olcu: [['Açık olay', "Count({<Durum={'Açık'}>} distinct OlayNo)"]] },
           { id: 'olKpi2', tip: 'kpi', ad: 'Kapalı olay', olcu: [['Kapalı olay', "Count({<Durum={'Kapalı'}>} distinct OlayNo)"]] },
           { id: 'olBar1', tip: 'barchart', ad: 'Takıma göre olay', boyut: ['TakimAdi'], olcu: [['Olay', 'Count(distinct OlayNo)'], ['SLA aşan', 'Count(distinct If(CozumDk>SlaDk, OlayNo))']] },
@@ -21419,7 +21432,7 @@ const APPLER: MockApp[] = [
         ],
       },
       {
-        id: 'ol-2', ad: 'Gizli hatalar', durum: 'genel', grafikler: [
+        id: 'ol-2', ad: 'Gizli hatalar', grafikler: [
           { id: 'gzKpi1', tip: 'kpi', ad: 'Önceki yıl maliyeti', olcu: [['Önceki yıl', 'Sum({<TakvimYil={$(=Max(TakvimYil)-1)}>} Maliyet)'], ['Seçili yıl', 'Sum({<TakvimYil={$(=Only(TakvimYil))}>} Maliyet)']] },
           { id: 'gzBar1', tip: 'barchart', ad: 'Yıllara göre maliyet', boyut: ['TakvimYil'], olcu: [['Önceki yıl', 'Sum({<TakvimYil={$(=Max(TakvimYil)-1)}, AcilisGunu=, TakvimYilAy=>} Maliyet)']] },
           { id: 'gzKpi2', tip: 'kpi', ad: 'Koşul hataları', olcu: [['Açık ya da bekleyen', "Sum(If(Durum='Açık' or 'Beklemede', Maliyet))"], ['Match', "Sum(If(Match(Durum,'Açık','Beklemede')=1, Maliyet))"], ['Pahalı olay', 'Sum(Maliyet>=1000)'], ['Nedensiz hariç', "Sum({<KokNeden-={'Test'}>} Maliyet)"]] },
@@ -21439,7 +21452,7 @@ const APPLER: MockApp[] = [
     degiskenler: {},
     sayfalar: [
       {
-        id: 'sk-1', ad: 'Karne', durum: 'genel', grafikler: [
+        id: 'sk-1', ad: 'Karne', grafikler: [
           { id: 'skBar1', tip: 'barchart', ad: 'Şube kârı', boyut: ['SubeAd'], olcu: [['Kâr', 'Sum(Gelir)-Sum(Gider)']] },
           { id: 'skKpi1', tip: 'kpi', ad: 'Verimlilik', olcu: [['Verimlilik', 'If(Sum(Gider)>0, Sum(Gelir)/Sum(Gider))']] },
         ],
@@ -21451,7 +21464,7 @@ const APPLER: MockApp[] = [
     degiskenler: { vBin: '1000' },
     sayfalar: [
       {
-        id: 'ot-1', ad: 'Deneme', durum: 'kisisel', grafikler: [
+        id: 'ot-1', ad: 'Deneme', grafikler: [
           { id: 'otBar1', tip: 'barchart', ad: 'Takım bazında açık olay', boyut: ['TakimAdi'], olcu: [['Açık', "Sum(If(Durum='Açık', OlayAdet))"], ['Bin TL', 'Sum(Maliyet/1000)']] },
           { id: 'otKpi1', tip: 'kpi', ad: 'Ortalama süre', olcu: [['Süre', "Avg({<Durum={'Kapalı'}>} CozumDk)"]] },
         ],
@@ -21468,7 +21481,7 @@ export class MockKaynak implements Kaynak {
     return {
       appler: APPLER.map((a): AppKaydi => {
         const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
-        return { id: a.id, name: a.ad, stream: a.stream ? { name: a.stream } : null, owner: { userDirectory: 'SIRKET', userId: a.sahipKimlik, name: a.sahip }, degistiren: a.degistiren, published: !!a.stream, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock8|${a.id}` };
+        return { id: a.id, name: a.ad, stream: a.stream ? { name: a.stream } : null, owner: { userDirectory: 'SIRKET', userId: a.sahipKimlik, name: a.sahip }, degistiren: a.degistiren, published: !!a.stream, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock9|${a.id}` };
       }),
     };
   }
@@ -21483,7 +21496,7 @@ export class MockKaynak implements Kaynak {
     const gecen = new Set<string>();
     for (const s of a.sayfalar) gecenMetinler(agac(s.id, s.ad, s.grafikler), kut, gecen);
     return {
-      nesneler: a.sayfalar.flatMap((s) => nesneleriCikar(agac(s.id, s.ad, s.grafikler), { sayfaId: s.id, sayfa: s.ad, sayfaDurum: s.durum }, kut)),
+      nesneler: a.sayfalar.flatMap((s) => nesneleriCikar(agac(s.id, s.ad, s.grafikler), { sayfaId: s.id, sayfa: s.ad }, kut)),
       degiskenler: Object.entries(a.degiskenler).map(([ad, tanim]) => ({ ad, tanim })),
       gecenAlanlar: [...gecen],
       anaOlculer: a.anaOlculer ?? [], anaBoyutlar: a.anaBoyutlar ?? [], yerImleri: a.yerImleri ?? [], model: a.model, modelHata: a.model ? undefined : '/v1/apps/…/data/metadata: HTTP 404 (örnek hata)',
@@ -21526,6 +21539,8 @@ export interface QrsAppObject {
   objectType?: string;
   modifiedDate?: string;
   modifiedByUserName?: string;
+  /** false: kişisel ya da topluluk sayfası */
+  approved?: boolean;
   app?: { id?: string } | null;
 }
 
@@ -21548,7 +21563,7 @@ const IFADELI = new Set(['sheet', 'masterobject', 'dimension', 'measure', 'gener
 const TUR_SUZGECLERI = ["objectType eq 'sheet'", "objectType eq 'masterobject'", "objectType eq 'dimension'", "objectType eq 'measure'", "objectType eq 'genericvariableentry' or objectType eq 'GenericVariableEntry' or objectType eq 'variable'"];
 /** Nesne listesi hiç okunamıyorsa bu süre yeniden denenmez */
 const BEKLE_MS = 3600_000;
-const nesneListesi = (filter?: string) => new SyncedList<QrsAppObject>({ endpoint: 'app/object', filter, keys: ['objectType', 'modifiedDate', 'modifiedByUserName', 'app'], dates: [['modifiedDate']] });
+const nesneListesi = (filter?: string) => new SyncedList<QrsAppObject>({ endpoint: 'app/object', filter, keys: ['objectType', 'modifiedDate', 'modifiedByUserName', 'approved', 'app'], dates: [['modifiedDate']] });
 
 /** "SIRKET\ali" → "ali"; yükleme ve eşitleme yapan INTERNAL hesapları kişi sayılmaz */
 export const kisi = (x?: string) => (!x || /^INTERNAL\\/i.test(x) ? undefined : x.replace(/^.*\\/, ''));
@@ -21636,9 +21651,12 @@ export class QrsListesi {
     if (!nesneli) uyari = `Sayfa, ana öğe ve değişkenlerin değişiklik zamanı QRS'ten okunamadı; app kaydının değişiklik zamanı kullanılıyor. Neden: ${this.nesneHata}`;
     const parca = new Map<string, string[]>();
     const son = new Map<string, { t: string; kim: string }>();
+    const yayinda = new Set(this.appler.values.filter((x) => x.stream?.name).map((x) => x.id));
     if (nesneli)
       for (const x of this.parcali ? this.parcali.flatMap((y) => y.values) : this.nesneler.values) {
         if (!x.app?.id || !IFADELI.has(String(x.objectType ?? '').toLowerCase())) continue;
+        // denetlenmeyen sayfadaki değişiklik app'i yeniden okutmaz
+        if (x.approved === false && String(x.objectType).toLowerCase() === 'sheet' && yayinda.has(x.app.id)) continue;
         const l = parca.get(x.app.id);
         const s = `${x.id}@${x.modifiedDate ?? ''}`;
         if (l) l.push(s);
@@ -21647,7 +21665,7 @@ export class QrsListesi {
         if (kim && (x.modifiedDate ?? '') >= (son.get(x.app.id)?.t ?? '')) son.set(x.app.id, { t: x.modifiedDate ?? '', kim });
       }
     this.log.log(`Liste okundu: ${[a, ...n].map((x) => `${x.endpoint} ${x.ms} ms ${x.full ? 'tümü' : 'değişen'} ${x.rows}`).join(', ')}`);
-    return { uyari, appler: this.appler.values.map((x) => ({ ...x, degistiren: son.get(x.id)?.kim ?? kisi(x.modifiedByUserName), imza: nesneli ? createHash('sha1').update((parca.get(x.id) ?? []).sort().join()).digest('base64url') : `m${x.modifiedDate}` })) };
+    return { uyari, appler: this.appler.values.map((x) => ({ ...x, degistiren: son.get(x.id)?.kim ?? kisi(x.modifiedByUserName), imza: nesneli ? createHash('sha1').update((parca.get(x.id) ?? []).sort().join() + (yayinda.has(x.id) ? '' : '|yayimsiz')).digest('base64url') : `m${x.modifiedDate}` })) };
   }
 }
 
@@ -21809,7 +21827,7 @@ export interface Kayit {
   icerik: AppIcerik;
 }
 /** Okuma biçimi değişince artırılır: eski kayıtlar yeniden okunur */
-export const KAYIT_SURUMU = 6;
+export const KAYIT_SURUMU = 7;
 export type Kararlar = Record<string, Record<string, Karar>>;
 
 /** <dataDir>/<ortam>/app/<id>.json ve kararlar.json */
@@ -22488,7 +22506,7 @@ function aramaNesneleri(s: Sonuc): AramaNesnesi[] {
     if (bekliyor(b)) x[3]++;
     m.set(b.nesneId, l.set(`${b.kural}|${b.onem}`, x));
   }
-  return [...m].map(([id, l]) => ({ id, baslik: n.get(id)?.baslik ?? id, tip: n.get(id)?.tip ?? '', sayfa: n.get(id)?.sayfa, sayfaDurum: n.get(id)?.sayfaDurum, b: [...l.values()] }));
+  return [...m].map(([id, l]) => ({ id, baslik: n.get(id)?.baslik ?? id, tip: n.get(id)?.tip ?? '', sayfa: n.get(id)?.sayfa, b: [...l.values()] }));
 }
 
 const tarih = (x?: string) => (x && !x.startsWith('1753') ? x : undefined);
@@ -22584,7 +22602,6 @@ export interface HamYerImi {
   id: string;
   ad: string;
   aciklama?: string;
-  durum: 'genel' | 'topluluk' | 'kisisel';
   secimler: YerImiSecimi[];
 }
 export interface HamNesne {
@@ -22593,8 +22610,6 @@ export interface HamNesne {
   baslik: string;
   sayfaId?: string;
   sayfa?: string;
-  /** sayfa yayımlanmış/topluluk mu, kişisel mi */
-  sayfaDurum?: 'genel' | 'topluluk' | 'kisisel';
   hiperkup: boolean;
   hesaplamaKosulu: boolean;
   kolon: number;
@@ -22648,6 +22663,8 @@ export interface AppIcerik {
   modelHata?: string;
   /** ifade metni → Engine CheckExpression sözdizimi hatası */
   sozdizimi?: Record<string, string>;
+  /** denetlenmeyen kişisel ve topluluk sayfalarının sayısı; içerikleri okunmaz */
+  disSayfa?: number;
   /** okunamayan nesne sayısı ve ilk hata */
   okunamayan?: { sayi: number; ilk: string };
 }
@@ -22746,7 +22763,6 @@ export interface NesneOzet {
   baslik: string;
   sayfaId?: string;
   sayfa?: string;
-  sayfaDurum?: HamNesne['sayfaDurum'];
   boyutlar: string[];
   anaNesne?: string;
   ifadeSayisi: number;
@@ -22800,7 +22816,6 @@ export interface AramaNesnesi {
   baslik: string;
   tip: string;
   sayfa?: string;
-  sayfaDurum?: NesneOzet['sayfaDurum'];
   /** [kural, önem, bulgu sayısı, onay bekleyen] */
   b: [string, Onem, number, number][];
 }
@@ -23280,9 +23295,9 @@ let srv: http.Server;
 let taban = '';
 
 const LISTE: Record<string, any> = {
-  sheet: { qAppObjectList: { qItems: [{ qInfo: { qId: 's1', qType: 'sheet' }, qMeta: { title: 'Özet', published: true, approved: true } }, { qInfo: { qId: 'bozuk', qType: 'sheet' }, qMeta: { title: 'Bozuk' } }] } },
+  sheet: { qAppObjectList: { qItems: [{ qInfo: { qId: 's1', qType: 'sheet' }, qMeta: { title: 'Özet', published: true, approved: true } }, { qInfo: { qId: 'bozuk', qType: 'sheet' }, qMeta: { title: 'Bozuk', published: true, approved: true } }, { qInfo: { qId: 'ozel', qType: 'sheet' }, qMeta: { title: 'Kişisel', published: false, approved: false } }, { qInfo: { qId: 'top', qType: 'sheet' }, qMeta: { title: 'Topluluk', published: true, approved: false } }] } },
   measure: { qMeasureList: { qItems: [{ qInfo: { qId: 'm1' }, qMeta: { title: 'Tahsilat' } }] } },
-  bookmark: { qBookmarkList: { qItems: [{ qInfo: { qId: 'b1' }, qMeta: { title: 'Açıklar', published: true } }] } },
+  bookmark: { qBookmarkList: { qItems: [{ qInfo: { qId: 'b1' }, qMeta: { title: 'Açıklar', published: true, approved: true } }, { qInfo: { qId: 'b2' }, qMeta: { title: 'Benim', published: false } }] } },
   variable: { qVariableList: { qItems: [{ qName: 'vYil', qDefinition: '2026' }] } },
 };
 const AGAC = {
@@ -23320,7 +23335,7 @@ beforeAll(async () => {
   srv = http.createServer((q, r) => {
     istek.push(`${q.method} ${q.url!.split('?')[0]}`);
     const gonder = (d: unknown, s = 200) => (r.writeHead(s, { 'content-type': 'application/json' }), r.end(JSON.stringify(d)));
-    if (q.url!.startsWith('/qrs/app/full')) return gonder([{ id: 'a1', name: 'Pano', published: true, modifiedDate: '2026-12-30T08:00:00.000Z', lastReloadTime: '2026-12-30T07:00:00.000Z' }]);
+    if (q.url!.startsWith('/qrs/app/full')) return gonder([{ id: 'a1', name: 'Pano', published: true, stream: { name: 'Operasyon' }, modifiedDate: '2026-12-30T08:00:00.000Z', lastReloadTime: '2026-12-30T07:00:00.000Z' }]);
     if (q.url!.startsWith('/qrs/app/object/full')) return gonder([{ id: 'o1', objectType: 'sheet', modifiedDate: '2026-12-29T08:00:00.000Z', modifiedByUserName: 'SIRKET\\ayse', app: { id: 'a1', name: 'Pano' } }, { id: 'o2', objectType: 'measure', modifiedDate: '2026-12-30T08:00:00.000Z', modifiedByUserName: 'INTERNAL\\sa_scheduler', app: { id: 'a1' } }]);
     if (q.url!.includes('/count')) return gonder({ value: q.url!.includes('/object/') ? 2 : 1 });
     // ilk yol yok, ikincisi var
@@ -23366,13 +23381,20 @@ it('app verisiz açılır; sayfa, ana ölçü, değişken, sözdizimi ve model o
   const ac = cagri.find((c) => c.method === 'OpenDoc')!.params;
   expect(Array.isArray(ac) ? ac[4] : ac.qNoData).toBe(true);
   expect(ic.degiskenler).toEqual([{ ad: 'vYil', tanim: '2026', sistem: undefined }]);
-  expect(ic.nesneler.map((n) => [n.id, n.sayfaDurum])).toContainEqual(['k1', 'genel']);
+  // kişisel ve topluluk sayfaları hiç açılmaz; yayımlanmamış app'te bütün sayfalar okunur
+  const acilan = () => cagri.splice(0).filter((c) => c.method === 'GetObject').map((c) => (Array.isArray(c.params) ? c.params[0] : c.params.qId));
+  expect([ic.nesneler.map((n) => n.id), ic.disSayfa]).toEqual([['k1'], 2]);
+  const cagrilar = [...cagri];
+  expect(acilan()).toEqual(['s1', 'bozuk']);
+  const taslak = await k.tam({ ...appler[0], stream: null });
+  expect([acilan(), taslak.disSayfa, taslak.yerImleri.length]).toEqual([['s1', 'bozuk', 'ozel', 'top'], undefined, 2]);
+  cagri.push(...cagrilar);
   expect(ic.nesneler.flatMap((n) => n.ifadeler.map((i) => i.metin))).toEqual(expect.arrayContaining(['Sum(Tutar)', 'Sum(If(']));
   expect(Object.keys(ic.sozdizimi!)).toEqual(['Sum(If(']);
   expect(ic.okunamayan?.sayi).toBe(1);
   expect(ic.model).toEqual({ tablolar: [{ ad: 'Tahsilat', satir: 100 }], alanlar: [{ ad: 'Tutar', tablolar: ['Tahsilat'], farkli: 10, sistem: undefined }] });
   // seçili değerin kendisi saklanmaz
-  expect(ic.yerImleri).toEqual([{ id: 'b1', ad: 'Açıklar', aciklama: undefined, durum: 'topluluk', secimler: [{ durum: undefined, alan: 'Musteri', sayi: 1, arama: undefined }] }]);
+  expect(ic.yerImleri).toEqual([{ id: 'b1', ad: 'Açıklar', aciklama: undefined, secimler: [{ durum: undefined, alan: 'Musteri', sayi: 1, arama: undefined }] }]);
   expect(JSON.stringify(ic)).not.toContain('Gizli');
   const izinli = /^(OpenDoc|Get\w+|CheckExpression|CreateSessionObject|DestroySessionObject)$/;
   expect(cagri.filter((c) => !izinli.test(c.method))).toEqual([]);
@@ -24137,7 +24159,7 @@ describe('sayfada olmayan öğeler', () => {
     ...ic([{ ...nesne('n', { olcu: 'Sum(Tutar)*$(vKat)' }), ifadeler: [{ yer: 'Ölçü', etiket: 'Ciro', metin: 'Sum(Tutar)*$(vKat)', kutuphane: 'Ciro' }] }], { vKat: '2', vBos: 'metin', vHesap: "=Sum(If(Durum='Açık',Tutar))" }),
     anaOlculer: [{ id: 'm1', ad: 'Ciro', ifade: 'Sum(Tutar)*$(vKat)' }, { id: 'm2', ad: 'Eski', ifade: "Sum(If(Durum='Açık',Tutar))" }],
     anaBoyutlar: [{ id: 'd1', ad: 'Bölge', alanlar: ['Bolge'] }],
-    yerImleri: [{ id: 'b1', ad: 'Açıklar', durum: 'genel', secimler: [{ alan: 'Durum', sayi: 1 }, { alan: 'YokAlan', sayi: 2 }, { alan: 'Tarih.autoCalendar.Ay', sayi: 1 }] }],
+    yerImleri: [{ id: 'b1', ad: 'Açıklar', secimler: [{ alan: 'Durum', sayi: 1 }, { alan: 'YokAlan', sayi: 2 }, { alan: 'Tarih.autoCalendar.Ay', sayi: 1 }] }],
   });
   const s = denetle(app());
   const o = (id: string) => s.nesneler.find((x) => x.id === id)!;
@@ -24218,12 +24240,14 @@ describe('J: model alanları', () => {
     expect(j(calis(x), 'J1')).toEqual(['Zaman']);
     expect(j(calis(x, {}, ['Zaman']), 'J1')).toEqual([]);
     expect(j(calis(x, { gecenAlanlar: ['Zaman'] }), 'J1')).toEqual([]);
-    expect(j(calis(x, { yerImleri: [{ id: 'b', ad: 'b', durum: 'genel', secimler: [{ alan: 'Zaman' }] }] }), 'J1')).toEqual([]);
+    expect(j(calis(x, { yerImleri: [{ id: 'b', ad: 'b', secimler: [{ alan: 'Zaman' }] }] }), 'J1')).toEqual([]);
     expect(j(calis([...x, 'Sum(Zaman']), 'J1')).toEqual([]);
   });
   it('J2: hiçbir yerde geçmeyen alan; anahtar listeye girmez', () => {
     expect(j(calis(['Sum(Tutar)']), 'J2')).toEqual(['Zaman', 'Oran', 'Hesap', 'Az']);
-    const ek: Partial<AppIcerik> = { gecenAlanlar: ['Zaman'], degiskenler: [{ ad: 'v', tanim: 'Oran' }], yerImleri: [{ id: 'b', ad: 'b', durum: 'genel', secimler: [{ alan: 'Hesap' }] }], anaBoyutlar: [{ id: 'd', ad: 'd', alanlar: ['[Az]'] }] };
+    const not = (disSayfa?: number) => calis(['Sum(Tutar)'], { disSayfa }).bulgular.find((b) => b.kural === 'J2')!.aciklama;
+    expect([not(), not(3)].map((x) => /3 kişisel ya da topluluk sayfası denetlenmez/.test(x))).toEqual([false, true]);
+    const ek: Partial<AppIcerik> = { gecenAlanlar: ['Zaman'], degiskenler: [{ ad: 'v', tanim: 'Oran' }], yerImleri: [{ id: 'b', ad: 'b', secimler: [{ alan: 'Hesap' }] }], anaBoyutlar: [{ id: 'd', ad: 'd', alanlar: ['[Az]'] }] };
     expect(j(calis(['Sum(Tutar)'], ek), 'J2')).toEqual([]);
     expect(j(calis(['Sum({<Zaman={1}>} [Oran])', 'Sum(Hesap'], {}, ["=Az & 'x'"]), 'J2')).toEqual(['Tutar']);
   });
@@ -24442,6 +24466,19 @@ it('hiç okunamıyorsa app kaydının değişiklik zamanı kullanılır ve nesne
   const n = nesneIstegi();
   expect((await l.oku()).uyari).toContain('Zaman aşımı');
   expect(nesneIstegi()).toBe(n);
+});
+it('denetlenmeyen sayfadaki değişiklik app’i yeniden okutmaz; yayımlanmamış app’te okutur', async () => {
+  let t = 't1';
+  const imza = async (stream: object | null) => {
+    const l = new QrsListesi(loadConfig().ortamlar[0].qlik, async (yol) => {
+      const u = new URL(yol, 'http://x').pathname;
+      return { status: 200, text: JSON.stringify(u === '/qrs/app/full' ? [{ ...APP, stream }] : u.endsWith('/count') ? { value: 1 } : [{ ...nesne(t), approved: false }]) };
+    });
+    return (await l.oku()).appler[0].imza;
+  };
+  const [a, b] = [await imza({ name: 'S' }), await imza(null)];
+  t = 't2';
+  expect([(await imza({ name: 'S' })) === a, (await imza(null)) === b]).toEqual([true, false]);
 });
 
 <<<<<<<<<< BUNDLE END: server/test/qrs.spec.ts >>>>>>>>>>
@@ -26439,7 +26476,6 @@ interface Props {
   onOku: () => void;
   onDene: () => void;
 }
-const DURUM = { genel: '', topluluk: 'topluluk sayfası', kisisel: 'kişisel sayfa' };
 
 export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen, secili, git, hubUrl, onSec, onKural, tam, onTam, ozet, onOku, onDene }: Props) {
   const l = useMemo(() => bulguSuz(s, f, kural), [s, f, kural]);
@@ -26590,7 +26626,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                 bas={
                   <>
                     <b>{p.ad}</b>
-                    <span className="muted">{[p.durum && DURUM[p.durum], `${sayiYaz(p.nesneler.length)} nesne`].filter(Boolean).join(' · ')}</span>
+                    <span className="muted">{sayiYaz(p.nesneler.length)} nesne</span>
                   </>
                 }
                 son={<Sayilar s={p.sayi} top />}
@@ -26793,7 +26829,7 @@ function Isaret({ b }: { b: Bulgu }) {
 }
 const SECIM = (x: { alan: string; sayi?: number; arama?: string; durum?: string }) => `${x.durum ? `${x.durum}: ` : ''}${x.alan}${x.arama ? ` araması ${x.arama}` : x.sayi ? ` (${sayiYaz(x.sayi)} değer)` : ''}`;
 const ogeOzeti = (n: NesneOzet) => (n.secimler ? n.secimler.map((x) => x.alan).join(', ') : (n.tanim ?? n.tip));
-const kullanimYazi = (n: NesneOzet) => (n.grup === 'yerImi' ? (n.sayfaDurum ? { genel: 'genel', topluluk: 'topluluk', kisisel: 'kişisel' }[n.sayfaDurum] : '') : n.kullanan?.length ? `${sayiYaz(n.kullanan.length)} yerde kullanılıyor` : 'kullanılmıyor');
+const kullanimYazi = (n: NesneOzet) => (n.grup === 'yerImi' ? '' : n.kullanan?.length ? `${sayiYaz(n.kullanan.length)} yerde kullanılıyor` : 'kullanılmıyor');
 
 function OgeTanimi({ n, ad }: { n: NesneOzet; ad: Map<string, NesneOzet> }) {
   return (
@@ -28034,8 +28070,6 @@ export function SuzgecCubugu({ f, setF, sayi, kurallar, tipler, kural, children 
       <MultiSelect all="Tüm nesne tipleri" title="Nesne tipi" groups={[{ options: [...tipler].sort((a, b) => a[0].localeCompare(b[0], 'tr')).map(([t, n]) => ({ value: t, label: `${t} (${sayiYaz(n)})` })) }]} value={f.tip} onChange={(v) => setF({ ...f, tip: v })} etiket={(v) => v} />
       <MultiSelect all="Hız, doğruluk, bakım" groups={[{ options: (Object.keys(TUR_AD) as Kural['tur'][]).map((k) => ({ value: k, label: TUR_AD[k] })) }]} value={f.tur} onChange={(v) => setF({ ...f, tur: v as Kural['tur'][] })} />
       <input className="ara" type="search" placeholder={children ? 'Nesne, ifade ya da hata türü ara' : 'Nesne, sayfa ya da hata türü ara'} value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
-      <label className="chk"><input type="checkbox" checked={f.kisiselHaric} onChange={(e) => setF({ ...f, kisiselHaric: e.target.checked })} /> Kişisel sayfalar hariç</label>
-      <label className="chk"><input type="checkbox" checked={f.toplulukHaric} onChange={(e) => setF({ ...f, toplulukHaric: e.target.checked })} /> Topluluk sayfaları hariç</label>
       <label className="chk"><input type="checkbox" checked={f.bekleyen} onChange={(e) => setF({ ...f, bekleyen: e.target.checked })} /> Yalnız onay bekleyenler</label>
       {children}
       {suzgecVar(f) && <button onClick={() => setF(BOS_SUZGEC)}>Süzgeci temizle</button>}
@@ -28513,18 +28547,15 @@ export interface Suzgec {
   /** nesne tipleri */
   tip: string[];
   q: string;
-  kisiselHaric: boolean;
-  toplulukHaric: boolean;
   /** yalnız onay bekleyen işaretliler */
   bekleyen: boolean;
   /** onaylı bilinçliler listede görünmesin (sayılara hiç girmezler) */
   onayliHaric: boolean;
 }
-export const BOS_SUZGEC: Suzgec = { onem: [], tur: [], kural: [], tip: [], q: '', kisiselHaric: false, toplulukHaric: false, bekleyen: false, onayliHaric: false };
+export const BOS_SUZGEC: Suzgec = { onem: [], tur: [], kural: [], tip: [], q: '', bekleyen: false, onayliHaric: false };
 export const suzgecVar = (f: Suzgec) => JSON.stringify(f) !== JSON.stringify(BOS_SUZGEC);
 export const onayli = (b: Bulgu) => b.bilincli?.durum === 'onayli';
 export const bekliyor = (b: Bulgu) => !!b.bilincli && (b.bilincli.durum ?? 'bekliyor') === 'bekliyor';
-const sayfaUyar = (d: NesneOzet['sayfaDurum'], f: Suzgec) => !(f.kisiselHaric && d === 'kisisel') && !(f.toplulukHaric && d === 'topluluk');
 
 export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[] {
   const n = new Map(s.nesneler.map((x) => [x.id, x]));
@@ -28537,7 +28568,7 @@ export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[
     const k = kural.get(b.kural);
     if (f.tur.length && !(k && f.tur.includes(k.tur))) return false;
     const o = n.get(b.nesneId);
-    if (!sayfaUyar(o?.sayfaDurum, f) || (f.tip.length && !f.tip.includes(o?.tip ?? ''))) return false;
+    if (f.tip.length && !f.tip.includes(o?.tip ?? '')) return false;
     if (!q) return true;
     const i = b.ifade === undefined ? undefined : s.ifadeler[b.ifade];
     return kucuk([b.kural, k?.ad, b.parca, b.aciklama, o?.baslik, o?.sayfa, o?.id, i?.etiket, i?.metin].join(' ')).includes(q);
@@ -28597,7 +28628,6 @@ export function ifadeBazinda(s: Sonuc, l: Bulgu[], sr: Sira = 'kritik'): IfadeGr
 export interface SayfaGrubu {
   id: string;
   ad: string;
-  durum?: NesneOzet['sayfaDurum'];
   nesneler: NesneGrubu[];
   sayi: OnemSayisi;
 }
@@ -28606,7 +28636,7 @@ export function sayfaBazinda(l: NesneGrubu[], sr: Sira = 'kritik'): SayfaGrubu[]
   const m = new Map<string, SayfaGrubu>();
   for (const g of l) {
     const id = g.nesne.sayfaId ?? `ad:${g.nesne.sayfa ?? ''}`;
-    const s = m.get(id) ?? { id, ad: g.nesne.sayfa || 'Adsız sayfa', durum: g.nesne.sayfaDurum, nesneler: [], sayi: sifir() };
+    const s = m.get(id) ?? { id, ad: g.nesne.sayfa || 'Adsız sayfa', nesneler: [], sayi: sifir() };
     s.nesneler.push(g);
     for (const o of ONEMLER) s.sayi[o] += g.sayi[o];
     m.set(id, s);
@@ -28639,7 +28669,7 @@ export function ogeBazinda(s: Sonuc, l: Bulgu[], f: Suzgec, qsuz: Bulgu[]): OgeL
   const out: OgeListesi[] = [];
   for (const grup of (Object.keys(OGE_AD) as OgeGrubu[]).filter((g) => g !== 'alan')) {
     const ogeler = s.nesneler
-      .filter((n) => n.grup === grup && sayfaUyar(n.sayfaDurum, f) && (!f.tip.length || f.tip.includes(n.tip)))
+      .filter((n) => n.grup === grup && (!f.tip.length || f.tip.includes(n.tip)))
       .filter((n) => !q || uyan.has(n.id) || kucuk([n.baslik, n.tanim, n.aciklama, ...n.boyutlar, ...(n.secimler ?? []).map((x) => x.alan)].join(' ')).includes(q))
       .map((nesne) => {
         const bulgular = [...(m.get(nesne.id)?.values() ?? [])].sort((a, b) => ONEMLER.indexOf(a.onem) - ONEMLER.indexOf(b.onem));
@@ -28725,7 +28755,7 @@ export function dizinSuz(d: AramaDizini, appler: AppOzet[], f: Suzgec, kural: Ma
   const out: AramaSatiri[] = [];
   for (const app of appler)
     for (const nesne of d.appler[app.id] ?? []) {
-      if (!sayfaUyar(nesne.sayfaDurum, f) || (f.tip.length && !f.tip.includes(nesne.tip))) continue;
+      if (f.tip.length && !f.tip.includes(nesne.tip)) continue;
       const adda = !q || kucuk([nesne.baslik, nesne.sayfa, nesne.id].join(' ')).includes(q);
       const b = nesne.b.filter(([k, o, , bekleyen]) => {
         const x = kural.get(k);
@@ -29108,7 +29138,7 @@ import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
 const kural = new Map<string, Kural>([['A1', { id: 'A1', ad: 'Toplam içinde If', tur: 'hiz' } as Kural], ['G4', { id: 'G4', ad: 'Aynı başlık', tur: 'dogruluk' } as Kural]]);
 const s = {
-  nesneler: [{ id: 'n1', baslik: 'İptal', sayfa: 'Özet' }, { id: 'n2', baslik: 'Taslak', sayfa: 'Kişisel', sayfaDurum: 'kisisel' }],
+  nesneler: [{ id: 'n1', baslik: 'İptal', sayfa: 'Özet' }, { id: 'n2', baslik: 'Taslak', sayfa: 'Kişisel' }],
   ifadeler: [{ metin: 'Sum(X)' }],
   bulgular: [b('1', 'G4', 'uyari', 'n1'), b('2', 'A1', 'kritik', 'n2'), b('3', 'A1', 'kritik', 'n1', { bilincli: { kapsam: 'nesne', not: '', kim: '', zaman: '', durum: 'onayli' } })],
   modelIsleri: [{ anahtar: 'x', bulgular: ['2', '3'], onem: 'kritik' }, { anahtar: 'y', bulgular: ['3'], onem: 'kritik' }],
@@ -29122,13 +29152,12 @@ describe('süzgeç ve gruplama', () => {
     expect(bulguSuz(s, { ...BOS_SUZGEC, onayliHaric: true }, kural).map((x) => x.id)).toEqual(['1', '2']);
     expect(isaretBazinda(l).map((x) => [x.durum, x.bulgular.length])).toEqual([['onayli', 1]]);
   });
-  it('hata türü, nesne tipi, topluluk ve onay bekleyen süzgeçleri', () => {
-    const x = { ...s, nesneler: [{ id: 'n1', baslik: 'A', tip: 'kpi', sayfaDurum: 'topluluk' }, { id: 'n2', baslik: 'B', tip: 'table' }], bulgular: [b('1', 'G4', 'uyari', 'n1'), b('2', 'A1', 'kritik', 'n2', { bilincli: { kapsam: 'nesne', not: '', kim: '', zaman: '' } })] } as unknown as Sonuc;
+  it('hata türü, nesne tipi ve onay bekleyen süzgeçleri', () => {
+    const x = { ...s, nesneler: [{ id: 'n1', baslik: 'A', tip: 'kpi' }, { id: 'n2', baslik: 'B', tip: 'table' }], bulgular: [b('1', 'G4', 'uyari', 'n1'), b('2', 'A1', 'kritik', 'n2', { bilincli: { kapsam: 'nesne', not: '', kim: '', zaman: '' } })] } as unknown as Sonuc;
     const id = (f: Partial<Suzgec>) => bulguSuz(x, { ...BOS_SUZGEC, ...f }, kural).map((y) => y.id);
     expect(id({ kural: ['A1', 'G4'] })).toEqual(['1', '2']);
     expect(id({ kural: ['G4'] })).toEqual(['1']);
     expect(id({ tip: ['table'] })).toEqual(['2']);
-    expect(id({ toplulukHaric: true })).toEqual(['2']);
     expect(id({ bekleyen: true })).toEqual(['2']);
   });
   it('ifade ve nesne: toplam ya da kritik sıralaması', () => {
@@ -29143,20 +29172,19 @@ describe('süzgeç ve gruplama', () => {
   });
   it('bütün app’lerde arama: kaç app, kaç nesne', () => {
     const appler = [{ id: 'a', ad: 'A' }, { id: 'c', ad: 'C' }] as AppOzet[];
-    const d: AramaDizini = { appler: { a: [{ id: 'n1', baslik: 'X', tip: 'kpi', b: [['A1', 'kritik', 2, 1], ['G4', 'uyari', 1, 0]] }, { id: 'n2', baslik: 'Y', tip: 'table', sayfaDurum: 'topluluk', b: [['A1', 'kritik', 1, 0]] }], c: [{ id: 'n3', baslik: 'Z', tip: 'kpi', b: [['A1', 'kritik', 1, 0]] }], gizli: [{ id: 'n4', baslik: 'Q', tip: 'kpi', b: [['A1', 'kritik', 9, 0]] }] } };
+    const d: AramaDizini = { appler: { a: [{ id: 'n1', baslik: 'X', tip: 'kpi', b: [['A1', 'kritik', 2, 1], ['G4', 'uyari', 1, 0]] }, { id: 'n2', baslik: 'Y', tip: 'table', b: [['A1', 'kritik', 1, 0]] }], c: [{ id: 'n3', baslik: 'Z', tip: 'kpi', b: [['A1', 'kritik', 1, 0]] }], gizli: [{ id: 'n4', baslik: 'Q', tip: 'kpi', b: [['A1', 'kritik', 9, 0]] }] } };
     const f = (x: Partial<Suzgec>) => ({ ...BOS_SUZGEC, ...x });
     const l = dizinSuz(d, appler, BOS_SUZGEC, kural);
     expect(dizinKurallari(l, BOS_SUZGEC, kural).map((x) => [x.kural.id, x.app, x.nesne, toplam(x.sayi)])).toEqual([['A1', 2, 3, 4], ['G4', 1, 1, 1]]);
     expect(dizinAppleri(l).get('a')).toMatchObject({ nesne: 2, sayi: { kritik: 3, uyari: 1 } });
     expect(dizinSuz(d, appler, f({ tip: ['kpi'], onem: ['kritik'] }), kural).map((x) => x.nesne.id)).toEqual(['n1', 'n3']);
-    expect(dizinSuz(d, appler, f({ toplulukHaric: true, kural: ['A1'] }), kural).map((x) => x.nesne.id)).toEqual(['n1', 'n3']);
+    expect(dizinSuz(d, appler, f({ tip: ['kpi'], kural: ['A1'] }), kural).map((x) => x.nesne.id)).toEqual(['n1', 'n3']);
     expect(dizinSuz(d, appler, f({ bekleyen: true }), kural).map((x) => toplam(x.sayi))).toEqual([1]);
     expect(dizinSuz(d, appler, f({ q: 'başlık' }), kural).map((x) => x.nesne.id)).toEqual(['n1']);
   });
   it('Türkçe arama, tür, kişisel sayfa', () => {
     expect(bulguSuz(s, { ...BOS_SUZGEC, q: 'iptal' }, kural).map((x) => x.id)).toEqual(['1', '3']);
     expect(bulguSuz(s, { ...BOS_SUZGEC, tur: ['hiz'] }, kural).map((x) => x.id)).toEqual(['2', '3']);
-    expect(bulguSuz(s, { ...BOS_SUZGEC, kisiselHaric: true }, kural).map((x) => x.id)).toEqual(['1', '3']);
   });
   it('kritik olan önce; bilinçli bulgusu kalan model işi düşer', () => {
     const l = bulguSuz(s, BOS_SUZGEC, kural);

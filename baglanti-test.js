@@ -105,7 +105,7 @@ async function adim(ad, f) {
     const ifade = r.nesneler.reduce((n, x) => n + x.ifadeler.length, 0);
     return {
       deger: r,
-      yazi: `${r.nesneler.length} nesne, ${ifade} ifade, ${r.degiskenler.length} değişken, ana ölçü ${r.anaOlculer.length}, ana boyut ${r.anaBoyutlar.length}, yer imi ${r.yerImleri.length}${r.okunamayan ? `\n       UYARI: ${r.okunamayan.sayi} nesne okunamadı (${r.okunamayan.ilk})` : ''}`,
+      yazi: `${r.nesneler.length} nesne, ${ifade} ifade, ${r.degiskenler.length} değişken, ana ölçü ${r.anaOlculer.length}, ana boyut ${r.anaBoyutlar.length}, yer imi ${r.yerImleri.length}, denetlenen sayfa ${new Set(r.nesneler.map((x) => x.sayfaId).filter(Boolean)).size}, denetlenmeyen kişisel ya da topluluk sayfası ${r.disSayfa || 0}${r.okunamayan ? `\n       UYARI: ${r.okunamayan.sayi} nesne okunamadı (${r.okunamayan.ilk})` : ''}`,
     };
   });
   if (!ic) return;
