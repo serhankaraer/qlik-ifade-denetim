@@ -263,6 +263,12 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
 - **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
 - **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.
+- **Pivot toplamı** (1.12): `If(Dimensionality()=0, RangeSum(F1, F2, …), detay)` ve `Pick(1+Dimensionality(), …)` ayrı incelenir, uyan öneriler birlikte yazılır:
+  - Detay bütün satırlarda aynı hesapsa: `Sum` ve `Count` için yalnız o hesap (toplamı pivot bulur), ortalama, oran, tekil sayım için `Sum(Aggr(…))`.
+  - Satırlar yalnız filtre değeriyle ayrılıyorsa: satır adını filtre değerine bağlayan script tablosu ve tek hesap; model değişmeyecekse toplamdaki hesapların birleşmiş hali.
+  - Hesaplar farklı ama toplanabiliyorsa özet tablo taslağı, toplanamıyorsa nedeni.
+  - Detaydaki bir hesap toplamda aynı şekilde yoksa ya da yazımı farklıysa bulgu bunu da söyler.
+  - Hız kazancı ölçülmedi.
 - Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.
 
 ### Seçime bağlı ifadeler modele taşınmaz

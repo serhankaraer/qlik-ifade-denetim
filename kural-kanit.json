@@ -906,7 +906,7 @@
   },
   "A15": {
    "olcum": "olculmedi",
-   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.",
+   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; formüller hem toplamda hem detayda çalışır. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.",
    "ornek": {
     "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
     "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"

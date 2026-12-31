@@ -58,3 +58,65 @@ it.each([
   "$(=RangeMax(Max(Tip), Max(No), Max(Kar)))", `RangeSum(${S('"A*"')}, ${S("'B'")})`, `RangeSum(${S("'A'")}, ${S("'B'", 'Durum', 'Kar')})`, `RangeSum(${S("'A'", 'Durum', 'Tutar', '-=')}, ${S("'B'", 'Durum', 'Tutar', '-=')})`,
   "RangeSum(Count(distinct {<Tip={1}>} No), Count(distinct {<Tip={2}>} No))", `RangeSum(${S("'$(vS)'")}, ${S("'B'")})`.replace('$(vS)', '$(=Max(Tip))'),
 ])('çıkmaz: %s', (x) => expect(a15(x)).toEqual([]));
+
+describe('pivot toplamı: Dimensionality() ile Range', () => {
+  const boyutlu = (boyut: string[], metin: string) =>
+    denetle(
+      { nesneler: [{ id: 'n', tip: 'pivot-table', baslik: 'n', hiperkup: true, hesaplamaKosulu: true, kolon: 2, boyutlar: boyut.map((x) => ({ alanlar: [x] })), ifadeler: [{ yer: 'Ölçü', metin }] }], degiskenler: [], anaOlculer: [], anaBoyutlar: [], yerImleri: [], model: MODEL2 },
+      VARSAYILAN_AYAR,
+    );
+  const MODEL2 = { ...MODEL, alanlar: MODEL.alanlar.map((x) => (x.ad === 'Tip' ? { ...x, farkli: 2 } : x)) };
+  const p = (metin: string, boyut = ['KpiAdi']) => boyutlu(boyut, metin).bulgular.filter((b) => b.kural === 'A15');
+  const m = (b: ReturnType<typeof p>[number]) => b.oneriler?.map((o) => o.parcalar.map((x) => x.metin));
+  const [A, B, C] = ["'A'", "'B'", "'C','D'"].map((x) => S(x));
+  const secmeli = `Pick(Match(KpiAdi,'Açık iş','Kapalı','Diğer'), ${A}, ${B}, ${C})`;
+
+  it('yalnız filtre farklı: satır tablosu ve modelsiz birleştirme birlikte; If için A7 yinelenmez', () => {
+    const x = `If(Dimensionality()=0, RangeSum(${A}, ${B}, ${C}), ${secmeli})`;
+    const l = p(x);
+    expect(l).toHaveLength(1);
+    expect(m(l[0])).toEqual([
+      ['SatirTanimi:\nLoad * Inline [\nKpiAdi, Durum\nAçık iş, A\nKapalı, B\nDiğer, C\nDiğer, D\n];', 'Sum(Tutar)'],
+      [`If(Dimensionality()=0, Sum({<Durum={'A','B','C','D'}>} Tutar), ${secmeli})`],
+    ]);
+    expect(l[0].oneriler!.map((o) => o.niyet)).toEqual(['Model değişebiliyorsa (en az hesap)', 'Model değişmeden']);
+    expect(l[0].oneriler![0].uyari).toContain('Durum seçimini yok sayıyor');
+    expect(boyutlu(['KpiAdi'], x).bulgular.filter((b) => b.kural === 'A7')).toHaveLength(1);
+  });
+  it.each([
+    [`If(Dimensionality()>0, If(KpiAdi='X', ${A}, If(KpiAdi='Y', ${B})), RangeSum(${A}, ${B}))`, 'KpiAdi, Durum\nX, A\nY, B\n'],
+    [`Pick(Dimensionality()+1, RangeSum(${A}, ${B}), Pick(Match(ValueList('X','Y'),'X','Y'), ${A}, ${B}))`, 'Satir, Durum\nX, A\nY, B\n'],
+  ])('öteki yazımlar: %s', (x, y) => expect(m(p(x)[0])![0][0]).toContain(y));
+  it('ortak filtre ifadede kalır', () => {
+    const f = (d: string) => `Sum({<Tip={1}, Durum*={'${d}'}>} Tutar)`;
+    const b = p(`If(Dimensionality()=0, RangeSum(${f('A')}, ${f('B')}), Pick(Match(KpiAdi,'X','Y'), ${f('A')}, ${f('B')}))`)[0];
+    expect(m(b)![0][1]).toBe('Sum({<Tip={1}>} Tutar)');
+    expect(b.oneriler![0].uyari).not.toContain('yok sayıyor');
+  });
+  it('detay düz toplamsa Dimensionality gerekmez; toplanamayan hesapta Aggr', () => {
+    const f = (h: string, v: string) => h.replace('(', `({<Tip={${v}}>} `);
+    const y = (h: string, boyut: string[]) => p(`If(Dimensionality()=0, RangeSum(${f(h, '1')}, ${f(h, '2')}), ${h})`, boyut)[0];
+    expect(m(y('Sum(Tutar)', ['Tip']))).toEqual([['Sum(Tutar)']]);
+    expect(y('Sum(Tutar)', ['Tip']).oneriler![0].uyari).toContain('bütün değerleri var');
+    expect(m(y('Avg(Tutar)', ['Tip', 'Grup']))).toEqual([['Sum(Aggr(Avg(Tutar), Tip, Grup))']]);
+    expect(y('Avg(Tutar)', ['Tip', 'Grup']).oneriler![0].uyari).toContain('ara toplamları');
+  });
+  it('farklı hesaplar: toplanabilirse özet tablo, değilse nedeni', () => {
+    const x = (a: string, b: string) => `If(Dimensionality()=0, RangeSum(${a}, ${b}), Pick(Match(KpiAdi,'X','Y'), ${a}, ${b}))`;
+    const s = boyutlu(['KpiAdi', 'Grup'], x('Sum(Tutar)', "Count({<Tip={1}>} No)"));
+    expect(s.modelIsleri.find((z) => z.kural.includes('A15'))).toMatchObject({ tur: 'Özet tablo', not: expect.stringContaining('Satır adı, Grup, tarih') });
+    expect(p(x('Sum(Tutar)', 'Sum(Kar)/Sum(Ciro)'))[0].oneriYok).toContain('önceden toplanamayanlar');
+  });
+  it('detayla toplam tutmuyorsa ve yazım farklıysa söyler', () => {
+    const x = (d: string) => p(`If(Dimensionality()=0, RangeSum(${A}, ${B}), Pick(Match(KpiAdi,'X','Y'), ${A}, ${d}))`)[0];
+    expect(x(C).aciklama).toContain('Detaydaki 1 hesap toplamda aynı şekilde yok');
+    expect(m(x(C))).toHaveLength(1);
+    expect(x(B.replace('{<', '{ <')).aciklama).toContain('farklı yazılmış');
+    expect(x(B).aciklama).not.toMatch(/farklı yazılmış|aynı şekilde yok/);
+  });
+  it('Dimensionality olup Range olmayan ya da tek hesaplı ifade A15 değildir', () => {
+    expect(p('If(Dimensionality()=0, Sum(Tutar), Avg(Tutar))')).toEqual([]);
+    expect(p('If(Dimensionality()=0, RangeSum(Sum(Tutar), 0), Avg(Tutar))')).toEqual([]);
+    expect(p(`If(Dimensionality()=0, Sum(Tutar), RangeSum(Sum(Tutar), Sum(Kar), Sum(Ciro)))`)[0].aciklama).toContain('3 ayrı hesap');
+  });
+});
