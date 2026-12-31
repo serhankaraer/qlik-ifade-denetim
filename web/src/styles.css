@@ -271,3 +271,4 @@ pre.ifade mark { color: inherit; box-shadow: 0 0 0 1px #f0a8a0; }
 .chip.dinamik.on, .say.dinamik { background: var(--dinamik-bg); color: var(--dinamik); border-color: var(--dinamik); }
 .onem.dinamik { background: var(--dinamik-bg); color: var(--dinamik); } .onem.dinamik:empty { background: #35a3a0; }
 .kutu.dinamik b { color: var(--dinamik); }
+.oneri-kutu { margin: 8px 0 12px; padding-left: 10px; border-left: 3px solid #b9dfc5; } .oneri-kutu > p:first-child { margin: 0 0 4px; } .oneri-parca + .oneri-parca { margin-top: 8px; } .oneri-kutu .not { margin: 8px 0 0; }

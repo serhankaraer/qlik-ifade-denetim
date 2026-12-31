@@ -1,6 +1,6 @@
 # qlik-ifade-denetim
 
-Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 98 kuralla denetler.
+Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 99 kuralla denetler.
 Her bulguda sorunlu parça, etkisi ve yapılacak iş yazar. Bulgular nesne, kural ve "modele taşınacak iş" bazında listelenir.
 Uygulama yalnız okur; Qlik'te hiçbir şeyi değiştirmez.
 
@@ -236,6 +236,13 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **J8:** Qlik en küçük ve en büyük tarihi vermiyor. Adı tarih olan, saat söylemeyen ama etiketi saat taşıdığını gösteren alana bakılır.
 - **J9:** yalnız adı kod ile biten sayısal alan; değer okunmadığı için "kontrol edin" der. Yalnız baştaki sıfırlar için geçerlidir.
 - **Henüz yok:** Alternate State'te boş set, yorumlanamayan tarih metni ve döngüsel bağ (loosely coupled) kuralları.
+
+**Öneriler ve D16 (1.9):**
+
+- **Tek doğru yazım varsa** bulgu tek öneri gösterir. **Doğru yazım amaca bağlıysa** (A10, E16, F1, G4, H5, H11, I6, I7 gibi) her amaç için ayrı öneri yazar. Öneri bir varsayıma dayanıyorsa ya da rakamı değiştirebiliyorsa altında bu yazar.
+- **Veri modeline bağlı öneriler** (D14, E11, E14, E16, J10) yalnız modelde gereken alan bulunursa yazılır; bulunmazsa neyin eksik olduğu yazar.
+- **A9 ve J5'te hazır öneri yoktur:** eksik sonucun ne olduğu ve tablonun neden boş kaldığı app'ten anlaşılmaz. Bulgu bunu söyler.
+- **D16:** `Sum`, `Avg`, `Median`, `Min` ve `Max` içinde sabitle çarpma ya da bölme. Sabit; sayı, tek değer veren `$(=…)` ya da sayı tutan değişkendir. `Sum(X+1)`, `Sum(100/X)`, `Count`, koşul içindeki sayılar ve `Min`/`Max` içinde eksi sayı ya da değişken yazılmaz. Önemi Bilgi'dir, hız farkı ölçülmedi.
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 

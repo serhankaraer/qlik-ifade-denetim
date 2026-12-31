@@ -13,11 +13,16 @@ export function renklendir(x: string, degiskenler?: ReadonlySet<string>): RenkPa
   const dolu = l.filter((p) => p.v.trim() && !/^\/[/*]/.test(p.v));
   const kelime = (p?: { v: string }) => !!p && /^[\p{L}_@#%]/u.test(p.v) && !ANAHTAR.has(p.v.toLowerCase());
   let kume = 0;
+  /** açık parantezler: true ise `$(` ile açılmış değişken çağrısı, kapanışı da değişken renginde */
+  const acik: boolean[] = [];
   dolu.forEach((p, i) => {
     const once = dolu[i - 1];
     const sonra = dolu[i + 1];
     const c = p.v[0];
-    if (c === '{') kume++;
+    if (p.v === '$(' || c === '(') acik.push(p.v === '$(' && sonra?.v !== '=');
+    if (c === ')') {
+      if (acik.pop()) p.t = 'degisken';
+    } else if (c === '{') kume++;
     else if (c === '}') kume = Math.max(0, kume - 1);
     else if (p.v === '$(') {
       if (sonra?.v !== '=') p.t = 'degisken';
