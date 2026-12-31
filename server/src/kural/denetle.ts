@@ -12,7 +12,7 @@ import { baglam, disIslecler, ondalikVirgul, yuzdeBicimi } from './gizli';
 import { COZULEMEDI, DINAMIK, KURAL } from './katalog';
 import { ModelGrafi } from './model';
 
-export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, aggrNesne: 3, buyukTablo: 100_000, metinSatir: 1_000_000, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
+export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, rangeHesap: 3, aggrNesne: 3, buyukTablo: 100_000, metinSatir: 1_000_000, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
 export const VARSAYILAN_AYAR: DenetimAyari = { kapali: ['D11'], onem: {}, limit: VARSAYILAN_LIMIT };
 
 /** Her satır için ayrı hesaplanan yerler (başlık ve koşullar bir kez hesaplanır) */
@@ -85,6 +85,8 @@ interface Ctx {
   ifRapor?: boolean;
   /** satır düzeyinde değil: $(=...) ya da hesaplı arama */
   tekSefer?: boolean;
+  /** kapsayan Range fonksiyonu içindeki hesaplarla raporlandı */
+  rangeRapor?: boolean;
   /** sonucun işareti dışarıda çevriliyor: -Sum(…), Sum(…)*-1, fabs(…) */
   eksi?: boolean;
 }
@@ -92,6 +94,19 @@ const KARSILASTIRMA = new Set(['=', '<>', '<', '>', '<=', '>=', 'like', 'and', '
 const eksiBir = (d: Dugum) => d.k === 'tek' && d.op === '-' && d.x.k === 'sayi' && d.x.v === 1;
 /** Hesaplanan toplamların dışında kalan düğümler */
 const ustte = (d: Dugum, f: (x: Dugum) => boolean): boolean => f(d) || (!(d.k === 'fn' && (F.TOPLAM.has(d.ad) || d.ad === 'aggr')) && cocuklar(d).some((c) => ustte(c, f)));
+
+const ustteHesap = (d: Dugum) => ustte(d, (x) => toplamMi(x) || fnMi(x, 'aggr'));
+/** Range fonksiyonunun değerleri tek hesapta birleşince kullanılacak toplam */
+const IC_TOPLAM: Record<string, string> = { rangesum: 'sum', rangemax: 'max', rangemin: 'min' };
+/** A15: tek hesapta birleşen değerler; alan yoksa henüz birleşen yok */
+interface RangeGrubu {
+  x: Dugum;
+  alan?: string;
+  /** ilk hesaptaki, değeri değişecek filtre */
+  d?: Degistirici;
+  degerler?: string[];
+  gorulen?: Set<string>;
+}
 
 const ozet = (x: string) => createHash('sha1').update(x).digest('base64url').slice(0, 16);
 export const anahtarYap = (kural: string, parca: string) => ozet(`${kural}|${parca}`);
@@ -757,6 +772,7 @@ class Denetim {
       }
     }
     if (d.k === 'iki' && (d.op === '=' || d.op === '<>')) this.ondalikEsitlik(d, i);
+    if (d.k === 'fn' && F.RANGE.has(d.ad) && !c.agg && !c.tekSefer && !c.rangeRapor && this.rangeHesaplari(d, i)) c = { ...c, rangeRapor: true };
     if (this.kosulKurallari(d, i, c)) c = { ...c, ifRapor: true };
     if ((d.k === 'tek' && d.op === '-') || fnMi(d, 'fabs') || (d.k === 'iki' && d.op === '*' && (eksiBir(d.l) || eksiBir(d.r)))) c = { ...c, eksi: true };
     if (d.k === 'iki' && d.op === '-') {
@@ -1032,26 +1048,119 @@ class Denetim {
     return d === i.kok ? x : `(${x})`;
   }
 
+  /** Hesabın $(=…) içinde metin olarak yazımı; tırnaklı metne konamıyorsa undefined */
+  private dizge(x: Dugum | undefined, i: Ifade): string | undefined {
+    if (!x || x.k === 'bos') return "'Null()'";
+    let m = ozgunYazim(i.acik, x.s, x.e);
+    if (m?.includes('$(')) {
+      // iç açılımın sonucu dıştaki tırnağı bozmamalı
+      const ic = i.acik.metin.slice(x.s, x.e);
+      const yt = [...ic.matchAll(/\uE000(\d+)\uE001/g)].map((y) => i.acik.yt[Number(y[1])]);
+      m = yt.every((y) => y.tur === 'ifade' && !/'|chr\s*\(\s*39/i.test(y.ham)) ? this.kaynak(x, i) : undefined;
+    }
+    return m && metinYaz(m);
+  }
+
+  /** A15: RangeSum(Sum(…), Sum(…), …). Range fonksiyonu bütün değerlerini ister, içindeki her hesap ayrı ayrı çalışır */
+  private rangeHesaplari(d: Fn, i: Ifade): boolean {
+    const duz = (x: Dugum): Dugum[] => (x.k === 'fn' && x.ad === d.ad && ['rangesum', 'rangemax', 'rangemin'].includes(d.ad) ? x.a.flatMap(duz) : [x]);
+    const l = d.a.flatMap(duz);
+    // Above(…) bir hesabın önceki satırlarıdır, ayrı hesap değildir
+    const hesap = l.filter((x) => ustteHesap(x) && !icerir(x, (y) => y.k === 'fn' && F.SATIRLAR_ARASI.has(y.ad)));
+    if (hesap.length < 2) return false;
+    const aggr = hesap.some((x) => icerir(x, (y) => fnMi(y, 'aggr')));
+
+    // her değer kendi koşuluna bağlı: tek hesap gösterilir, hepsi çalışır (A6'nın başka yazımı)
+    const bos = (x?: Dugum) => !x || x.k === 'bos' || fnMi(x, 'null') || (d.ad === 'rangesum' && x.k === 'sayi' && x.v === 0);
+    const secenek = l.filter((x): x is Fn => fnMi(x, 'if') && !!x.a[1] && bos(x.a[2]) && !icerir(x.a[0], (y) => toplamMi(y) || fnMi(y, 'aggr')));
+    if (secenek.length === l.length) {
+      const boyut = this.boyutAlanlari(i.nesne);
+      const satirda = secenek.some((x) => this.alanlar(x.a[0]).some((a) => boyut.has(a.ad)) || icerir(x.a[0], (y) => y.k === 'fn' && ['valuelist', 'valueloop', 'dimensionality', 'secondarydimensionality'].includes(y.ad)));
+      let oneri: OneriEki = { oneriYok: 'Koşul satıra göre değişiyor; $(=…) bütün satırlar için bir kez hesaplandığından kullanılamaz. KPI adı ve değer kolonlu bir tablo kurulursa ekranda tek toplam kalır.' };
+      if (!satirda) {
+        const p = secenek.map((x) => this.dizge(x.a[1], i));
+        const son = d.ad === 'rangesum' ? "'0'" : "'Null()'";
+        const alanlar = [...new Set(secenek.flatMap((x) => this.alanlar(x.a[0])).map((a) => a.ad))];
+        oneri = p.every(Boolean)
+          ? tekOneri(this.yerinde(d, i, `$(=${secenek.reduceRight((y, x, n) => `If(${this.kaynak(x.a[0], i)}, ${p[n]}, ${y})`, son)})`), `Varsayım: aynı anda koşullardan yalnız biri doğru${alanlar.length ? ` ve ${alanlar.join(', ')} bütün grafikte tek değer taşıyor` : ''}. Birden çoğu doğru olabiliyorsa kullanma, rakam değişir.`)
+          : { oneriYok: 'Hesapların içinde $(…) ya da tırnak olduğu için $(=If(…)) metni kurulamadı. Her hesabı bir değişkene al, seçilenin adını $(=If(…)) ile üret.' };
+      }
+      this.bulgu('A15', i, d, `${hesap.length} hesaptan koşulu tutan gösteriliyor ama ${d.ozgunAd} hepsini çalıştırır${aggr ? '; içlerinde Aggr da var' : ''}.`, { onem: aggr ? 'kritik' : undefined, ...oneri });
+      return true;
+    }
+
+    // yalnız bir filtrenin değeri farklı olan hesaplar tek hesapta birleşir
+    const gruplar: RangeGrubu[] = [];
+    for (const x of l) if (!gruplar.some((g) => this.rangeBirlestir(d, g, x, i))) gruplar.push({ x });
+    const birlesen = gruplar.filter((g) => g.alan);
+    if (birlesen.length) {
+      const yazi = (g: RangeGrubu) => (g.alan ? this.degistir(g.x, i, [{ s: g.d!.s, e: g.d!.e, yeni: `${alanYaz(g.alan)}${g.d!.op}{${g.degerler!.join(',')}}` }]) : this.kaynak(g.x, i));
+      const uzak = [...new Set(birlesen.filter((g) => !this.ayniTabloda(g.x as Fn, g.alan!)).map((g) => g.alan!))];
+      this.bulgu('A15', i, d, `${d.ozgunAd} içindeki ${l.length} değerden ${l.length - gruplar.length + birlesen.length} tanesi aynı hesap, yalnız ${[...new Set(birlesen.map((g) => g.alan))].join(', ')} değeri farklı; her biri ayrı ayrı hesaplanıyor.`, tekOneri(
+        gruplar.length === 1 ? yazi(gruplar[0]) : `${d.ozgunAd}(${gruplar.map(yazi).join(', ')})`,
+        d.ad === 'rangesum' && uzak.length ? `Varsayım: bir kayıt ${uzak.join(', ')} alanının birden çok değerine bağlı değil. Bağlıysa bugünkü ifade o kaydı birden çok kez sayıyor ve rakam değişir.` : 'Rakam aynı kalır.',
+      ));
+      return true;
+    }
+
+    if (hesap.length < this.lim.rangeHesap) return false;
+    // Sum(A), Sum(B), Sum(C) aynı filtreyle ve aynı tablodan: toplam script'te tek kolona iner, seçimler korunur
+    const ic = IC_TOPLAM[d.ad];
+    const t = l.map((x) => (x.k === 'fn' && x.ad === ic && !x.distinct && x.a.length === 1 && x.a[0].k === 'alan' ? x : undefined));
+    const alanlar = t.map((x) => (x?.a[0] as Alan | undefined)?.ad ?? '');
+    const kalip = (x: Fn) => `${x.kume ? kumeYaz(x.kume, { yt: i.acik.yt, bicim: 'anlam' }) : ''}|${JSON.stringify(x.total ?? null)}`;
+    const kolon = t.every((x) => x && kalip(x) === kalip(t[0]!)) && new Set(alanlar).size === alanlar.length && !!this.ortakTablo(alanlar);
+    this.bulgu('A15', i, d, `${d.ozgunAd} içinde ${hesap.length} ayrı hesap var; sonucu bulmak için hepsi çalışır${aggr ? ' ve içlerinde Aggr da var' : ''}.`, kolon
+      ? { is: { tur: 'Kolon', script: `${d.ozgunAd}(${alanlar.map(alanYaz).join(', ')}) as [Yeni_Kolon]`, not: `Ekranda tek hesap kalır: ${this.degistir(t[0]!, i, [{ s: t[0]!.a[0].s, e: t[0]!.a[0].e, yeni: '[Yeni_Kolon]' }])}`, alanlar, kaynak: null } }
+      : { oneriYok: 'Hesapların filtreleri ya da alanları birbirinden farklı, tek hesapta birleştirilemiyor. Aynı kayıtlara bakıyorlarsa script’te hazır kolon ya da KPI adı ve değer kolonlu tablo kurulursa ekranda tek hesap kalır.' });
+    return true;
+  }
+
+  private ortakTablo(alanlar: string[]): boolean {
+    const t = alanlar.map((a) => this.model?.tablolar(a) ?? []);
+    return !!t[0]?.some((x) => t.every((y) => y.includes(x)));
+  }
+  private ayniTabloda(x: Fn, alan: string): boolean {
+    return this.ortakTablo([alan, ...x.a.flatMap((y) => this.alanlar(y)).map((a) => a.ad)]);
+  }
+  /** x, gruptaki hesapla yalnız bir filtrenin değerlerinde ayrılıyorsa gruba katılır */
+  private rangeBirlestir(d: Fn, g: RangeGrubu, x: Dugum, i: Ifade): boolean {
+    const y = g.x;
+    if (x.k !== 'fn' || y.k !== 'fn' || x.ad !== y.ad || x.distinct || y.distinct || x.a.length !== 1 || !(x.ad === IC_TOPLAM[d.ad] || (d.ad === 'rangesum' && x.ad === 'count'))) return false;
+    const [a, b] = [y.kume?.terimler, x.kume?.terimler];
+    if (a?.length !== 1 || b?.length !== 1 || (a[0].kimlik ?? '$') !== (b[0].kimlik ?? '$') || a[0].on || b[0].on) return false;
+    if (JSON.stringify(x.total ?? null) !== JSON.stringify(y.total ?? null) || this.anlam(x.a[0], i) !== this.anlam(y.a[0], i)) return false;
+    const m = (z: Degistirici) => kumeYaz({ s: 0, e: 0, terimler: [{ s: 0, e: 0, d: [z] }] }, { yt: i.acik.yt, bicim: 'anlam' });
+    const [ma, mb] = [a[0].d.map(m), b[0].d.map(m)];
+    const [fa, fb] = [a[0].d.filter((z) => !mb.includes(m(z))), b[0].d.filter((z) => !ma.includes(m(z)))];
+    if (fa.length !== 1 || fb.length !== 1 || a[0].d.length !== b[0].d.length) return false;
+    const [p, q] = [fa[0], fb[0]];
+    const sabit = (z: Degistirici) => z.alanYt === undefined && (z.op === '=' || z.op === '*=') && !z.terim && z.ogeler.length > 0 && z.ogeler.every((o) => o.t === 'deger' && o.q !== 'cift' && !/[*?\uE000]/.test(o.v));
+    if (p.alan !== q.alan || p.op !== q.op || !sabit(p) || !sabit(q) || (g.alan && g.alan !== p.alan)) return false;
+    const yaz_ = (o: KumeOge) => i.acik.metin.slice(o.s, o.e).trim();
+    const deger = (o: KumeOge) => (o.t === 'deger' ? kucult(o.v) : '');
+    g.gorulen ??= new Set(p.ogeler.map(deger));
+    g.degerler ??= p.ogeler.map(yaz_);
+    const yeni = q.ogeler.filter((o) => !g.gorulen!.has(deger(o)));
+    // aynı değer iki toplamda da varsa bugün iki kez sayılıyor; birleştirmek rakamı değiştirir
+    if (d.ad === 'rangesum' && yeni.length < q.ogeler.length) {
+      if (!g.alan) g.gorulen = g.degerler = undefined;
+      return false;
+    }
+    yeni.forEach((o) => (g.gorulen!.add(deger(o)), g.degerler!.push(yaz_(o))));
+    Object.assign(g, { alan: p.alan, d: g.d ?? p });
+    return true;
+  }
+
   /** A6: $(=If(…,'Sum(A)','Sum(B)')); tırnaklı metne konamayan hesap varsa değişkenli yazım */
   private hesapSecmeOnerisi(d: Fn, seciciler: Dugum[], i: Ifade): OneriEki {
     if (seciciler.some((s) => icerir(s, (x) => fnMi(x, 'aggr') || (toplamMi(x) && x.ad !== 'only'))))
       return { oneriYok: 'Seçim bir hesabın sonucuna bakıyor. $(=…) bütün satırlar için bir kez hesaplanır; satır satır yapılan bu seçim onunla yazılamaz.' };
-    const dizge = (x: Dugum | undefined): string | undefined => {
-      if (!x || x.k === 'bos') return "'Null()'";
-      let m = ozgunYazim(i.acik, x.s, x.e);
-      if (m?.includes('$(')) {
-        // iç açılımın sonucu dıştaki tırnağı bozmamalı
-        const ic = i.acik.metin.slice(x.s, x.e);
-        const yt = [...ic.matchAll(/\uE000(\d+)\uE001/g)].map((y) => i.acik.yt[Number(y[1])]);
-        m = yt.every((y) => y.tur === 'ifade' && !/'|chr\s*\(\s*39/i.test(y.ham)) ? this.kaynak(x, i) : undefined;
-      }
-      return m && metinYaz(m);
-    };
     const alanlar = [...new Set(seciciler.flatMap((s) => this.alanlar(s)).map((a) => a.ad))];
     const uyari = alanlar.length
       ? `Varsayım: ${alanlar.join(', ')} bütün grafikte tek değer taşıyor. Satırdan satıra değişiyorsa kullanma, rakam değişir.`
       : 'Seçim satıra göre değişmediği için rakam aynı kalır, yalnız seçilen hesap çalışır.';
-    const m = this.secimYaz(d, i, dizge);
+    const m = this.secimYaz(d, i, (x) => this.dizge(x, i));
     if (m) return tekOneri(this.yerinde(d, i, `$(=${m})`), uyari);
     const parcalar = this.secimOnerisi(d, i);
     return parcalar ? { oneriler: [{ parcalar, uyari }] } : {};

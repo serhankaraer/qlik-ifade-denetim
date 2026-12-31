@@ -25,6 +25,14 @@ export const suzgecVar = (f: Suzgec) => JSON.stringify(f) !== JSON.stringify(BOS
 export const onayli = (b: Bulgu) => b.bilincli?.durum === 'onayli';
 export const bekliyor = (b: Bulgu) => !!b.bilincli && (b.bilincli.durum ?? 'bekliyor') === 'bekliyor';
 
+const TR = new Intl.Collator('tr', { numeric: true });
+/** Listeyi her eklemede kopyalamaz: binlerce bulgulu app'te ekranı bekletir */
+function biriktir<K, V>(m: Map<K, V[]>, k: K, v: V) {
+  const l = m.get(k);
+  if (l) l.push(v);
+  else m.set(k, [v]);
+}
+
 export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[] {
   const n = new Map(s.nesneler.map((x) => [x.id, x]));
   const q = kucuk(f.q.trim());
@@ -57,8 +65,8 @@ const sira = (a: OnemSayisi, b: OnemSayisi) => ONEMLER.reduce((t, o) => t || (b[
 export type Sira = 'kritik' | 'toplam' | 'ad';
 export const SIRA_AD: Record<Sira, string> = { kritik: 'Kritik çoktan aza', toplam: 'Toplam hata çoktan aza', ad: 'Ada göre' };
 export const sirala = (s: Sira) => <T extends { sayi: OnemSayisi }>(ad: (x: T) => string) => (a: T, b: T) =>
-  (s === 'ad' ? 0 : s === 'toplam' ? toplam(b.sayi) - toplam(a.sayi) || sira(a.sayi, b.sayi) : sira(a.sayi, b.sayi)) || ad(a).localeCompare(ad(b), 'tr', { numeric: true });
-const bulguSirasi = (a: Bulgu, b: Bulgu) => Number(onayli(a)) - Number(onayli(b)) || ONEMLER.indexOf(a.onem) - ONEMLER.indexOf(b.onem) || a.kural.localeCompare(b.kural, 'tr', { numeric: true });
+  (s === 'ad' ? 0 : s === 'toplam' ? toplam(b.sayi) - toplam(a.sayi) || sira(a.sayi, b.sayi) : sira(a.sayi, b.sayi)) || TR.compare(ad(a), ad(b));
+const bulguSirasi = (a: Bulgu, b: Bulgu) => Number(onayli(a)) - Number(onayli(b)) || ONEMLER.indexOf(a.onem) - ONEMLER.indexOf(b.onem) || TR.compare(a.kural, b.kural);
 
 export interface NesneGrubu {
   nesne: NesneOzet;
@@ -68,7 +76,7 @@ export interface NesneGrubu {
 /** Nesne bazında: varsayılanda en çok kritik bulgusu olan önce */
 export function nesneBazinda(s: Sonuc, l: Bulgu[], sr: Sira = 'kritik'): NesneGrubu[] {
   const m = new Map<string, Bulgu[]>();
-  for (const b of l) m.set(b.nesneId, [...(m.get(b.nesneId) ?? []), b]);
+  for (const b of l) biriktir(m, b.nesneId, b);
   return s.nesneler
     .filter((n) => m.has(n.id))
     .map((nesne) => {
@@ -88,7 +96,7 @@ export interface IfadeGrubu {
 export function ifadeBazinda(s: Sonuc, l: Bulgu[], sr: Sira = 'kritik'): IfadeGrubu[] {
   const n = new Map(s.nesneler.map((x) => [x.id, x]));
   const m = new Map<number, Bulgu[]>();
-  for (const b of l) if (b.ifade !== undefined) m.set(b.ifade, [...(m.get(b.ifade) ?? []), b]);
+  for (const b of l) if (b.ifade !== undefined) biriktir(m, b.ifade, b);
   return [...m]
     .map(([no, bulgular]) => ({ no, ifade: s.ifadeler[no], nesne: n.get(s.ifadeler[no].nesneId)!, bulgular: bulgular.sort(bulguSirasi), sayi: say(bulgular) }))
     .sort(sirala(sr)((g) => `${g.nesne?.baslik} ${g.ifade.konum ?? g.ifade.yer}`));
@@ -157,7 +165,7 @@ export interface KuralGrubu {
 }
 export function kuralBazinda(l: Bulgu[], kural: Map<string, Kural>): KuralGrubu[] {
   const m = new Map<string, Bulgu[]>();
-  for (const b of l) m.set(b.kural, [...(m.get(b.kural) ?? []), b]);
+  for (const b of l) biriktir(m, b.kural, b);
   return [...m].map(([k, bulgular]) => ({ kural: kural.get(k)!, bulgular, sayi: say(bulgular), nesne: new Set(bulgular.map((b) => b.nesneId)).size })).sort((a, b) => sira(a.sayi, b.sayi));
 }
 /** Veri modeli alanının bulgusu (J kuralları) */
@@ -179,7 +187,7 @@ export function alanBazinda(s: Sonuc, l: Bulgu[], kural: Map<string, Kural>): Al
     m.set(b.kural, g);
   }
   for (const g of m.values()) g.l.sort((a, b) => (b.n.alan?.bayt ?? 0) - (a.n.alan?.bayt ?? 0) || (b.n.alan?.farkli ?? 0) - (a.n.alan?.farkli ?? 0));
-  return [...m.values()].sort((a, b) => a.kural.id.localeCompare(b.kural.id, 'tr', { numeric: true }));
+  return [...m.values()].sort((a, b) => TR.compare(a.kural.id, b.kural.id));
 }
 export interface IsGrubu {
   is: ModelIsi;

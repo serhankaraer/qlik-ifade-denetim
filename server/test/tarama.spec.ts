@@ -151,7 +151,7 @@ it('roller: geliştirici işaretler, başka bir onaylayan onaylar', async () => 
   app = m.createNestApplication({ logger: false });
   await app.init();
   await bekle();
-  const bulgu = servis().sonuc('prod', 'a1')!.bulgular[0].id;
+  const bulgu = (await servis().sonuc('prod', 'a1'))!.bulgular[0].id;
   const yap = async (u: string, islem: string) => {
     const g = await request(app.getHttpServer()).post('/api/login').send({ kullanici: u, sifre: 'x' });
     return (await request(app.getHttpServer()).post('/api/karar').set('Cookie', g.headers['set-cookie']).send({ ortam: 'prod', app: 'a1', bulgu, islem, not: 'neden' })).status;
@@ -349,4 +349,27 @@ it('onaylı işaret ifade değişince sayılara döner; onaylayanın gördüğü
   await app.close();
   await kur();
   expect(await sayi()).toMatchObject({ kritik: 0, bilincli: 1 });
+});
+
+it('denetim sonucu diskte saklanır; ayar değişince, app yeniden okununca ya da dosya bozulunca yeniden hesaplanır', async () => {
+  const f = path.join(dir, 'prod/sonuc/a1.json');
+  const kural = async () => (await get('/api/denetim?app=a1')).bulgular.map((b: { kural: string }) => b.kural);
+  await kur();
+  await app.close();
+  // diskteki sonucun okunduğu, içindeki değişiklikten anlaşılır
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replaceAll('"kural":"A1"', '"kural":"A2"'));
+  await kur();
+  expect(await kural()).toEqual(['A2']);
+  await request(app.getHttpServer()).post('/api/ayar').send({ kapali: ['D16'] });
+  expect(await kural()).toEqual(['A1']);
+  k.ifade = 'Sum(X)';
+  k.appler[0].imza = 'i2';
+  await oku();
+  expect(await kural()).toEqual([]);
+  await app.close();
+  fs.writeFileSync(f, 'bozuk');
+  k.appler = k.appler.filter((a) => a.id !== 'a2');
+  await kur();
+  expect(await kural()).toEqual([]);
+  expect(fs.readdirSync(path.join(dir, 'prod/sonuc'))).toEqual(['a1.json']);
 });

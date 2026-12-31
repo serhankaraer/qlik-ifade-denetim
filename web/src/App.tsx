@@ -83,7 +83,7 @@ export default function App() {
     setListe(undefined);
     void listeOku();
   }, [listeOku]);
-  const kalan = liste?.tarama.kalan ?? 0;
+  const kalan = (liste?.tarama.kalan ?? 0) + (liste?.tarama.hesaplanan ?? 0);
   useEffect(() => {
     if (!ortam || !me) return;
     const t = setInterval(async () => {
@@ -200,6 +200,7 @@ export default function App() {
             <>
               Qlik: <b>{zaman(t.sonOkuma) || 'okunuyor'}</b> <span className="muted">{t.dakika ? `${t.dakika} dakikada bir, yalnız değişen app'ler` : 'yalnız açılışta'}</span>
               {t.uyari && <div className="muted" title={t.uyari}>nesne değişiklik zamanı yerine app'inki kullanılıyor ⓘ</div>}
+              {!!t.hesaplanan && <div className="muted">{t.hesaplanan} app'in bulguları hazırlanıyor, sayıları birazdan görünür</div>}
               {t.kalan > 0 && <div className="warnc">{t.kalan} app okunuyor ya da sırada{t.okunan.length ? `: ${t.okunan.join(', ')}` : ''}</div>}
             </>
           )}

@@ -2,6 +2,8 @@ import { Logger } from '@nestjs/common';
 
 /** Kullanıcının Qlik'te gördüğü app'ler bu aralıkla yeniden sorulur */
 const TAZE_MS = 5 * 60_000;
+/** Liste bundan yeniyse ekran beklemez: eldekiyle yanıtlanır, yenisi arkada okunur */
+const BEKLETME_MS = 15 * 60_000;
 /** Yanıt alınamayınca bu süre yeniden denenmez */
 const HATA_BEKLE_MS = 60_000;
 /** Qlik'e ulaşılamıyorsa son bilinen liste bu süre kullanılır */
@@ -33,7 +35,8 @@ export class QlikGorusu {
     let k = this.m.get(anahtar);
     if (!k) this.m.set(anahtar, (k = { okundu: 0, denendi: 0 }));
     if (simdi - k.denendi >= (k.hata ? HATA_BEKLE_MS : TAZE_MS)) k.suren ??= this.oku(user, k, simdi);
-    await k.suren;
+    // Qlik yanıt vermiyorsa her tıklamada zaman aşımı beklenmez
+    if (!k.idler || (!k.hata && simdi - k.okundu >= BEKLETME_MS)) await k.suren;
     if (k.idler && simdi - k.okundu >= ESKI_MS) k.idler = undefined;
     return { idler: k.idler, hata: k.hata };
   }

@@ -1,7 +1,8 @@
 import { Body, Controller, Get, HttpException, HttpStatus, Inject, Post, Query, Req, Res } from '@nestjs/common';
 import { createHash } from 'crypto';
 import type { Request, Response } from 'express';
-import { gzipSync } from 'zlib';
+import { promisify } from 'util';
+import { gzip } from 'zlib';
 import { AccessPolicy, appGorur, appRolu, ortamGorur, type Access } from '../auth/access';
 import { LdapAuthenticator, LoginThrottle, MockAuthenticator, type DirectoryAuthenticator } from '../auth/directory';
 import { AuthError } from '../auth/errors';
@@ -20,6 +21,8 @@ interface Kim {
   /** ortam → Qlik'teki yetkisi alınamadıysa nedeni */
   hata: Record<string, string | undefined>;
 }
+
+const sikistir = promisify(gzip);
 
 @Controller('api')
 export class DenetimController {
@@ -91,6 +94,8 @@ export class DenetimController {
       this.throttle.check(u);
       const d = await this.directory!.authenticate(u, String(body?.sifre ?? ''));
       this.throttle.ok(u);
+      // sayfa açılırken beklenmesin diye Qlik'teki yetkisi şimdiden sorulur
+      for (const o of this.cfg.ortamlar) void this.tarama.gorus(o.id, d.user);
       const { token } = this.sessions!.issue(d.user, d.groups);
       res.setHeader('Set-Cookie', this.sessions!.cookie(token, this.cfg.auth.session.ttlHours * 3600_000));
       return { ok: true, user: d.user, name: d.displayName };
@@ -107,7 +112,7 @@ export class DenetimController {
     return { ok: true };
   }
 
-  private gonder(req: Request, res: Response, x: unknown) {
+  private async gonder(req: Request, res: Response, x: unknown) {
     const json = Buffer.from(JSON.stringify(x));
     const etag = `"${createHash('sha1').update(json).digest('base64url')}"`;
     res.setHeader('ETag', etag);
@@ -117,7 +122,7 @@ export class DenetimController {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) return res.send(json);
     res.setHeader('Content-Encoding', 'gzip');
-    return res.send(gzipSync(json, { level: 6 }));
+    return res.send(await sikistir(json, { level: 3 }));
   }
 
   /** Önbelleğin sürümü: sayfa bunu yoklar, değişince listeyi yeniden ister */
@@ -141,16 +146,16 @@ export class DenetimController {
     return this.gonder(req, res, this.tarama.arama(o, this.gorur(k, o)));
   }
 
-  private sonuc(k: Kim, ortam: string | undefined, app: string): Sonuc {
+  private async sonuc(k: Kim, ortam: string | undefined, app: string): Promise<Sonuc> {
     const o = this.ortam(k, ortam);
-    const s = this.tarama.sonuc(o, this.appId(k, o, app));
+    const s = await this.tarama.sonuc(o, this.appId(k, o, app));
     if (!s) throw new HttpException({ error: 'Bu app henüz okunmadı.' }, HttpStatus.NOT_FOUND);
     return { ...s, yetki: this.rol(k, o, s.app) };
   }
 
   @Get('denetim')
   async denetim(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam: string, @Query('app') app: string) {
-    return this.gonder(req, res, this.sonuc(await this.kim(req, ortam), ortam, app));
+    return this.gonder(req, res, await this.sonuc(await this.kim(req, ortam), ortam, app));
   }
 
   /** Taranmayan yayımlanmamış app'ler: kullanıcının kendi app'leri, yöneticide hepsi */
@@ -180,7 +185,7 @@ export class DenetimController {
     if (!ifade) throw dur('Denetlenecek ifadeyi yazın.');
     if (ifade.length > 50_000) throw dur('İfade 50.000 karakterden uzun olamaz.');
     const boyutlar = (Array.isArray(b.boyutlar) ? b.boyutlar : []).filter((x): x is string => typeof x === 'string').map((x) => x.trim().slice(0, 1000)).filter(Boolean).slice(0, 20);
-    const s = this.tarama.dene(o, id, { ifade, yer: b.yer === 'Boyut' ? 'Boyut' : 'Ölçü', boyutlar });
+    const s = await this.tarama.dene(o, id, { ifade, yer: b.yer === 'Boyut' ? 'Boyut' : 'Ölçü', boyutlar });
     if (!s) throw dur('Bu app henüz okunmadı.', HttpStatus.NOT_FOUND);
     return s;
   }
@@ -202,17 +207,17 @@ export class DenetimController {
     let s: Sonuc | 'degisti' | undefined;
     if (islem === 'onayla' || islem === 'reddet') {
       if (!rol.onaylar) dur('İşaretleri yalnız onaylayan rolündekiler onaylar ya da reddeder.');
-      const eski = this.tarama.sonuc(o, id)?.bulgular.find((x) => x.id === bulgu)?.bilincli;
+      const eski = (await this.tarama.sonuc(o, id))?.bulgular.find((x) => x.id === bulgu)?.bilincli;
       if (islem === 'onayla' && k.user && eski?.kim === k.user) dur('Kendi işaretlediğiniz bulguyu onaylayamazsınız; başka bir onaylayan onaylamalı.');
-      s = this.tarama.onayla(o, id, bulgu, islem === 'onayla' ? 'onayli' : 'red', { kim: k.user, zaman, not }, typeof b.ozet === 'string' ? b.ozet : undefined);
+      s = await this.tarama.onayla(o, id, bulgu, islem === 'onayla' ? 'onayli' : 'red', { kim: k.user, zaman, not }, typeof b.ozet === 'string' ? b.ozet : undefined);
       if (s === 'degisti') dur('İfade siz bakarken değişti. Sayfayı yenileyip yeni haline göre karar verin.', HttpStatus.CONFLICT);
     } else if (islem === 'isaretle') {
       if (!rol.isaretler) dur('Bulguyu yalnız geliştirici rolündekiler bilinçli işaretleyebilir.');
       if (!not) dur('Onaylayanın karar verebilmesi için nedenini yazın.', HttpStatus.BAD_REQUEST);
-      s = this.tarama.karar(o, id, bulgu, { kapsam: b.kapsam === 'app' ? 'app' : 'nesne', not, kim: k.user, zaman, durum: 'bekliyor' });
+      s = await this.tarama.karar(o, id, bulgu, { kapsam: b.kapsam === 'app' ? 'app' : 'nesne', not, kim: k.user, zaman, durum: 'bekliyor' });
     } else if (islem === 'kaldir') {
       if (!rol.isaretler && !rol.onaylar) dur('İşareti kaldırma yetkiniz yok.');
-      s = this.tarama.karar(o, id, bulgu, null);
+      s = await this.tarama.karar(o, id, bulgu, null);
     } else dur('Bilinmeyen işlem.', HttpStatus.BAD_REQUEST);
     if (!s) dur('Bulgu ya da onay bekleyen işaret bulunamadı; app yeniden okunmuş olabilir, sayfayı yenileyin.', HttpStatus.NOT_FOUND);
     return { ok: true };
@@ -234,7 +239,7 @@ export class DenetimController {
   @Post('ayar')
   async ayar(@Req() req: Request, @Body() b: unknown) {
     if (!(await this.kim(req, null)).access.yonetici) throw new HttpException({ code: 'FORBIDDEN', error: 'Kural ayarlarını yalnız yönetici değiştirebilir.' }, HttpStatus.FORBIDDEN);
-    return { ayar: await this.tarama.ayarla(b) };
+    return { ayar: this.tarama.ayarla(b) };
   }
 
   @Get('health')

@@ -904,6 +904,18 @@
     }
    ]
   },
+  "A15": {
+   "olcum": "olculmedi",
+   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.",
+   "ornek": {
+    "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
+    "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
+   },
+   "sonuc": "Range içindeki hesapların süresi ölçülmedi; ölçüm için P33 ve P34 testleri eklendi. Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
   "B1": {
    "olcum": "olculdu",
    "aciklama": "Boyutta alanları birleştirince motor birleşik değeri ölçüden önce her kayıt için üretir. Birleşik ad seçime göre değişmediği için script'te bir kez üretilmesi yeter.",
