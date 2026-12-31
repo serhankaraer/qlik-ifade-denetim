@@ -13,6 +13,8 @@
  *   node kural-testi.js test --app <app id>  script'i Qlik'te ELLE yüklediğiniz app'te ölçer; app'e bir şey yazmaz
  *   node kural-testi.js test 5000000 --test 2   ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
  *
+ * İki testi birden koşup önceki Qlik sürümüyle karşılaştırmak için: surum-testi.js
+ *
  * Yüklemeden sonra her tablonun satır sayısı denetlenir. Eksik tablo varsa test başlamaz.
  */
 'use strict';
@@ -31,6 +33,9 @@ const enigma = iste('enigma.js');
 const WebSocket = iste('ws');
 
 const satirlar = [];
+/** Aynı sonuçlar, programların okuyacağı biçimde (surum-testi.js karşılaştırır) */
+const yapi = { dogruluk: {}, hiz: {} };
+const yuvarla = (x) => (typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : x);
 const yaz = (x = '') => (console.log(x), satirlar.push(x));
 const TEKRAR = 5;
 const sayi = (x) => (x === null ? 'boş' : typeof x === 'number' ? String(Math.round(x * 1e6) / 1e6).replace('.', ',') : String(x));
@@ -154,6 +159,13 @@ async function dogruluk(doc, t) {
     const okR = !t.beklenenRenk || t.beklenenRenk.every((v, i) => esit(v, renk[i]));
     durum = ok && okT && okR ? 'TUTTU' : 'FARKLI';
   }
+  yapi.dogruluk[t.id] = {
+    durum,
+    satirlar: b ? gelen.map((r) => r.map(yuvarla)) : [t.olcu.map((_, i) => yuvarla((gelen[0] || [])[i] ?? null))],
+    ...(toplam ? { toplam: toplam.map(yuvarla) } : {}),
+    ...(renk ? { renk } : {}),
+    ...(kontrol ? { kontrol: { hata: kontrol.qErrorMsg ?? '', bilinmeyen: (kontrol.qBadFieldNames || []).length } } : {}),
+  };
   yaz(`${durum.padEnd(7)}${t.id.padEnd(5)}[${t.kural}] ${t.ad}`);
   if (t.sec) yaz(`         seçim: ${Object.entries(t.sec).map((x) => x.join(' = ')).join(', ')}`);
   if (b) {
@@ -207,6 +219,8 @@ async function hiz(doc, t) {
     yaz(`     GEÇERSİZ: sonuç boş geldi (${bos.join(', ')}). Süre yazılmadı.`);
     return;
   }
+  const tam = (x) => Math.round(x);
+  yapi.hiz[t.id] = Object.fromEntries(adlar.map((a) => [a, { ms: tam(ortanca(sure[a])), ilk: tam(sure[a][0]), enAz: tam(Math.min(...sure[a])), enCok: tam(Math.max(...sure[a])), sonuc: yuvarla(son[a].sonuc), ...(t.boyutlu ? { satir: son[a].satir } : {}) }]));
   const enAz = Math.max(0.01, Math.min(...adlar.map((a) => ortanca(sure[a]))));
   for (const a of adlar) {
     const o = ortanca(sure[a]);
@@ -224,6 +238,7 @@ async function onbellek(doc, t) {
       if (hazirla) await olc(doc, t.ifade);
       l.push((await olc(doc, ifade)).sure);
     }
+    (yapi.onbellek ??= {})[ad] = Math.round(ortanca(l));
     yaz(`     ${ad.padEnd(42)} ${ortanca(l).toFixed(0).padStart(7)} ms`);
   };
   await satir('ilk hesap (yeni seçim durumu)', false, t.ifade);
@@ -271,7 +286,9 @@ async function main() {
   try {
     const g = await sureli(s.open(), 1, 'Engine bağlantısı');
     yaz(`Kural testi ${testNo}, ${new Date().toLocaleString('tr-TR')}`);
-    yaz(`Engine sürümü: ${(await g.engineVersion())?.qComponentVersion ?? 'okunamadı'}`);
+    const surum = (await g.engineVersion())?.qComponentVersion ?? 'okunamadı';
+    yaz(`Engine sürümü: ${surum}`);
+    Object.assign(yapi, { test: Number(testNo), tarih: new Date().toLocaleDateString('sv-SE'), engine: surum });
     let doc;
     if (appId) {
       yaz('Yol: elle yüklenmiş app (script yazılmaz, yükleme yapılmaz)\n');
@@ -297,6 +314,7 @@ async function main() {
       }
     }
 
+    yapi.satir = satir;
     yaz('=== DOĞRULUK ===');
     yaz('TUTTU: beklediğim gibi. FARKLI: beklentim yanlış. KAYIT: önceden beklenti yazmadım, sonuç kaydedildi.\n');
     const say = { TUTTU: 0, FARKLI: 0, KAYIT: 0, HATA: 0 };
@@ -327,6 +345,7 @@ async function main() {
           for (const [ad, alanlar] of Object.entries(x.v)) {
             let b = 0;
             for (const a of alanlar) b += Number((await doc.getFieldDescription(a)).qByteSize) || NaN;
+            ((yapi.bellek ??= {})[x.id] ??= {})[ad] = Number.isNaN(b) ? null : Math.round(b / 1024);
             l.push(`${ad} ${Number.isNaN(b) ? 'Qlik bayt bildirmedi' : `${bin(Math.round(b / 1024))} KB`}`);
           }
           yaz(`${x.id}  [${x.kural}] ${x.ad}: ${l.join(' / ')}`);
@@ -335,6 +354,7 @@ async function main() {
         }
       }
     }
+    yapi.bitti = true;
   } catch (e) {
     if (satirlar.length) satirlar.push(`HATA   ${e.message}`);
     throw e;
@@ -343,6 +363,7 @@ async function main() {
     if (satirlar.length) {
       const f = path.join(__dirname, sonucDosyasi);
       fs.writeFileSync(f, satirlar.join('\r\n'), 'utf8');
+      fs.writeFileSync(f.replace(/\.txt$/, '.json'), JSON.stringify(yapi, null, 1), 'utf8');
       console.log(`\nSonuç dosyası: ${f}\nİçinde sunucu, app ya da kullanıcı adı yoktur.`);
     }
   }
