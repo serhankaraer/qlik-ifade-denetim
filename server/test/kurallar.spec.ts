@@ -31,7 +31,7 @@ const olcu = (x: string, v?: Record<string, string>) => bul(nesne('n', { olcu: x
 const boyut = (x: string) => bul(nesne('n', { boyutlar: [{ alanlar: [`=${x}`] }], ifadeler: [{ yer: 'Boyut', metin: `=${x}` }] }));
 const oneri = (x: string, kural: string, v?: Record<string, string>) => olcu(x, v).find((b) => b.kural === kural)?.oneri;
 
-it('katalogda 53 kural var', () => expect(KURALLAR.length).toBe(53));
+it('katalogda 74 kural var', () => expect(KURALLAR.length).toBe(74));
 
 describe('ölçü kuralları', () => {
   it.each<[string, string]>([
@@ -182,12 +182,40 @@ describe('nesneler arası', () => {
     expect(kurallar(u)).toEqual(['G2']);
     expect(kurallar(['a', 'b', 'c'].map((i) => n(i, 'Sum(X)')))).toEqual([]);
   });
+  describe('G1, G2: tekrar', () => {
+    const A = "Sum({<Durum={'Açık'}, Tip={'K','T'}>} X)";
+    const g = (x: string[], ek: Partial<AppIcerik> = {}) => denetle({ ...ic(x.map((y, i) => n(`n${i}`, y, `o${i}`))), ...ek }).bulgular.filter((b) => /^G[12]$/.test(b.kural)).map((b) => [b.nesneId, b.kural, b.onem, b.oneri]);
+    it('hep aynı: Bilgi; biri farklı yazılmış: Uyarı ve yaygın yazım önerilir', () => {
+      expect(g([A, A, A])).toEqual(['n0', 'n1', 'n2'].map((i) => [i, 'G2', 'bilgi', undefined]));
+      expect(g([A, A, "Sum({$<Tip={T,K}, Durum={Açık}>} X)"])).toEqual([['n0', 'G1', 'uyari', undefined], ['n1', 'G1', 'uyari', undefined], ['n2', 'G1', 'uyari', A]]);
+      expect(g(['Sum(X)', 'Sum(X)', 'sum( X )']).map((x) => x[2])).toEqual(['bilgi', 'bilgi', 'bilgi']);
+      expect(g([A, "Sum({<Durum={'Açık'}, Tip={'K'}>} X)"])).toEqual([]);
+      expect(g([A, "Sum({<Durum-={'Açık'}, Tip={'K','T'}>} X)"])).toEqual([]);
+    });
+    it('modele mi, master measure mı', () => {
+      const acik = (x: string, ek: Partial<AppIcerik> = {}) => denetle({ ...ic(['a', 'b', 'c'].map((i) => n(i, x, i))), ...ek }).bulgular.find((b) => b.kural === 'G2')!.aciklama;
+      expect(acik(A)).toContain('Modele taşınacak parçası yok, doğrudan master measure yap');
+      expect(acik('Sum(If(Kapanis>Hedef, X))')).toContain('Önce A2 bulgusundaki parçayı modele taşı, kalan toplamı master measure yap');
+      expect(acik("Sum({1<Durum={'Açık'}>} X)", { model: { ...MODEL, sectionAccess: false } })).toContain('özet tabloya da taşınabilir');
+      expect(acik(A, { anaOlculer: [{ id: 'm', ad: 'Açık tutar', ifade: "Sum({<Tip={'T','K'},Durum={'Açık'}>} X)" }] })).toContain('"Açık tutar" adıyla master measure olarak zaten var');
+    });
+    it('master measure ya da tek değişkenden gelenler tekrar değildir', () => {
+      const kut = ['a', 'b', 'c'].map((i) => ({ ...nesne(i, {}), ifadeler: [{ yer: 'Ölçü' as Yer, etiket: 'M', metin: A, kutuphane: 'M' }] }));
+      expect(kurallar(kut)).toEqual([]);
+      expect(kurallar(['a', 'b', 'c'].map((i) => n(i, '$(v)', i)), { v: A })).toEqual([]);
+      // biri elle yazılmışsa yalnız o
+      expect(denetle({ ...ic([...kut, n('d', A, 'd')]), anaOlculer: [{ id: 'm', ad: 'M', ifade: A }] }).bulgular.map((b) => [b.kural, b.nesneId])).toEqual([['G2', 'd']]);
+    });
+  });
   it('G3 kalıp', () => expect(kurallar([n('a', "Sum({<Durum={'Açık'}>} X)", 'a'), n('b', "Sum({<Durum={'Kapalı'}>} X)", 'b')])).toEqual(['G3']));
   it('G4 aynı başlık', () => expect(kurallar([n('a', 'Sum(X)/Sum(Y)'), n('b', 'Sum(X)/Sum(A)', 'ORAN')])).toEqual(['G4']));
   it('C3 aynı Aggr', () => {
     const l = ['a', 'b', 'c'].map((i) => n(i, `Max(Aggr(Sum(X), Sube))+${i.charCodeAt(0)}`, i));
     expect(kurallar(l)).toEqual(['C3']);
-    expect(denetle(ic(l)).modelIsleri[0].nesneler).toHaveLength(3);
+    // seçimle değişen toplam script'e taşınamaz; {1} ile yazılmışsa ve section access yoksa taşınır
+    expect(denetle(ic(l)).modelIsleri).toEqual([]);
+    const m = ['a', 'b', 'c'].map((i) => n(i, `Max({1} Aggr(Sum({1} X), Sube))+${i.charCodeAt(0)}`, i));
+    expect(denetle(ic(m, {}, { ...MODEL, sectionAccess: false })).modelIsleri.find((x) => x.kural.includes('C3'))!.nesneler).toHaveLength(3);
   });
 });
 
@@ -245,4 +273,95 @@ describe('sayfada olmayan öğeler', () => {
     expect(s.bulgular.filter((b) => b.nesneId === 'yerimi:b1').map((b) => [b.kural, b.parca])).toEqual([['H1', 'YokAlan']]);
   });
   it('sayfadaki nesnenin boyutu modelde yoksa', () => expect(kurallar(nesne('n', { boyutlar: [{ alanlar: ['Yok'] }], olcu: 'Count(No)' }))).toContain('H1'));
+});
+
+describe('seçime bağlı ifade modele taşınmaz', () => {
+  const V = { vBas: '=Min(Tarih)', vSabit: '100' };
+  const son = (x: string, sectionAccess?: boolean, yer: Yer = 'Ölçü') => {
+    const n = yer === 'Boyut' ? nesne('n', { boyutlar: [{ alanlar: [`=${x}`] }], ifadeler: [{ yer, metin: `=${x}` }] }) : nesne('n', { olcu: x, boyutlar: [{ alanlar: ['Sube'] }] });
+    return denetle(ic([n], V, { ...MODEL, sectionAccess }));
+  };
+  it.each<[string, string, Yer]>([
+    ['A1', 'Sum(If(Tarih>=$(=Min(Tarih)), X))', 'Ölçü'], ['A1', 'Sum(If(Tarih>=vBas, X))', 'Ölçü'], ['A1', 'Sum(If(Tarih>=$(vBas), X))', 'Ölçü'], ['A1', 'Sum(If(Sube=GetFieldSelections(Sube), X))', 'Ölçü'],
+    ['B1', "Bolge & ' ' & GetFieldSelections(Yil)", 'Boyut'], ['C1', 'Aggr(Rank(Sum(X)), Sube)', 'Boyut'], ['C2', 'Sum(Aggr(Max(Aggr(Sum(X),Sube,Ay)),Sube))', 'Ölçü'],
+  ])('%s: %s', (k, x, yer) => {
+    const r = son(x, false, yer);
+    expect(r.bulgular.find((b) => b.kural === k)).toMatchObject({ tasinmaz: 'secim' });
+    expect(r.modelIsleri).toEqual([]);
+  });
+  it('sabit değişken ve seçimden bağımsız parça taşınır; set analysis içindeki $(=…) çarpımı etkilemez', () => {
+    expect(son('Sum(If(Tarih>=$(vSabit) or X=1, X))').modelIsleri).toHaveLength(1);
+    expect(son('Sum({<Yil={$(=Max(Yil))}>} A*B)').modelIsleri).toHaveLength(1);
+  });
+  it('E9: {1<sabit>} yalnız section access olmadığı biliniyorsa', () => {
+    const k = (x: string, sa?: boolean) => son(x, sa).bulgular.map((b) => b.kural);
+    expect(k("Sum({1<Durum={'Açık'}>} X)", false)).toContain('E9');
+    expect(son("Sum({1<Durum={'Açık'}>} X)", false).modelIsleri[0]).toMatchObject({ tur: 'Özet tablo', kural: ['E9'] });
+    for (const sa of [true, undefined]) expect(k("Sum({1<Durum={'Açık'}>} X)", sa)).not.toContain('E9');
+    for (const x of ["Sum({<Durum={'Açık'}>} X)", 'Sum({1<Yil={$(=Max(Yil))}>} X)', 'Sum({1<Sube=P(Sube)>} X)', 'Sum({1<Sube={"=Sum(X)>1"}>} X)', 'Sum({1<Yil={$(vBas)}>} X)', 'Sum({1+$} X)', 'Sum({1<Sube=>} If(Tarih>vBas,X))']) expect(k(x, false)).not.toContain('E9');
+  });
+  it('bağımsız ama section access var: neden yetki', () => expect(son('Aggr(Rank(Sum({1} X)), Sube)', true, 'Boyut').bulgular.find((b) => b.kural === 'C1')).toMatchObject({ tasinmaz: 'yetki' }));
+});
+
+describe('J: model alanları', () => {
+  const M: Model = {
+    tablolar: [{ ad: 'F', satir: 1e6 }, { ad: 'D', satir: 5e4 }],
+    alanlar: [
+      { ad: 'Anahtar', tablolar: ['F', 'D'], farkli: 50_000, sayisal: false, bayt: 4e6 }, { ad: 'Zaman', tablolar: ['F'], farkli: 900_000, bayt: 7e6 }, { ad: 'Oran', tablolar: ['F'], farkli: 300_000 },
+      { ad: 'Hesap', tablolar: ['D'], farkli: 40_000 }, { ad: 'Tutar', tablolar: ['F'], farkli: 9000 }, { ad: 'Az', tablolar: ['D'], farkli: 5 },
+    ],
+  };
+  const calis = (olculer: string[], ek: Partial<AppIcerik> = {}, boyutlar: string[] = []) =>
+    denetle({ ...ic([nesne('n', { olculer: olculer.map((x, i) => [`o${i}`, x]), boyutlar: boyutlar.map((a) => ({ alanlar: [a] })), ifadeler: boyutlar.filter((a) => a.startsWith('=')).map((metin) => ({ yer: 'Boyut' as Yer, metin })) })], {}, M), gecenAlanlar: [], ...ek });
+  const j = (s: ReturnType<typeof denetle>, k: string) => s.bulgular.filter((b) => b.kural === k).map((b) => b.nesneId.slice(5));
+  const j1 = (...x: string[]) => {
+    const s = calis(x);
+    return j(s, 'J1').map((a) => [a, s.modelIsleri.find((m) => m.kural.includes('J1') && m.alanlar[0] === a)!.script]);
+  };
+
+  it('J1: her yerde aynı kabalaştırma', () => {
+    expect(j1('Count(distinct Floor(Zaman))', 'Max(Date(Floor(Zaman)))')).toEqual([['Zaman', 'Date(Floor(Zaman)) as Zaman']]);
+    expect(j1('Count(distinct Floor(Zaman))', 'Floor(Max(Zaman))', 'Count(distinct Year(Zaman))')).toEqual([['Zaman', 'Date(Floor(Zaman)) as Zaman']]);
+    expect(j1('Sum(Round(Oran,0.01))', 'Avg(round( Oran, 0.01 ))')).toEqual([['Oran', 'Round(Oran, 0.01) as Oran']]);
+    expect(j1("Count(distinct SubField(Hesap,'-',1))", "MaxString(SubField(Hesap,'-',2))")).toEqual([['Hesap', "SubField(Hesap, '-', 1) as [Hesap_1],\nSubField(Hesap, '-', 2) as [Hesap_2]"]]);
+    expect(j1("Count(distinct SubField(Hesap,'-',1))")).toEqual([['Hesap', "SubField(Hesap, '-', 1) as [Hesap_Yeni]"]]);
+  });
+  it.each<[string, string[]]>([
+    ['toplamın yuvarlanması kanıt değil', ['Round(Sum(Oran),0.01)']], ['sayı biçimi kanıt değil', ["Num(Sum(Oran),'0,00')"]], ['bir yerde ham', ['Sum(Round(Oran,0.01))', 'Sum(Oran)']],
+    ['farklı yuvarlama', ['Sum(Round(Oran,0.01))', 'Sum(Round(Oran,0.1))']], ['set analysis ham değeri kullanır', ['Count(distinct Floor(Zaman))', 'Sum({<Zaman={5}>} Tutar)']],
+    ['saat kullanılıyor', ['Count(distinct Floor(Zaman))', 'Count(distinct Hour(Zaman))']], ['farkın yuvarlanması', ['Sum(Floor(Zaman-Oran))']], ['az farklı değer', ['Count(distinct Upper(Az))']],
+    ['yuvarlama birimi seçime bağlı', ['Sum(Round(Oran,$(=Max(Az))))']],
+  ])('J1 çıkmaz: %s', (_, x) => expect(j1(...x)).toEqual([]));
+  it('J1 çıkmaz: boyut, liste kutusu, yer imi ya da çözülemeyen ifade alanı ham kullanıyor', () => {
+    const x = ['Count(distinct Floor(Zaman))'];
+    expect(j(calis(x), 'J1')).toEqual(['Zaman']);
+    expect(j(calis(x, {}, ['Zaman']), 'J1')).toEqual([]);
+    expect(j(calis(x, { gecenAlanlar: ['Zaman'] }), 'J1')).toEqual([]);
+    expect(j(calis(x, { yerImleri: [{ id: 'b', ad: 'b', durum: 'genel', secimler: [{ alan: 'Zaman' }] }] }), 'J1')).toEqual([]);
+    expect(j(calis([...x, 'Sum(Zaman']), 'J1')).toEqual([]);
+  });
+  it('J2: hiçbir yerde geçmeyen alan; anahtar listeye girmez', () => {
+    expect(j(calis(['Sum(Tutar)']), 'J2')).toEqual(['Zaman', 'Oran', 'Hesap', 'Az']);
+    const ek: Partial<AppIcerik> = { gecenAlanlar: ['Zaman'], degiskenler: [{ ad: 'v', tanim: 'Oran' }], yerImleri: [{ id: 'b', ad: 'b', durum: 'genel', secimler: [{ alan: 'Hesap' }] }], anaBoyutlar: [{ id: 'd', ad: 'd', alanlar: ['[Az]'] }] };
+    expect(j(calis(['Sum(Tutar)'], ek), 'J2')).toEqual([]);
+    expect(j(calis(['Sum({<Zaman={1}>} [Oran])', 'Sum(Hesap'], {}, ["=Az & 'x'"]), 'J2')).toEqual(['Tutar']);
+  });
+  it('okunamayan nesne varsa ya da eski kayıtta J çalışmaz', () => {
+    expect(calis(['Sum(Tutar)'], { okunamayan: { sayi: 1, ilk: 'x' } }).nesneler.filter((n) => n.grup === 'alan')).toEqual([]);
+    expect(calis(['Sum(Tutar)'], { gecenAlanlar: undefined }).nesneler.filter((n) => n.grup === 'alan')).toEqual([]);
+  });
+  it('J3: metin anahtar; değeri ekranda gösteriliyorsa çıkmaz', () => {
+    const s = calis(['Count(distinct Anahtar)', 'Count(distinct If(Tutar>5, Anahtar))', 'Avg(Aggr(Sum(Tutar),Anahtar))']);
+    expect(j(s, 'J3')).toEqual(['Anahtar']);
+    expect(s.nesneler.find((n) => n.id === 'alan:Anahtar')).toMatchObject({ grup: 'alan', alan: { tablolar: ['F', 'D'], bayt: 4e6 } });
+    expect(j(calis(['Sum(Tutar)'], {}, ['Anahtar']), 'J3')).toEqual([]);
+    expect(j(calis(['Sum({<Anahtar={5}>} Tutar)']), 'J3')).toEqual([]);
+    expect(j(calis(['MaxString(Anahtar)']), 'J3')).toEqual([]);
+  });
+  it('I1: boyutunda çok farklı değer olan tablo', () => {
+    const t = (tip: string, kosul = false) => denetle({ ...ic([nesne('n', { tip, hesaplamaKosulu: kosul, boyutlar: [{ alanlar: ['[Zaman]'] }], olcu: 'Sum(Tutar)' })], {}, M) }).bulgular.map((b) => b.kural);
+    expect(t('table')).toEqual(['I1']);
+    expect(t('table', true)).toEqual([]);
+    expect(t('barchart')).toEqual([]);
+  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appSecenek, appSuz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, sayfaBazinda } from '../src/suz';
+import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, sayfaBazinda } from '../src/suz';
 import type { AppOzet, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -61,4 +61,17 @@ describe('süzgeç ve gruplama', () => {
     expect(appSuz(a, { ...BOS_APP_SUZGECI, sira: 'ad' }).map((x) => x.id)).toEqual(['2', '1', '3']);
   });
   it('tek nesne adresi', () => expect(nesneAdresi('https://q/vp', 'a-1', 'x y')).toBe('https://q/vp/single/?appid=a-1&obj=x%20y&opt=currsel,ctxmenu'));
+});
+
+it('alan bulguları kural başına, en çok yer kaplayan önce; model işi kullanıldığı nesneleri sayar', () => {
+  const x = {
+    nesneler: [{ id: 'alan:A', baslik: 'A', grup: 'alan', alan: { tablolar: ['T'], farkli: 5, bayt: 10 } }, { id: 'alan:B', baslik: 'B', grup: 'alan', alan: { tablolar: ['T'], farkli: 5, bayt: 5_000_000 } }],
+    ifadeler: [], bulgular: [b('1', 'A1', 'bilgi', 'alan:A', { ilgili: ['n1', 'n2'] }), b('2', 'A1', 'bilgi', 'alan:B')], modelIsleri: [{ anahtar: 'x', bulgular: ['1'], onem: 'bilgi' }],
+  } as unknown as Sonuc;
+  const [g] = alanBazinda(x, x.bulgular, kural);
+  expect([g.l.map((y) => y.n.baslik), g.bayt]).toEqual([['B', 'A'], 5_000_010]);
+  expect(nesneBazinda(x, x.bulgular).filter((y) => !y.nesne.grup)).toEqual([]);
+  expect(ogeBazinda(x, x.bulgular, BOS_SUZGEC, x.bulgular)).toEqual([]);
+  expect(modelBazinda(x, x.bulgular)[0].nesneler).toEqual(['n1', 'n2']);
+  expect([baytYaz(500), baytYaz(5_000_000)]).toEqual(['500 bayt', '4,8 MB']);
 });

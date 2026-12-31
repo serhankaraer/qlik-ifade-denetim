@@ -1,6 +1,6 @@
 # qlik-ifade-denetim
 
-Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 53 kuralla denetler.
+Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 74 kuralla denetler.
 Her bulguda sorunlu parça, etkisi ve yapılacak iş yazar. Bulgular nesne, kural ve "modele taşınacak iş" bazında listelenir.
 Uygulama yalnız okur; Qlik'te hiçbir şeyi değiştirmez.
 
@@ -114,7 +114,7 @@ Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki
 
 ## Veri modeli
 
-Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` adresinden okunur. Bu yol çalışmazsa D1'in tablolar arası kontrolü, D7, D8, E1 ve H1'in alan kontrolü çalışmaz; ekranda app'in üstünde yazar.
+Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` adresinden okunur. Bu yol çalışmazsa D1'in tablolar arası kontrolü, B6, C9, D7-D9, D11, E1, E9, J1-J5 ve H1'in alan kontrolü çalışmaz; ekranda app'in üstünde yazar.
 `qlik.modelOkuma`: `metadata` (varsayılan), `veriyle` (metadata okunamazsa app **veriyle** açılır; sunucuya yük bindirir), `kapali`.
 
 ## Ekran
@@ -127,12 +127,14 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 - **Sayfada olmayanlar** (Nesneler sekmesinin altında): ana ölçüler, ana boyutlar, ana görselleştirmeler, değişkenler ve yer imleri. Bulgusu olmayanlar da listelenir; tanımı ve kullanıldığı yerler yazar. Kullanılan bir öğeden doğan bulgu, sayıya kullanıldığı nesnede bir kez girer; öğenin satırında yalnız gösterilir. "Kullanılmıyor", bu app'in nesneleri için geçerlidir; script, mashup ve uzantılar aranmaz.
 - **Yer imleri:** hangi alanlarda kaç değer seçili olduğu okunur, seçili değerlerin kendisi okunup saklanmaz (veri içerir). Modelde olmayan alan H1 bulgusu olur. Yer imi değişikliği tek başına app'i yeniden okutmaz; app'in sonraki okumasında yenilenir. Servis kullanıcısının göremediği kişisel yer imleri listelenmez.
 - **Modele taşınacaklar:** script'te yapılacak iş, taslak satırı ve bu işle sadeleşecek nesne sayısı. En çok nesneyi etkileyen önce gelir.
+- **Alanlar:** veri modelindeki alanların ve tabloların bulguları (J1-J5), bellekte en çok yer kaplayan önce. Alanın tablosu, farklı değer sayısı ve bellekteki boyutu yazar.
 - **Bilinçli olarak işaretle:** bilerek böyle yazılmış bir ifade listeden ve sayılardan düşer; not, kişi ve zaman saklanır. İstenirse app'teki bütün aynı parçalara uygulanır. İfadenin o parçası değişirse bulgu yeniden görünür.
 - **Kural ayarları:** kuralı kapatma, önemini değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
 
 ![Modele taşınacaklar](docs/02-model.png)
 ![Kurallar](docs/03-kurallar.png)
 ![Sayfada olmayanlar](docs/04-sayfada-olmayanlar.png)
+![Alanlar](docs/05-alanlar.png)
 
 ## Kuralların çalışma biçimi
 
@@ -144,8 +146,30 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **D7:** bir nesnede aynı ölçü tablosu ve aynı boyut için tek bulgu yazılır.
 - **D8:** yalnız `Sum` ve distinct olmayan `Count` için; Min, Max, Avg'da yazılmaz.
 - **F1:** yalnız tablo ve çubuk grafikte. **F2:** `Before` ve `After` da dahil.
-- **G2:** düz `Sum(Alan)` tekrarları yazılmaz.
+- **G1, G2** (aynı hesap birçok nesnede): hepsi birebir aynı yazılmışsa Bilgi (G2), biri bile farklı yazılmışsa Uyarı (G1). Set içinde koşul ve değer sırası, tırnak ve `$` farkı da aynı hesap sayılır. Düz `Sum(Alan)` için G2 yazılmaz, G1 Bilgi olur.
+- **Modele mi, master measure'a mı:** tek kayıttan hesaplanan parça (bayrak, satır çarpımı, metin işleme) modele, seçimle değişen toplam master measure'a gider. Bulgu her ifade için hangisinin geçerli olduğunu yazar. Aynı hesabın master measure'ı zaten varsa adı yazılır. Ana ölçüden ya da bütünüyle tek değişkenden gelen ifadeler tekrar sayılmaz.
 - **A8:** yalnız seçici bir alan ise.
+- **I1:** kolon sayısı ya da boyutundaki farklı değer sayısı (100.000) sınırı aşan tablo.
+- **J1** (gerektiğinden ayrıntılı alan): alanın geçtiği her yer aynı `Floor`, `Round`, `SubField` gibi çevirmeden geçiyorsa ya da yalnız güne bakan fonksiyonlarla kullanılıyorsa. `Round(Sum(X))` ve sayı biçimi kanıt sayılmaz. Set analysis, yer imi, liste kutusu ya da boyutta alanın kendisi kullanılıyorsa çıkmaz.
+- **J2** (kullanılmayan alan): silme listesi değil, aday listesidir. Section access, mashup filtreleri, NPrinting ve başka app'ler görülmez. Adı `$(=…)` ile çalışma anında kurulan alanlar da listeye düşebilir. Tabloları bağlayan anahtarlar listeye girmez.
+- **J3** (AutoNumber): yalnız metin anahtarlar; değeri ekranda gösterilen ya da set analysis'te kullanılan anahtar için yazılmaz.
+- **J4:** `byte_size` farklı değer sayısına bölünür, 8 bayttan fazlaysa yazılır. Bu bilginin farklı değer başına boyutu verdiği gerçek sunucuda doğrulanmalı. **J5:** satır sayısı 0 olarak okunan tablo.
+- **B6:** sıralama alanının farklı değeri değer alanınınkinden çoksa (tekrar kesin). Sayılar bunu göstermiyorsa yazılmaz.
+- **C9:** Aggr boyutlarının farklı değer çarpımı grafiğin boyutundakinden azsa (boş satır kesin). `NODISTINCT` ve dışı `TOTAL` olanlar hariç.
+- **C11:** Aggr boyutları grafiğin boyutlarıyla aynıysa yazılmaz.
+- **D9:** iki ve daha çok tabloda bulunan alan. **D11:** aynı alan Aggr boyutuysa ve en az 10.000 farklı değeri varsa; C4 ya da C5 Aggr'ı zaten kaldırıyorsa yazılmaz.
+- **D10:** yalnız `Avg` içinde alanların bölümü ya da adı oran, yüzde, marj ile biten alan. `Sum(A/B)` bulgu değildir.
+- **A11:** en çok 2 farklı değeri olan sayısal alan. Değerler okunmadığı için adı bayrağa benzemiyorsa (`BuYilMi`, `AcikFlag` gibi) Bilgi olarak yazılır; yön ve işaret alanları hariç.
+- **E10:** yalnız modelde tarih etiketi olan alan (etiket gelmezse adı tarih olan) ve `>=` gibi arama olmayan değer. **E11:** adı ay olan, yılı içermeyen alan.
+- **F3:** yalnız zaman boyutunda; `RowNo()` ile baştan toplama hariç.
+- **I3:** renk ifadesi nesnenin bir ölçüsünün tamamını içeriyorsa. `Column(n)` önerisi gerçek Qlik Sense'te denenmedi.
+- **D1 ve D8, tek değerli bağımsız alan** (kur gibi): öneri `$(=Replace(Only(Kur),',','.'))`. Yalnız `$(=Only(Kur))` yazılırsa ondalık virgüllü yerel ayarda ifade bozulur.
+- **H2** başlık, renk ve koşullarda da bakılır; başlıkta Bilgi, çünkü çoğu zaman tek seçimi göstermek için bilerek yazılır.
+- J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
+
+### Seçime bağlı ifadeler modele taşınmaz
+
+Taşınacak parçada seçim fonksiyonu, `$(=…)` ya da `=` ile başlayan değişken varsa parça "Modele taşınacaklar"a girmez. Aggr ve toplamlar seçimle değiştiği için onlar da girmez. İstisna: bütün toplamlar `{1<…>}` ile ve sabit değerlerle yazılmışsa (E9 ve C1-C3) **ve** app'te section access yoksa. Section access bilgisi app metadata'sındaki `has_section_access` alanından gelir; gelmezse var sayılır.
 
 Önerilen ifadeler taslaktır; uygulamadan önce eski ve yeni rakamı karşılaştırın.
 

@@ -1,5 +1,5 @@
 import { modelCevir } from '../src/qlik/engine';
-import { nesneleriCikar } from '../src/qlik/cikar';
+import { gecenMetinler, nesneleriCikar } from '../src/qlik/cikar';
 
 const kut = { olcu: new Map([['m1', { ad: 'Ciro', ifade: 'Sum(Tutar)' }]]), boyut: new Map([['d1', { ad: 'Bölge', alanlar: ['Bolge', '=Upper(Sube)'] }]]) };
 const cikar = (p: object, cocuk: object[] = []) => nesneleriCikar({ qProperty: { qInfo: { qId: 's', qType: 'sheet' } }, qChildren: [{ qProperty: p, qChildren: cocuk.map((c) => ({ qProperty: c })) }] }, { sayfaId: 's', sayfa: 'S' }, kut);
@@ -28,6 +28,7 @@ it('kapsayıcının içindeki nesneleri de çıkarır', () => {
 });
 it('metadata yanıtını modele çevirir', () => {
   expect(modelCevir({ fields: [{ name: 'A', src_tables: ['T', '$Syn 1 Table'], cardinal: 3 }], tables: [{ name: 'T', no_of_rows: 9 }, { name: '$Syn 1 Table', no_of_rows: 1 }] })).toEqual({ tablolar: [{ ad: 'T', satir: 9 }], alanlar: [{ ad: 'A', tablolar: ['T'], farkli: 3, sistem: undefined }] });
+  expect(modelCevir({ has_section_access: true, fields: [{ name: 'A', src_tables: ['T'], cardinal: 3, byte_size: 40, is_numeric: false }], tables: [{ name: 'T', no_of_rows: 9 }] })).toMatchObject({ sectionAccess: true, alanlar: [{ bayt: 40, sayisal: false }] });
   expect(() => modelCevir({})).toThrow();
 });
 
@@ -40,4 +41,10 @@ it('ifadenin nesnedeki yeri', () => {
     ["='x'", 'Başlık/metin', 'title'], ['=Red()', 'Renk/öznitelik', 'color.colorExpression'], ['=Year(T)', 'Boyut', 'Boyut 1: Yıl'],
     ['Sum(A)', 'Ölçü', 'Ölçü 1: A'], ['Sum(B)', 'Ölçü', 'Ölçü 2: B'], ['Sum(C)', 'Renk/öznitelik', 'Ölçü 2: B'], ['1=1', 'Hesaplama koşulu', undefined],
   ]);
+});
+
+it('liste kutusu ve eklenti ayarındaki alan adları; başlıktakiler alınmaz', () => {
+  const out = new Set<string>();
+  gecenMetinler({ qProperty: { title: 'Tarih', qListObjectDef: { qDef: { qFieldDefs: ['[Sube Adi]'], qFieldLabels: ['Kanal'] } }, ayar: { alan: 'Durum' }, qLayoutExclude: { alan: 'Eski' } }, qChildren: [{ qProperty: { qListObjectDef: { qLibraryId: 'd1' } } }] }, kut, out);
+  expect([...out].sort()).toEqual(['Bolge', 'Durum', 'Sube Adi', 'd1']);
 });

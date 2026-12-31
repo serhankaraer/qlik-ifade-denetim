@@ -71,7 +71,9 @@ async function adim(ad, f) {
     if (r.status === 200) {
       try {
         const d = JSON.parse(r.text);
-        ozet = `${d.fields.length} alan, ${d.tables.length} tablo`;
+        const sa = d.has_section_access;
+        const dolu = (a) => d.fields.filter((f) => f[a] !== undefined).length;
+        ozet = `${d.fields.length} alan, ${d.tables.length} tablo, section access: ${sa === true ? 'var' : sa === false ? 'yok' : 'bilgisi gelmiyor (var sayılır)'}, bellek boyutu gelen ${dolu('byte_size')} alan, türü gelen ${dolu('is_numeric')} alan, etiketi gelen ${dolu('tags')} alan`;
         modelVar = true;
       } catch {
         ozet = `beklenmeyen yanıt: ${ozet}`;
