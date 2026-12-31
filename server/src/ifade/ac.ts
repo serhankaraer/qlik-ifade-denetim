@@ -2,13 +2,15 @@ import { YT_BAS, YT_SON } from './sozcuk';
 
 /** Değeri çalışma anında belli olan genişletme */
 export interface YerTutucu {
-  /** ifade: $(=...) · degisken: tanımı = ile başlayan değişken · bos: tanımı boş değişken · bilinmeyen: tanımsız değişken */
-  tur: 'ifade' | 'degisken' | 'bos' | 'bilinmeyen';
+  /** ifade: $(=...) · degisken: tanımı = ile başlayan değişken · bos: tanımı boş değişken · bilinmeyen: tanımsız değişken · adli: $(vOlcu_$(vSecim)), adı çalışma anında belli olan değişken (ad içinde yer tutucu var) */
+  tur: 'ifade' | 'degisken' | 'bos' | 'bilinmeyen' | 'adli';
   ad?: string;
   /** hesaplanan ifade (baştaki = olmadan) */
   ifade?: string;
   /** ekranda gösterilecek yazım */
   ham: string;
+  /** adli: parantez içindeki parametreler */
+  arg?: string;
 }
 
 export interface Parca {
@@ -119,10 +121,14 @@ export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
         continue;
       }
       // $(v$(x)) gibi yazımlarda ad önce açılır
-      const duz = ic.includes('$(') && !/^[^(]*\(/.test(ic.replace(/\$\(/g, '')) ? cevir(ic, yol) : ic;
+      const duz = /^[^(]*\$\(/.test(ic) ? cevir(ic, yol) : ic;
       const m = /^([^()]+?)\s*(?:\(([\s\S]*)\))?$/.exec(duz);
       const ad = (m?.[1] ?? duz).trim().replace(/^\[(.*)\]$/, '$1');
       const gercek = tanimlar.has(ad) ? ad : kucuk.get(ad.toLowerCase());
+      if (gercek === undefined && ad.includes(YT_BAS)) {
+        ekle(koy({ tur: 'adli', ad, ham, arg: m?.[2] }), k, i, ad);
+        continue;
+      }
       if (gercek === undefined) {
         if (!r.tanimsiz.includes(ad)) r.tanimsiz.push(ad);
         ekle(koy({ tur: 'bilinmeyen', ad, ham }), k, i, ad);
@@ -171,4 +177,59 @@ export function ozgunYazim(a: Acilmis, s: number, e: number): string | undefined
 /** Yer tutucuları özgün yazımıyla gösterir */
 export function goster(x: string, yt: YerTutucu[]): string {
   return x.replace(/\uE000(\d+)\uE001/g, (_, n) => yt[Number(n)]?.ham ?? '$(?)');
+}
+
+export interface Katmanlar {
+  /** [0] yazıldığı gibi (açıklamalar atılmış), sonuncusu bütün değişkenler açılmış */
+  metin: string[];
+  /** her katmanda açılan değişkenler: ad[0] ilk katmanda */
+  ad: string[][];
+}
+
+/**
+ * Değişkenleri katman katman açar; $(=…) içindekiler de açılır. Tanımı = ile başlayan değişken $(=tanım) olarak yazılır.
+ * Adı ya da tanımı bilinmeyen, boş ya da kendini çağıran değişken olduğu gibi kalır.
+ */
+export function katmanlar(ozgun: string, tanimlar: DegiskenTanimlari): Katmanlar {
+  const kucuk = new Map([...tanimlar.keys()].map((k) => [k.toLowerCase(), k]));
+  const ad: string[][] = [];
+  const cevir = (x: string, yol: string[], en: number): string => {
+    let out = '';
+    let i = 0;
+    for (;;) {
+      const k = x.indexOf('$(', i);
+      if (k < 0) return out + x.slice(i);
+      out += x.slice(i, k);
+      const son = kapanis(x, k + 1);
+      if (son < 0 || /^\s*=/.test(x.slice(k + 2, k + 40))) {
+        out += '$(';
+        i = k + 2;
+        continue;
+      }
+      i = son + 1;
+      const ham = x.slice(k, i);
+      // $(v$(x)): önce ad açılır; ad hâlâ $( içeriyorsa değeri çalışma anında belli olur
+      const ic = x.slice(k + 2, son).trim();
+      const duz = /^[^(]*\$\(/.test(ic) ? cevir(ic, yol, en) : ic;
+      const m = /^([^()]+?)\s*(?:\(([\s\S]*)\))?$/.exec(duz);
+      const yazilan = (m?.[1] ?? duz).trim().replace(/^\[(.*)\]$/, '$1');
+      const v = tanimlar.has(yazilan) ? yazilan : kucuk.get(yazilan.toLowerCase());
+      const tanim = v === undefined ? '' : yorumsuz(tanimlar.get(v) ?? '', TANIM_PARCALARI).trim();
+      if (v === undefined || !tanim || yol.includes(v) || yol.length >= en) {
+        out += v === undefined && duz !== ic ? `$(${duz})` : ham;
+        continue;
+      }
+      const d = (ad[yol.length] ??= []);
+      if (!d.includes(v)) d.push(v);
+      const arg = m?.[2] !== undefined ? bol(m[2]).map((a) => a.trim()) : [];
+      const dolu = tanim.replace(/\$([1-9])/g, (_, n) => arg[Number(n) - 1] ?? '');
+      out += dolu.startsWith('=') ? `$(${cevir(dolu, [...yol, v], en)})` : cevir(dolu, [...yol, v], en);
+    }
+  };
+  const x = yorumsuz(ozgun);
+  const son = cevir(x, [], EN_DERIN);
+  const metin = [x];
+  for (let n = 1; n < ad.length; n++) metin.push(cevir(x, [], n));
+  if (ad.length) metin.push(son);
+  return { metin, ad };
 }

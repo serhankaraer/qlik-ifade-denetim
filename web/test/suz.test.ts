@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, dizinAppleri, dizinKurallari, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, say, sayfaBazinda, sureYaz, toplam, type Suzgec } from '../src/suz';
+import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, dizinAppleri, dizinKurallari, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, say, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -15,7 +15,7 @@ describe('süzgeç ve gruplama', () => {
   it('onaylı bilinçli kendi kategorisinde görünür ama sayılmaz; istenirse gizlenir', () => {
     const l = bulguSuz(s, BOS_SUZGEC, kural);
     expect(l).toHaveLength(3);
-    expect(say(l)).toEqual({ kritik: 1, uyari: 1, bilgi: 0, cozulemedi: 0 });
+    expect(say(l)).toEqual({ kritik: 1, uyari: 1, bilgi: 0, cozulemedi: 0, dinamik: 0 });
     expect(bulguSuz(s, { ...BOS_SUZGEC, onayliHaric: true }, kural).map((x) => x.id)).toEqual(['1', '2']);
     expect(isaretBazinda(l).map((x) => [x.durum, x.bulgular.length])).toEqual([['onayli', 1]]);
   });
@@ -117,5 +117,5 @@ it('kanıt: aynı test iki sürümde ölçüldüyse yan yana gelir', () => {
   expect(t.kosular.map((x) => x.id)).toEqual(['k1', 'k2']);
   expect(t.satirlar.map((s) => [s.ifade, ...s.deger.map((y) => y?.sonuc)])).toEqual([['A', '0', '5'], ['B', undefined, '9']]);
   expect(kanitGrupla(d, 'A1')).toEqual([]);
-  expect([sureYaz(3), sureYaz(9512)]).toEqual(['3 ms', '9,51 sn']);
+  expect([katYaz(11.2), katYaz(4.9), katYaz(0.5), katYaz(1)]).toEqual(['11 kat hızlı', '4,9 kat hızlı', '2 kat yavaş', 'fark yok']);
 });

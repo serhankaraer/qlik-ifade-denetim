@@ -1,7 +1,9 @@
 import type { AppOzet, AramaDizini, AramaNesnesi, Bulgu, IfadeOzet, KanitDosyasi, KanitSatiri, Kural, ModelIsi, NesneOzet, OgeGrubu, Onem, Sonuc } from './tipler';
 
-export const ONEMLER: Onem[] = ['kritik', 'uyari', 'bilgi', 'cozulemedi'];
-export const ONEM_AD: Record<Onem, string> = { kritik: 'Kritik', uyari: 'Uyarı', bilgi: 'Bilgi', cozulemedi: 'Ayrıştırılamadı' };
+export const ONEMLER: Onem[] = ['kritik', 'uyari', 'bilgi', 'cozulemedi', 'dinamik'];
+export const ONEM_AD: Record<Onem, string> = { kritik: 'Kritik', uyari: 'Uyarı', bilgi: 'Bilgi', cozulemedi: 'Ayrıştırılamadı', dinamik: 'Dinamik ifade' };
+/** Kuralın önemi değil, ifadenin sınıfı: ayarlanmaz, kural rehberinde yer almaz */
+export const sinifMi = (o: Onem) => o === 'cozulemedi' || o === 'dinamik';
 export const TUR_AD: Record<Kural['tur'], string> = { hiz: 'Hız', dogruluk: 'Doğruluk', bakim: 'Bakım' };
 export const kucuk = (x: string) => x.toLocaleLowerCase('tr');
 
@@ -45,15 +47,16 @@ export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[
 }
 
 export type OnemSayisi = Record<Onem, number>;
-const sifir = (): OnemSayisi => ({ kritik: 0, uyari: 0, bilgi: 0, cozulemedi: 0 });
+export const sifir = (): OnemSayisi => ({ kritik: 0, uyari: 0, bilgi: 0, cozulemedi: 0, dinamik: 0 });
 /** Onaylı bilinçliler sayılmaz */
 export function say(l: Bulgu[]): OnemSayisi {
   const s = sifir();
   for (const b of l) if (!onayli(b)) s[b.onem]++;
   return s;
 }
-export const toplam = (s: OnemSayisi) => ONEMLER.reduce((t, o) => t + s[o], 0);
-const sira = (a: OnemSayisi, b: OnemSayisi) => ONEMLER.reduce((t, o) => t || b[o] - a[o], 0);
+/** Dinamik ifade hata değildir, toplama girmez */
+export const toplam = (s: OnemSayisi) => ONEMLER.reduce((t, o) => t + (o === 'dinamik' ? 0 : s[o] ?? 0), 0);
+const sira = (a: OnemSayisi, b: OnemSayisi) => ONEMLER.reduce((t, o) => t || (b[o] ?? 0) - (a[o] ?? 0), 0);
 export type Sira = 'kritik' | 'toplam' | 'ad';
 export const SIRA_AD: Record<Sira, string> = { kritik: 'Kritik çoktan aza', toplam: 'Toplam hata çoktan aza', ad: 'Ada göre' };
 export const sirala = (s: Sira) => <T extends { sayi: OnemSayisi }>(ad: (x: T) => string) => (a: T, b: T) =>
@@ -331,4 +334,9 @@ export function kanitGrupla(d: KanitDosyasi | undefined, kural: string) {
     };
   });
 }
-export const sureYaz = (ms: number) => (ms < 1000 ? `${sayiYaz(Math.round(ms))} ms` : `${(ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} sn`);
+/** Hatalı yazıma göre hız */
+export function katYaz(kat: number): string {
+  if (kat === 1) return 'fark yok';
+  const x = kat > 1 ? kat : 1 / kat;
+  return `${x.toLocaleString('tr-TR', { maximumFractionDigits: x < 10 ? 1 : 0 })} kat ${kat > 1 ? 'hızlı' : 'yavaş'}`;
+}

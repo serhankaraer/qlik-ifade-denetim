@@ -99,13 +99,22 @@ export const KURALLAR: Kural[] = [
   {"id": "J6", "grup": "Veri modeli", "ad": "Boyut tablosunda tekrar eden anahtar", "onem": "kritik", "tur": "dogruluk", "ornek": "Musteri tablosunda aynı MusteriNo iki satırda", "etki": "Tutar iki satırda birden görünür; satırların toplamı genel toplamı aşar", "aksiyon": "Anahtarı script’te tekilleştir"},
   {"id": "J8", "grup": "Veri modeli", "ad": "Tarih alanı saat de taşıyor", "onem": "uyari", "tur": "dogruluk", "ornek": "IslemTarihi = 31.12.2026 14:05", "etki": "Ekranda aynı gün birden çok satır olur, bellek artar", "aksiyon": "Script’te Floor() ile günü ayır"},
   {"id": "J9", "grup": "Veri modeli", "ad": "Kod alanı sayı olarak yüklenmiş", "onem": "uyari", "tur": "dogruluk", "ornek": "01, 1 ve 001 → 1", "etki": "Üç ayrı kod tek kod olur", "aksiyon": "Kodlar 0 ile başlayabiliyorsa script’te Text() ile yükle"},
-  {"id": "J10", "grup": "Veri modeli", "ad": "Çoğu satırda boş alan", "onem": "bilgi", "tur": "hiz", "ornek": "1 milyon satırın %5’inden azında dolu alan (sınırlar ayarlanabilir)", "etki": "Boş satırlar da yer kaplar", "aksiyon": "Alanı anahtarıyla ayrı küçük tabloya al"},
+  {"id": "J10", "grup": "Veri modeli", "ad": "Çoğu satırda boş alan", "onem": "bilgi", "tur": "hiz", "ornek": "1 milyon satırın %5’inden azında dolu alan (sınırlar ayarlanabilir)", "etki": "Alan boş satırlarda da yer tutar: satır başına bit uzunluğu × satır sayısı. Tekil değer sayısı yüklemelerle büyüdükçe bütün satırlar uzar", "aksiyon": "Alanı, tabloda zaten bulunan anahtarla ayrı küçük tabloya al ve yalnız dolu satırları yükle. Bunun için yeni anahtar üretmek kazancı geri alır"},
 ];
 /** Kural değil, ayrı bir önem kategorisi: ifade okunamadığı için hiçbir kuraldan geçmedi. Kapatılamaz, önemi değişmez */
 export const COZULEMEDI = 'X1';
+export const DINAMIK = 'X2';
 const X1: Kural = {
   id: COZULEMEDI, grup: 'Ayrıştırılamayan ifade', ad: 'İfade ayrıştırılamadı', onem: 'cozulemedi', tur: 'dogruluk', ornek: 'kapanmayan parantez, tanınmayan yazım',
   etki: 'İfade kurallardan geçmedi, içindeki hatalar bilinmiyor. Qlik sözdizimi hatası bildirmedi ya da kontrol edilemedi',
   aksiyon: 'Nesne Qlik’te çalışıyorsa bu uygulamanın eksiğidir, ifadeyi bildir. Çalışmıyorsa yazımı düzelt',
 };
-export const KURAL = new Map([...KURALLAR, X1].map((k) => [k.id, k]));
+/** Kural değil, ayrı bir sınıf: metni çalışma anında üretilen ifade. Hata sayılmaz */
+const X2: Kural = {
+  id: DINAMIK, grup: 'Dinamik ifade', ad: 'Dinamik ifade: metni çalışma anında üretiliyor', onem: 'dinamik', tur: 'bakim', ornek: "$(='Sum(' & vAlan & ')')",
+  etki: 'Ortaya çıkacak ifade önceden bilinemediği için bu parça denetlenemez, hatası ancak ekranda görülür',
+  aksiyon: "Elle bak. Olası ifadeler belliyse metni birleştirmek yerine hazır metinlerden birini seç: $(=If(vSecim=1,'Sum(A)','Sum(B)')). O zaman her olası ifade ayrı ayrı denetlenir",
+};
+/** Ayarlardan kapatılamayan ve önemi değişmeyen sınıflar */
+export const SINIF = new Set([COZULEMEDI, DINAMIK]);
+export const KURAL = new Map([...KURALLAR, X1, X2].map((k) => [k.id, k]));

@@ -132,7 +132,7 @@ const APPLER: MockApp[] = [
   },
   {
     id: '1c0a7f52-0002-4d3e-9a10-000000000002', ad: 'Olay Yönetimi', stream: 'Operasyon', sahip: 'Ekip B', degistiren: 'mehmet.k', dakikaOnce: 22, boyut: 265_000_000, model: OLAY,
-    degiskenler: { vSla: '240', vFark: 'Sum(Maliyet)-100', vKatsayi: '0,5', vDurumlu: 'Sum({<Durum={$1}>} Maliyet)' },
+    degiskenler: { vGosterge: '1', vHamTutar: 'Maliyet', vNetTutar: '$(vHamTutar)-KesintiDk', vYilFiltre: "TakvimYil={$(=Max(TakvimYil))}, Durum-={'$1'}", vNetOlcu: "Sum({<$(vYilFiltre(İptal))>} $(vNetTutar))", vSecim: "=If(vGosterge=1,'MALIYET','ADET')", vOlcu_MALIYET: "Sum(If(Durum='Kapalı',Maliyet))", vOlcu_ADET: 'Count(distinct OlayNo)', vSla: '240', vFark: 'Sum(Maliyet)-100', vKatsayi: '0,5', vDurumlu: 'Sum({<Durum={$1}>} Maliyet)' },
     sayfalar: [
       {
         id: 'ol-1', ad: 'Olay özeti', durum: 'genel', grafikler: [
@@ -151,6 +151,7 @@ const APPLER: MockApp[] = [
           { id: 'gzBar1', tip: 'barchart', ad: 'Yıllara göre maliyet', boyut: ['TakvimYil'], olcu: [['Önceki yıl', 'Sum({<TakvimYil={$(=Max(TakvimYil)-1)}, AcilisGunu=, TakvimYilAy=>} Maliyet)']] },
           { id: 'gzKpi2', tip: 'kpi', ad: 'Koşul hataları', olcu: [['Açık ya da bekleyen', "Sum(If(Durum='Açık' or 'Beklemede', Maliyet))"], ['Match', "Sum(If(Match(Durum,'Açık','Beklemede')=1, Maliyet))"], ['Pahalı olay', 'Sum(Maliyet>=1000)'], ['Nedensiz hariç', "Sum({<KokNeden-={'Test'}>} Maliyet)"]] },
           { id: 'gzKpi3', tip: 'kpi', ad: 'Değişken hataları', olcu: [['Kalan bütçe', '1000-$(vFark)'], ['Katsayılı', 'RangeSum(10,$(vKatsayi))'], ['Açık ve kapalı', "$(vDurumlu('Açık','Kapalı'))"]] },
+          { id: 'dnKpi1', tip: 'kpi', ad: '$ ile açılan ifadeler', olcu: [['Üç katman', '$(vNetOlcu)/1000'], ['Metin seçen', '$(vOlcu_$(vSecim))'], ['Dinamik', "$(='Sum(' & vHamTutar & ')')"], ['İptal dışı', "Sum({<Durum=-{\"İptal\"}>} Maliyet)"]] },
           { id: 'gzTab1', tip: 'table', ad: 'Takım özeti', bosGizli: true, boyut: ['TakimAdi'], olcu: [['Uygulama', 'Count(distinct UygulamaKod)', { toplam: 'Sum' }], ['Kesinti payı', 'Sum(KesintiDk)/Sum(CozumDk)*100', { bicim: '0,0%' }], ['Tekil maliyet', 'Sum(distinct Maliyet)']] },
           { id: 'gzTab2', tip: 'table', ad: 'Olay dökümü', boyut: ['OlayNo', 'TakimAdi', 'UygulamaAdi', 'OncelikKodu', 'IslemTarihi'], olcu: [['Son durum', 'FirstSortedValue(Durum,-IslemTarihi)'], ['İlk 10', 'If(Rank(Sum(Maliyet))<=10, Sum(Maliyet))']] },
           { id: 'gzBar2', tip: 'barchart', ad: 'Değişikliğe göre maliyet', boyut: ['DegisiklikNo'], olcu: [['Maliyet', 'Sum(Maliyet)']] },
@@ -181,7 +182,7 @@ export class MockKaynak implements Kaynak {
     return {
       appler: APPLER.map((a): AppKaydi => {
         const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
-        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock6|${a.id}` };
+        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock7|${a.id}` };
       }),
     };
   }

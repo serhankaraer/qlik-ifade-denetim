@@ -23,7 +23,8 @@ export type Alan = Extract<Dugum, { k: 'alan' }>;
 export type KumeOge = Aralik &
   (
     | { t: 'deger'; v: string; q: 'metin' | 'cift' | 'koseli' | 'ciplak' }
-    | { t: 'yt'; i: number }
+    /** liste: süslü parantezin içinde, yani tek bir değer */
+    | { t: 'yt'; i: number; liste?: boolean }
     | { t: 'alan'; ad: string; durum?: string }
     | { t: 'pe'; fn: 'p' | 'e'; kume?: Kume; alan?: string }
   );
@@ -34,8 +35,25 @@ export interface Degistirici extends Aralik {
   /** '=', '+=', '-=', '*=', '/=' ya da '' (yalnız alan adı yazılmış) */
   op: string;
   ogeler: KumeOge[];
+  /** değer tek bir liste değilse yapısı: Yil+{2025}, -{'a'}, ({1}-{2})*P(). Öğeler `ogeler` içinde sırayla durur */
+  terim?: OgeTerim[];
 }
-export interface KumeTerim extends Aralik {
+/** Kümelerdeki parantez ve tekli eksi: on = terimden önce ("-(" gibi), son = kapanan parantezler */
+interface Sarma {
+  on?: string;
+  son?: string;
+}
+export interface OgeTerim extends Sarma {
+  op?: string;
+  /** süslü parantezli değer listesi */
+  liste: boolean;
+  /** ogeler içindeki aralık */
+  bas: number;
+  bit: number;
+}
+/** {<A=-{'x'}>}: listedekiler dışındaki bütün değerler */
+export const tersiMi = (d: Degistirici) => d.terim?.length === 1 && d.terim[0].liste && d.terim[0].on?.replace(/[()]/g, '') === '-';
+export interface KumeTerim extends Aralik, Sarma {
   kimlik?: string;
   d: Degistirici[];
   op?: string;
@@ -238,11 +256,7 @@ class Ayristirici {
 
   private kumeIfadesi(out: KumeTerim[], op?: string) {
     for (;;) {
-      if (this.im('(')) {
-        this.i++;
-        this.kumeIfadesi(out, op);
-        this.bekle(')');
-      } else out.push(this.kumeTerimi(op));
+      this.sarili(out, () => this.kumeIfadesi(out, op), () => out.push(this.kumeTerimi(op)));
       const o = this.o;
       if (o.t === 'im' && ['+', '-', '*', '/'].includes(o.v)) {
         op = o.v;
@@ -251,6 +265,26 @@ class Ayristirici {
       }
       return;
     }
+  }
+
+  /** Tekli eksi (tümleyen küme) ve parantez */
+  private sarili(out: Sarma[], ic: () => void, tek: () => void) {
+    const bas = out.length;
+    let on = '';
+    if (this.im('-')) {
+      this.i++;
+      on = '-';
+    }
+    if (!this.im('(')) tek();
+    else {
+      on += '(';
+      this.i++;
+      ic();
+      this.bekle(')');
+      const z = out[out.length - 1];
+      z.son = `${z.son ?? ''})`;
+    }
+    if (on) out[bas].on = on + (out[bas].on ?? '');
   }
 
   private kumeTerimi(op?: string): KumeTerim {
@@ -293,16 +327,29 @@ class Ayristirici {
       d.op = '=';
       this.i++;
     }
-    if (d.op && !this.im(',') && !this.im('>')) this.ogeIfadesi(d.ogeler);
+    // BNF'te işleç isteğe bağlıdır: <Yil {2026}>
+    if (!d.op && this.im('{')) d.op = '=';
+    if (d.op && !this.im(',') && !this.im('>')) {
+      const l: OgeTerim[] = [];
+      this.ogeIfadesi(d.ogeler, l);
+      // {'a'}+{'b'} ile {'a','b'} aynı listedir
+      if (l.some((t) => t.on || (t.op && t.op !== '+')) || (l.length > 1 && !l.every((t) => t.liste))) d.terim = l;
+    }
     d.e = this.onceki();
     return d;
   }
 
-  private ogeIfadesi(out: KumeOge[]) {
+  private ogeIfadesi(out: KumeOge[], l: OgeTerim[], op?: string) {
     for (;;) {
-      this.ogeTerimi(out);
+      this.sarili(l, () => this.ogeIfadesi(out, l, op), () => {
+        const bas = out.length;
+        const liste = this.im('{');
+        this.ogeTerimi(out);
+        l.push({ op, liste, bas, bit: out.length });
+      });
       const o = this.o;
       if (o.t === 'im' && ['+', '-', '*', '/'].includes(o.v)) {
+        op = o.v;
         this.i++;
         continue;
       }
@@ -313,12 +360,6 @@ class Ayristirici {
   private ogeTerimi(out: KumeOge[]) {
     const o = this.o;
     if (this.im('{')) return this.ogeKumesi(out);
-    if (this.im('(')) {
-      this.i++;
-      this.ogeIfadesi(out);
-      this.bekle(')');
-      return;
-    }
     if (o.t === 'yt') {
       this.i++;
       out.push({ t: 'yt', i: Number(o.v), s: o.s, e: o.e });
@@ -362,7 +403,7 @@ class Ayristirici {
       if (g.length === 1) {
         const o = g[0];
         const r = { s: o.s, e: o.e };
-        if (o.t === 'yt') out.push({ t: 'yt', i: Number(o.v), ...r });
+        if (o.t === 'yt') out.push({ t: 'yt', i: Number(o.v), liste: true, ...r });
         else out.push({ t: 'deger', v: o.v, q: o.t === 'metin' || o.t === 'cift' || o.t === 'koseli' ? o.t : 'ciplak', ...r });
       } else if (g.length) {
         const s = g[0].s;

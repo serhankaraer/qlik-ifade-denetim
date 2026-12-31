@@ -27,8 +27,8 @@
     "yanlis": "Sum(If(Durum='Açık', Tutar))",
     "dogru": "Sum({<Durum*={'Açık'}>} Tutar)"
    },
-   "sonuc": "If 44 ms, set 4 ms sürdü. Kullanıcı Kapalı seçtiğinde = yazan set 500, *= yazan set ve If 0 verdi.",
-   "veri": "5 numaralı kaydın durumu boş. Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Set, If'ten 11 kat hızlı çalıştı. Kullanıcı Kapalı seçtiğinde = yazan set 500, *= yazan set ve If 0 verdi.",
+   "veri": "5 numaralı kaydın durumu boş. Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
      "ad": "Satis",
@@ -165,7 +165,8 @@
        "sonuc": "1.499.990.000",
        "ms": 4,
        "enAzMs": 4,
-       "enCokMs": 29
+       "enCokMs": 29,
+       "kat": 11
       },
       {
        "rol": "dogru",
@@ -174,7 +175,8 @@
        "sonuc": "1.499.990.000",
        "ms": 5,
        "enAzMs": 4,
-       "enCokMs": 15
+       "enCokMs": 15,
+       "kat": 8.8
       }
      ],
      "yorum": ""
@@ -188,8 +190,8 @@
     "yanlis": "Sum(If(Kapanis>Hedef, 1))",
     "dogru": "Script: If(Kapanis>Hedef,1,0) as GecikmeFlag. Ekran: Sum(GecikmeFlag)"
    },
-   "sonuc": "If 8 ms, hazır bayrak 4 ms sürdü. Fark küçük; test alanlarında en çok 100 farklı değer vardı.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Hazır bayrakla fark ölçülemeyecek kadar küçük kaldı; test alanlarında en çok 100 farklı değer vardı.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -217,7 +219,8 @@
        "ms": 4,
        "ilkMs": 8,
        "enAzMs": 3,
-       "enCokMs": 8
+       "enCokMs": 8,
+       "kat": 1
       }
      ],
      "yorum": ""
@@ -231,8 +234,8 @@
     "yanlis": "Sum(If(WildMatch(Urun,'*Kredi*'), Tutar))",
     "dogru": "Sum({<Urun*={\"*Kredi*\"}>} Tutar)"
    },
-   "sonuc": "WildMatch 231 ms, set araması 4 ms sürdü; rakam aynı.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Set araması, WildMatch'ten 58 kat hızlı çalıştı; rakam aynı.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -258,7 +261,8 @@
        "sonuc": "499.960.000",
        "ms": 4,
        "enAzMs": 4,
-       "enCokMs": 25
+       "enCokMs": 25,
+       "kat": 57.75
       }
      ],
      "yorum": ""
@@ -272,8 +276,8 @@
     "yanlis": "=If(Yas<25,'Genç',If(Yas<40,'Orta','İleri'))",
     "dogru": "Script: If(Yas<25,'Genç',If(Yas<40,'Orta','İleri')) as YasGrubu. Boyut: YasGrubu"
    },
-   "sonuc": "İç içe If'li boyut ilk hesapta 571 ms, hazır kolon 9 ms sürdü; rakam aynı.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "İlk hesapta hazır kolon, iç içe If'li boyuttan 63 kat hızlı çalıştı; rakam aynı.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -307,7 +311,8 @@
        "ms": 9,
        "ilkMs": 11,
        "enAzMs": 8,
-       "enCokMs": 11
+       "enCokMs": 11,
+       "kat": 63.44
       }
      ],
      "yorum": ""
@@ -321,8 +326,8 @@
     "yanlis": "=Pick(Match(Kod,'A','B'),'Aktif','Beklemede')",
     "dogru": "Script: ApplyMap('DurumMap', Kod, 'Tanımsız') as DurumAdi. Boyut: DurumAdi"
    },
-   "sonuc": "İlk hesap: iç içe If 601 ms, Pick+Match 570 ms, hazır kolon 20 ms. Sonraki turlar önbellekten geldi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "İlk hesapta hazır kolon, iç içe If'ten 30 kat, Pick+Match'ten 29 kat hızlı çalıştı. Sonraki turlar önbellekten geldi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -354,7 +359,8 @@
        "sonuc": "4.999.950.000 (2 satır)",
        "ms": 16,
        "enAzMs": 16,
-       "enCokMs": 570
+       "enCokMs": 570,
+       "kat": 1
       },
       {
        "rol": "dogru",
@@ -366,10 +372,11 @@
        "sonuc": "4.999.950.000 (2 satır)",
        "ms": 16,
        "enAzMs": 16,
-       "enCokMs": 20
+       "enCokMs": 20,
+       "kat": 30.05
       }
      ],
-     "yorum": "Boyut ilk turdan sonra önbellekten geldi; gerçek hesap süresi için en uzun süreye bakın."
+     "yorum": "Boyut ilk turdan sonra önbellekten geldi; oran ilk hesaptan alındı."
     }
    ]
   },
@@ -380,8 +387,8 @@
     "yanlis": "Pick(Match(vOlcu,'Tutar','Adet'), Sum(Tutar), Count(No))",
     "dogru": "$(=Pick(Match(vOlcu,'Tutar','Adet'),'Sum(Tutar)','Count(No)'))"
    },
-   "sonuc": "Hafif hesap seçiliyken If 5,3 sn, Pick 5,3 sn sürdü; hafif hesap tek başına 8 ms. $(=...) ile 6 ms.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Hafif hesap seçiliyken If ve Pick, ağır hesabı da çalıştırdığı için hafif hesabın kendisinden 659 kat uzun sürdü. $(=...) ile yazınca 878 kat hızlandı.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -398,7 +405,8 @@
        "sonuc": "4.999.950.000",
        "ms": 8,
        "enAzMs": 5,
-       "enCokMs": 13
+       "enCokMs": 13,
+       "kat": 658.6
       },
       {
        "rol": "referans",
@@ -407,7 +415,8 @@
        "sonuc": "6.999,86",
        "ms": 5290,
        "enAzMs": 5180,
-       "enCokMs": 5345
+       "enCokMs": 5345,
+       "kat": 1
       },
       {
        "rol": "hatali",
@@ -425,7 +434,8 @@
        "sonuc": "4.999.949.999,999999",
        "ms": 5251,
        "enAzMs": 5138,
-       "enCokMs": 5364
+       "enCokMs": 5364,
+       "kat": 1
       },
       {
        "rol": "dogru",
@@ -434,7 +444,8 @@
        "sonuc": "4.999.950.000",
        "ms": 6,
        "enAzMs": 6,
-       "enCokMs": 9
+       "enCokMs": 9,
+       "kat": 878.2
       }
      ],
      "yorum": ""
@@ -448,8 +459,8 @@
     "yanlis": "Pick(Match(KpiAdi,'Ciro','Adet'), Sum(Tutar), Count(No))",
     "dogru": "Model: KpiAdi ve KpiDeger kolonlu tablo. Ölçü: Sum(KpiDeger)"
    },
-   "sonuc": "Pick+Match 49 ms, değer tablosu 10 ms sürdü. Testte yalnız iki KPI vardı; KPI sayısı arttıkça ne olduğu ölçülmedi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Değer tablosu, Pick+Match'ten 4,9 kat hızlı çalıştı. Testte yalnız iki KPI vardı; KPI sayısı arttıkça ne olduğu ölçülmedi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -483,7 +494,8 @@
        "ms": 10,
        "ilkMs": 19,
        "enAzMs": 10,
-       "enCokMs": 19
+       "enCokMs": 19,
+       "kat": 4.9
       }
      ],
      "yorum": "Sonuçlar farklı görünür, çünkü Pick’li tablonun toplam satırı boştur ve son satır yazılmıştır."
@@ -561,8 +573,8 @@
     "yanlis": "If(Sum(X)>0, Sum(X)/Sum(Y))",
     "dogru": "Sum(X)/Sum(Y)"
    },
-   "sonuc": "If ile 8 ms, düz yazım 7 ms sürdü: hız farkı yok, kural yalnız bakım için.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Hız farkı yok; kural yalnız bakım için.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -590,7 +602,8 @@
        "ms": 7,
        "ilkMs": 7,
        "enAzMs": 7,
-       "enCokMs": 8
+       "enCokMs": 8,
+       "kat": 1
       }
      ],
      "yorum": ""
@@ -604,8 +617,8 @@
     "yanlis": "Sum(Tutar*BuYilMi)",
     "dogru": "Sum({<BuYilMi*={1}>} Tutar)"
    },
-   "sonuc": "Çarpma 15 ms, set 5 ms sürdü; rakam aynı. Count ve Avg'deki yanlışlık ölçülmedi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Set, çarpmadan 3 kat hızlı çalıştı; rakam aynı. Count ve Avg'deki yanlışlık ölçülmedi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -631,7 +644,8 @@
        "sonuc": "1.499.990.000",
        "ms": 5,
        "enAzMs": 4,
-       "enCokMs": 23
+       "enCokMs": 23,
+       "kat": 3
       }
      ],
      "yorum": ""
@@ -825,8 +839,8 @@
     "yanlis": "If(vKpi='Adet', Count(No), If(vDonem='YTD', Sum(X), If(vDonem='AY', Sum(Y), Sum(Z))))",
     "dogru": "vSecim kod döndürür (Adet, YTD, AY), her kod için bir değişken: $(vOlcu_$(vSecim))"
    },
-   "sonuc": "Kademe sayısının etkisi ölçülmedi. Seçilmeyen dalın da çalıştığı A6 testinde görüldü: 5,3 sn yerine 6 ms.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Kademe sayısının etkisi ölçülmedi. Seçilmeyen dalın da çalıştığı A6 testinde görüldü: $(=...) ile yazınca 878 kat hızlandı.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -843,7 +857,8 @@
        "sonuc": "4.999.950.000",
        "ms": 8,
        "enAzMs": 5,
-       "enCokMs": 13
+       "enCokMs": 13,
+       "kat": 658.6
       },
       {
        "rol": "referans",
@@ -852,7 +867,8 @@
        "sonuc": "6.999,86",
        "ms": 5290,
        "enAzMs": 5180,
-       "enCokMs": 5345
+       "enCokMs": 5345,
+       "kat": 1
       },
       {
        "rol": "hatali",
@@ -870,7 +886,8 @@
        "sonuc": "4.999.949.999,999999",
        "ms": 5251,
        "enAzMs": 5138,
-       "enCokMs": 5364
+       "enCokMs": 5364,
+       "kat": 1
       },
       {
        "rol": "dogru",
@@ -879,7 +896,8 @@
        "sonuc": "4.999.950.000",
        "ms": 6,
        "enAzMs": 6,
-       "enCokMs": 9
+       "enCokMs": 9,
+       "kat": 878.2
       }
      ],
      "yorum": ""
@@ -893,8 +911,8 @@
     "yanlis": "=Ad & ' ' & Soyad",
     "dogru": "Script: Ad & ' ' & Soyad as AdSoyad. Boyut: AdSoyad"
    },
-   "sonuc": "Birleştirme 1,4 sn, hazır kolon 179 ms sürdü (100.000 farklı ad).",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Hazır kolon, birleştirmeden 7,8 kat hızlı çalıştı (100.000 farklı ad).",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -928,7 +946,8 @@
        "ms": 179,
        "ilkMs": 259,
        "enAzMs": 177,
-       "enCokMs": 259
+       "enCokMs": 259,
+       "kat": 7.793
       }
      ],
      "yorum": ""
@@ -942,8 +961,8 @@
     "yanlis": "Count(distinct SubeKod & MusteriNo)",
     "dogru": "Script: AutoNumber(SubeKod & '|' & MusteriNo) as SubeMusteriNo. Ekran: Count(distinct SubeMusteriNo)"
    },
-   "sonuc": "Birleştirme 5,0 sn, hazır kolon 3 ms sürdü; adet aynı. Ayraçsız yazımın eksik sayması ölçülmedi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Hazır kolon, birleştirmeden 1.663 kat hızlı çalıştı; adet aynı. Ayraçsız yazımın eksik sayması ölçülmedi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -969,7 +988,8 @@
        "sonuc": "900.000",
        "ms": 3,
        "enAzMs": 2,
-       "enCokMs": 9
+       "enCokMs": 9,
+       "kat": 1663
       }
      ],
      "yorum": ""
@@ -983,8 +1003,8 @@
     "yanlis": "=SubField(Hesap,'-',2)",
     "dogru": "Script: SubField(Hesap,'-',2) as HesapSube. Boyut: HesapSube"
    },
-   "sonuc": "Boyutta SubField 2,5 sn, hazır kolon 30 ms. Toplam içinde Left 145 ms, hazır kolonlu set 3 ms.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Boyutta hazır kolon, SubField'dan 84 kat hızlı çalıştı. Toplam içinde hazır kolonlu set, Left'ten 48 kat hızlı çalıştı.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -1018,7 +1038,8 @@
        "ms": 30,
        "ilkMs": 33,
        "enAzMs": 28,
-       "enCokMs": 33
+       "enCokMs": 33,
+       "kat": 84.43
       }
      ],
      "yorum": ""
@@ -1048,7 +1069,8 @@
        "ms": 3,
        "ilkMs": 24,
        "enAzMs": 3,
-       "enCokMs": 24
+       "enCokMs": 24,
+       "kat": 48.33
       }
      ],
      "yorum": ""
@@ -1062,8 +1084,8 @@
     "yanlis": "=ExtractRegEx(Aciklama,'[0-9]+')",
     "dogru": "Script: ExtractRegEx(Aciklama,'[0-9]+') as AciklamaNo"
    },
-   "sonuc": "Toplam içinde Hash128 26 ms, düz alan 3 ms sürdü. Düzenli ifade ve JSON fonksiyonları ölçülmedi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Toplam içinde düz alan, Hash128'den 8,7 kat hızlı çalıştı. Düzenli ifade ve JSON fonksiyonları ölçülmedi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -1091,7 +1113,8 @@
        "ms": 3,
        "ilkMs": 4,
        "enAzMs": 3,
-       "enCokMs": 6
+       "enCokMs": 6,
+       "kat": 8.667
       }
      ],
      "yorum": ""
@@ -1219,8 +1242,8 @@
     "yanlis": "=Aggr(If(Sum(Tutar)>1000,'Büyük','Küçük'), MusteriNo)",
     "dogru": "Script: Group By MusteriNo ile MusteriSinifi üret. Boyut: MusteriSinifi"
    },
-   "sonuc": "Aggr 74 ms, hazır sınıf 30 ms sürdü (20.000 müşteri).",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Hazır sınıf, Aggr'dan 2,5 kat hızlı çalıştı (20.000 müşteri).",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -1254,7 +1277,8 @@
        "ms": 30,
        "ilkMs": 30,
        "enAzMs": 29,
-       "enCokMs": 30
+       "enCokMs": 30,
+       "kat": 2.467
       }
      ],
      "yorum": ""
@@ -1268,8 +1292,8 @@
     "yanlis": "Sum(Aggr(Max(Aggr(Sum(X), Musteri, Ay)), Musteri))",
     "dogru": "Script: Musteri ve Ay bazında özet tablo (AyToplam). Ekran: Sum(Aggr(Max(AyToplam), Musteri))"
    },
-   "sonuc": "İç içe Aggr 1,9 sn, özet tablo 33 ms sürdü; rakam aynı.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Özet tablo, iç içe Aggr'dan 59 kat hızlı çalıştı; rakam aynı.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -1297,7 +1321,8 @@
        "ms": 33,
        "ilkMs": 33,
        "enAzMs": 30,
-       "enCokMs": 35
+       "enCokMs": 35,
+       "kat": 58.64
       }
      ],
      "yorum": ""
@@ -1311,8 +1336,8 @@
     "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)",
     "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)"
    },
-   "sonuc": "Birden çok nesnedeki yük ölçülmedi. G1 testinde birebir kopya 3 ms, farklı boşluklu kopya 5,3 sn sürdü.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Birden çok nesnedeki yük ölçülmedi. G1 testinde birebir kopya, farklı boşluklu kopyadan 1.774 kat hızlı geldi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -1327,14 +1352,16 @@
        "ad": "ilk hesap (yeni seçim durumu)",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
        "sonuc": "",
-       "ms": 5305
+       "ms": 5305,
+       "kat": 1
       },
       {
        "rol": "dogru",
        "ad": "aynı ifade, birebir",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
        "sonuc": "",
-       "ms": 3
+       "ms": 3,
+       "kat": 1774
       },
       {
        "rol": "hatali",
@@ -1348,7 +1375,8 @@
        "ad": "aynı ifade, sonunda açıklama satırı",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) // not",
        "sonuc": "",
-       "ms": 143
+       "ms": 143,
+       "kat": 37.22
       }
      ],
      "yorum": ""
@@ -1362,8 +1390,8 @@
     "yanlis": "Sum(Aggr(Sum(X), Musteri))",
     "dogru": "Sum(X)"
    },
-   "sonuc": "Aggr'lı 473 ms, düz toplam 5 ms sürdü. Durumu boş kayıt varken de iki yazım aynı: 820 ve 820.",
-   "veri": "5 numaralı kaydın durumu boş. Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Düz toplam, Aggr'lıdan 95 kat hızlı çalıştı. Durumu boş kayıt varken de iki yazım aynı: 820 ve 820.",
+   "veri": "5 numaralı kaydın durumu boş. Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
      "ad": "Satis",
@@ -1466,7 +1494,8 @@
        "sonuc": "4.999.950.000",
        "ms": 5,
        "enAzMs": 5,
-       "enCokMs": 6
+       "enCokMs": 6,
+       "kat": 94.6
       }
      ],
      "yorum": ""
@@ -1480,8 +1509,8 @@
     "yanlis": "Avg(Aggr(Sum(Tutar), SiparisNo))",
     "dogru": "Sum(Tutar)/Count(distinct SiparisNo). Numara boş olabiliyorsa payda: Count(distinct SiparisNo)+If(NullCount(SiparisNo)>0,1,0)"
    },
-   "sonuc": "Aggr 2,2 sn, oran 4 ms sürdü. Numarası boş kayıt varken Aggr 80, düz oran 120, düzeltilmiş oran 80 verdi.",
-   "veri": "4 numaralı kaydın sipariş numarası boş. Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Oran, Aggr'dan 547 kat hızlı çalıştı. Numarası boş kayıt varken Aggr 80, düz oran 120, düzeltilmiş oran 80 verdi.",
+   "veri": "4 numaralı kaydın sipariş numarası boş. Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
      "ad": "Siparis",
@@ -1568,7 +1597,8 @@
        "ms": 4,
        "ilkMs": 11,
        "enAzMs": 3,
-       "enCokMs": 11
+       "enCokMs": 11,
+       "kat": 546.5
       }
      ],
      "yorum": ""
@@ -1582,8 +1612,8 @@
     "yanlis": "Sum(X)/Aggr(NODISTINCT Sum(X), Bolge)",
     "dogru": "Sum(X)/Sum(TOTAL <Bolge> X)"
    },
-   "sonuc": "Satırlarda iki yazım aynı sonucu verdi. Toplam satırında oran 1 olmalıyken Max(Aggr(...)) ile 35,316683 çıktı. Hız farkı küçük: 28 ms ve 22 ms.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Satırlarda iki yazım aynı sonucu verdi. Toplam satırında oran 1 olmalıyken Max(Aggr(...)) ile 35,316683 çıktı. Hız farkı ölçülemeyecek kadar küçük.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
      "ad": "Bolge",
@@ -1675,7 +1705,8 @@
        "ms": 22,
        "ilkMs": 22,
        "enAzMs": 21,
-       "enCokMs": 24
+       "enCokMs": 24,
+       "kat": 1
       }
      ],
      "yorum": "Sonuç sütunu toplam satırıdır; oranın toplamı 1 olmalıdır."
@@ -2171,8 +2202,8 @@
     "yanlis": "Sum(Adet*Fiyat), Fiyat ürün tablosunda",
     "dogru": "Script: Fiyat'ı ApplyMap ile getir, Adet*Fiyat as Tutar üret. Ekran: Sum(Tutar)"
    },
-   "sonuc": "İki tablo 29 ms, tek tablo 7 ms, hazır kolon 4 ms sürdü. Öbür tablo küçüktü (5.000 satır); büyük tabloyla ölçülmedi.",
-   "veri": "5 numaralı kaydın durumu boş. Tek kayıtlı kur tablosu, kur 32,5. Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Alanlar iki tablodayken hesap, aynı tablodakinden 4,1 kat, hazır kolondan 7,3 kat uzun sürdü. Öbür tablo küçüktü (5.000 satır); büyük tabloyla ölçülmedi.",
+   "veri": "5 numaralı kaydın durumu boş. Tek kayıtlı kur tablosu, kur 32,5. Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
      "ad": "Satis",
@@ -2275,7 +2306,8 @@
        "sonuc": "765.000.000",
        "ms": 7,
        "enAzMs": 6,
-       "enCokMs": 8
+       "enCokMs": 8,
+       "kat": 4.143
       },
       {
        "rol": "dogru",
@@ -2284,7 +2316,8 @@
        "sonuc": "765.000.000",
        "ms": 4,
        "enAzMs": 3,
-       "enCokMs": 7
+       "enCokMs": 7,
+       "kat": 7.25
       }
      ],
      "yorum": ""
@@ -2298,8 +2331,8 @@
     "yanlis": "=MonthName(Tarih)",
     "dogru": "Takvim tablosunda MonthName(Tarih) as YilAy. Boyut: YilAy"
    },
-   "sonuc": "İlk hesap: MonthName 1,2 sn, hazır alan 29 ms. Sonraki turlar önbellekten geldi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "İlk hesapta hazır alan, MonthName'den 41 kat hızlı çalıştı. Sonraki turlar önbellekten geldi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -2331,10 +2364,11 @@
        "sonuc": "4.999.949.999,999999 (36 satır)",
        "ms": 25,
        "enAzMs": 25,
-       "enCokMs": 29
+       "enCokMs": 29,
+       "kat": 41.34
       }
      ],
-     "yorum": "Boyut ilk turdan sonra önbellekten geldi; gerçek hesap süresi için en uzun süreye bakın."
+     "yorum": "Boyut ilk turdan sonra önbellekten geldi; oran ilk hesaptan alındı."
     }
    ]
   },
@@ -2414,8 +2448,8 @@
     "yanlis": "Sum(Num#(TutarMetin))",
     "dogru": "Script: Num#(TutarMetin,'#.##0,00') as Tutar. Ekran: Sum(Tutar)"
    },
-   "sonuc": "\"100\" ve \"200 TL\" değerlerinin toplamı 100 çıktı; ikinci kayıt hata vermeden düştü. Hız farkı yok denecek kadar küçük: 7 ms ve 5 ms.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "\"100\" ve \"200 TL\" değerlerinin toplamı 100 çıktı; ikinci kayıt hata vermeden düştü. Hız farkı ölçülemeyecek kadar küçük.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
      "ad": "MetinTutar",
@@ -2480,7 +2514,8 @@
        "ms": 5,
        "ilkMs": 4,
        "enAzMs": 4,
-       "enCokMs": 8
+       "enCokMs": 8,
+       "kat": 1
       }
      ],
      "yorum": ""
@@ -2495,7 +2530,7 @@
     "dogru": "Today()-Tarih>30, veri zamanı gerekiyorsa ReloadTime()"
    },
    "sonuc": "Now ile 9.735.160, Today ile 9.726.028 kayıt sayıldı: aradaki fark tam bir günün kayıtları. Süre farkı görülmedi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -2523,7 +2558,8 @@
        "ms": 5,
        "ilkMs": 4,
        "enAzMs": 3,
-       "enCokMs": 7
+       "enCokMs": 7,
+       "kat": 1
       }
      ],
      "yorum": ""
@@ -2537,8 +2573,8 @@
     "yanlis": "Sum(A+B)",
     "dogru": "Sum(RangeSum(A,B))"
    },
-   "sonuc": "A+B 15, RangeSum 35 verdi. Süreler aynı: 9 ms ve 11 ms.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "A+B 15, RangeSum 35 verdi. Hız farkı yok.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
      "ad": "BosAlan",
@@ -2621,7 +2657,8 @@
        "ms": 11,
        "ilkMs": 11,
        "enAzMs": 8,
-       "enCokMs": 14
+       "enCokMs": 14,
+       "kat": 1
       },
       {
        "rol": "dogru",
@@ -2631,7 +2668,8 @@
        "ms": 9,
        "ilkMs": 10,
        "enAzMs": 7,
-       "enCokMs": 11
+       "enCokMs": 11,
+       "kat": 1
       }
      ],
      "yorum": ""
@@ -2645,8 +2683,8 @@
     "yanlis": "Boyut Siparis tablosundan (2,5 milyon satır), ölçü SiparisDetay tablosundan",
     "dogru": "Script: Kanal alanını ApplyMap ile detay tablosuna getir"
    },
-   "sonuc": "2,5 milyon satırlık tablodan gelen boyut 198 ms, 5.000 satırlık tablodan 32 ms, aynı tablodan 14 ms sürdü.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "2,5 milyon satırlık tablodan gelen boyut, aynı tablodakinden 14 kat, 5.000 satırlık tablodan gelenden 6,2 kat uzun sürdü.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -2680,7 +2718,8 @@
        "ms": 32,
        "ilkMs": 31,
        "enAzMs": 31,
-       "enCokMs": 36
+       "enCokMs": 36,
+       "kat": 6.188
       },
       {
        "rol": "dogru",
@@ -2693,7 +2732,8 @@
        "ms": 14,
        "ilkMs": 18,
        "enAzMs": 9,
-       "enCokMs": 18
+       "enCokMs": 18,
+       "kat": 14.14
       }
      ],
      "yorum": ""
@@ -2947,8 +2987,8 @@
     "yanlis": "Max(Aggr(Sum(Tutar), SiparisNo))",
     "dogru": "Kural açılırsa: anahtarın kopyası SiparisNoKopya ile Aggr"
    },
-   "sonuc": "Anahtar 2,3 sn, kopya alan 2,5 sn sürdü: kopya kazanç sağlamadı.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Kopya alan anahtardan hızlı çalışmadı: kazanç yok.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -2974,7 +3014,8 @@
        "sonuc": "3.524,7",
        "ms": 2464,
        "enAzMs": 2435,
-       "enCokMs": 2525
+       "enCokMs": 2525,
+       "kat": 1
       }
      ],
      "yorum": ""
@@ -3504,8 +3545,8 @@
     "yanlis": "{<MusteriNo={$(=Concat(distinct chr(39)&MusteriNo&chr(39),','))}>}",
     "dogru": "{<MusteriNo=P(MusteriNo)>}"
    },
-   "sonuc": "Concat 187 ms, ilk hesapta 2,9 sn; P() 5 ms sürdü. Adında kesme işareti olan müşteri varken Concat boş, P() 30, filtresiz toplam 35 verdi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "P(), Concat'tan 37 kat, ilk hesapta 579 kat hızlı çalıştı. Adında kesme işareti olan müşteri varken Concat boş, P() 30, filtresiz toplam 35 verdi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
      "ad": "Musteriler",
@@ -3587,7 +3628,8 @@
        "ms": 5,
        "ilkMs": 5,
        "enAzMs": 4,
-       "enCokMs": 7
+       "enCokMs": 7,
+       "kat": 37.4
       },
       {
        "rol": "referans",
@@ -3597,7 +3639,8 @@
        "ms": 4,
        "ilkMs": 5,
        "enAzMs": 3,
-       "enCokMs": 6
+       "enCokMs": 6,
+       "kat": 46.75
       }
      ],
      "yorum": ""
@@ -3806,8 +3849,8 @@
     "yanlis": "{<MusteriNo={\"=Sum(Tutar)>1000\"}>}",
     "dogru": "{<MusteriSinifi={'Büyük'}>}"
    },
-   "sonuc": "Hesaplı arama 36 ms, hazır sınıf 5 ms sürdü (20.000 müşteri).",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Hazır sınıf, hesaplı aramadan 7,2 kat hızlı çalıştı (20.000 müşteri).",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -3835,7 +3878,8 @@
        "ms": 5,
        "ilkMs": 9,
        "enAzMs": 5,
-       "enCokMs": 9
+       "enCokMs": 9,
+       "kat": 7.2
       }
      ],
      "yorum": ""
@@ -4668,8 +4712,8 @@
     "yanlis": "Sum({<Durum={'Açık'}, Tip={'K'}>} X) ve Sum({<Tip={'K'}, Durum={'Açık'}>} X)",
     "dogru": "İki nesnede de birebir aynı metin"
    },
-   "sonuc": "Birebir aynı ifade ikinci kez 3 ms, yalnız boşluğu farklı olan 5,3 sn sürdü. Set sırasının etkisi ayrıca ölçülmedi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Birebir aynı ifade önbellekten geldi; yalnız boşluğu farklı olan yeniden hesaplandı ve 1.774 kat uzun sürdü. Set sırasının etkisi ayrıca ölçülmedi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -4684,14 +4728,16 @@
        "ad": "ilk hesap (yeni seçim durumu)",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
        "sonuc": "",
-       "ms": 5305
+       "ms": 5305,
+       "kat": 1
       },
       {
        "rol": "dogru",
        "ad": "aynı ifade, birebir",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
        "sonuc": "",
-       "ms": 3
+       "ms": 3,
+       "kat": 1774
       },
       {
        "rol": "hatali",
@@ -4705,7 +4751,8 @@
        "ad": "aynı ifade, sonunda açıklama satırı",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) // not",
        "sonuc": "",
-       "ms": 143
+       "ms": 143,
+       "kat": 37.22
       }
      ],
      "yorum": ""
@@ -4719,8 +4766,8 @@
     "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)",
     "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde"
    },
-   "sonuc": "Hız sorunu olmadığı G1 testinde görüldü: birebir kopya 3 ms. Bakım etkisi ölçülmedi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Hız sorunu olmadığı G1 testinde görüldü: birebir kopya önbellekten geldi. Bakım etkisi ölçülmedi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -4735,14 +4782,16 @@
        "ad": "ilk hesap (yeni seçim durumu)",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
        "sonuc": "",
-       "ms": 5305
+       "ms": 5305,
+       "kat": 1
       },
       {
        "rol": "dogru",
        "ad": "aynı ifade, birebir",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
        "sonuc": "",
-       "ms": 3
+       "ms": 3,
+       "kat": 1774
       },
       {
        "rol": "hatali",
@@ -4756,7 +4805,8 @@
        "ad": "aynı ifade, sonunda açıklama satırı",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) // not",
        "sonuc": "",
-       "ms": 143
+       "ms": 143,
+       "kat": 37.22
       }
      ],
      "yorum": ""
@@ -5649,8 +5699,8 @@
     "yanlis": "12 kolonlu tablo, hesaplama koşulu yok",
     "dogru": "Hesaplama koşulu: GetSelectedCount(Sube)=1"
    },
-   "sonuc": "Koşulun kazancı ayrıca ölçülmedi. Bütün veriyle kurulan kayıt düzeyindeki liste I7 testinde 9,5 sn sürdü.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "Koşulun kazancı ayrıca ölçülmedi. Bütün veriyle kurulan kayıt düzeyindeki liste I7 testinde iki boyutlu özetten 353 kat uzun sürdü.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -5671,7 +5721,8 @@
        "sonuc": "4.999.950.000 (72 satır)",
        "ms": 27,
        "enAzMs": 27,
-       "enCokMs": 28
+       "enCokMs": 28,
+       "kat": 353.4
       },
       {
        "rol": "hatali",
@@ -5701,8 +5752,8 @@
     "yanlis": "Count(distinct MusteriNo)<1000",
     "dogru": "GetPossibleCount(MusteriNo)<1000"
    },
-   "sonuc": "Count(distinct) 6 ms, GetPossibleCount 4 ms sürdü: fark küçük. İkisi aynı sayıyı verdi: 7. Aggr'lı koşul ölçülmedi.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "GetPossibleCount ile fark ölçülemeyecek kadar küçük. İkisi aynı sayıyı verdi: 7. Aggr'lı koşul ölçülmedi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
      "ad": "Subeler",
@@ -5794,7 +5845,8 @@
        "ms": 4,
        "ilkMs": 6,
        "enAzMs": 2,
-       "enCokMs": 8
+       "enCokMs": 8,
+       "kat": 1
       }
      ],
      "yorum": ""
@@ -6095,8 +6147,8 @@
     "yanlis": "Müşteri, tarih, ürün, durum ve kod boyutlu liste",
     "dogru": "Hesaplama koşulu ve daha az boyut"
    },
-   "sonuc": "İki boyutlu özet 27 ms, 10 milyon satırlık liste 9,5 sn sürdü.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "sonuc": "10 milyon satırlık liste, iki boyutlu özetten 353 kat uzun sürdü.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -6117,7 +6169,8 @@
        "sonuc": "4.999.950.000 (72 satır)",
        "ms": 27,
        "enAzMs": 27,
-       "enCokMs": 28
+       "enCokMs": 28,
+       "kat": 353.4
       },
       {
        "rol": "hatali",
@@ -6148,7 +6201,7 @@
     "dogru": "Script: Floor(IslemZamani) as Tarih ve ayrı bir Saat alanı"
    },
    "sonuc": "Tek alan 48 MB, iki alan toplam 684 KB yer tuttu.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -6199,7 +6252,7 @@
     "dogru": "AutoNumber(SubeKod & '|' & MusteriNo) as Anahtar"
    },
    "sonuc": "Metin anahtar 11 MB yer tuttu. AutoNumber alanı için Qlik bayt bildirmedi, kazanç hesaplanamadı.",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -6238,7 +6291,7 @@
     "dogru": "Script: Date(Num(Tarih)) as Tarih"
    },
    "sonuc": "Çift saklanan tarih 24 KB, temiz tarih 9 KB yer tuttu (1.095 farklı gün).",
-   "veri": "Süre ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
@@ -6521,12 +6574,12 @@
   },
   "J10": {
    "olcum": "olculmedi",
-   "aciklama": "Milyonlarca satırın yalnız küçük bir bölümünde dolu olan alan, geniş tabloda her satır için yer tutar. Ayrı tabloya alınınca yalnız dolu satırlar saklanır.",
+   "aciklama": "Alan, boş satırlarda da yer tutar. Satırdaki yeri alanın tekil değer sayısı belirler: 1.000 tekil değer 10 bit, 1 milyon tekil değer 20 bit ister. Bellekteki yer bu uzunluk ile satır sayısının çarpımıdır. Tekil değer yüklemelerle arttıkça uzunluk da artar ve boş satırlar dahil bütün satırlar büyür.\n\nAlan, tabloda zaten bulunan bir anahtarla ayrı tabloya alınıp yalnız dolu satırlar yüklenirse boş satırlar yer tutmaz. Bunun için hareket tablosuna yeni bir anahtar eklemek kazancı geri alır.\n\nByte'a yuvarlama iki yerde farklıdır: QVD dosyasında ve QlikView 11'de satırın tamamı tam byte'a yuvarlanır, bu yüzden birkaç bitlik alanı çıkarmak satırı kısaltmayabilir. Qlik Sense'in belleğinde her kolon ayrı durur ve yuvarlama kolonun bütününe yapılır; çıkarılan her bit kazançtır.",
    "ornek": {
-    "yanlis": "10 milyon satırın %1'inde dolu IptalNedeni",
-    "dogru": "IptalNedeni, IslemNo anahtarlı ayrı küçük tabloda"
+    "yanlis": "10 milyon satırın %1'inde dolu, 1.000 tekil değerli IptalNedeni: 10 bit × 10 milyon satır = 12 MB",
+    "dogru": "IptalNedeni, IslemNo anahtarlı ayrı tabloda, yalnız dolu 100.000 satır"
    },
-   "sonuc": "Ölçülmedi: kaynağı Rob Wunderlich'in yazısı, testte bu durum kurulmadı.",
+   "sonuc": "Ölçülmedi, testte bu durum kurulmadı. Bit uzunluğu ve yuvarlama Henric Cronström'ün \"Symbol Tables and Bit-Stuffed Pointers\" yazısından ve altındaki yanıtlarından, ayrı tablo önerisi Rob Wunderlich'in yazısından.",
    "veri": "",
    "tablolar": [],
    "kanit": []

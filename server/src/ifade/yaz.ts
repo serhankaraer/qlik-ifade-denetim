@@ -33,8 +33,15 @@ export function kumeYaz(k: Kume, o: YazSecenek): string {
     const d = t.d.map((d) => {
       const alan = d.alanYt !== undefined ? yt(d.alanYt, o) : alanYaz(d.alan);
       if (!d.op) return alan;
-      if (o.bicim === 'kalip' && d.ogeler.length && d.ogeler.every((x) => x.t === 'deger')) return `${alan}${d.op}{?}`;
+      if (o.bicim === 'kalip' && !d.terim && d.ogeler.length && d.ogeler.every((x) => x.t === 'deger')) return `${alan}${d.op}{?}`;
       const duz = d.ogeler.every((x) => x.t === 'deger' || x.t === 'yt');
+      if (d.terim) {
+        const t = d.terim.map((t) => {
+          const l = d.ogeler.slice(t.bas, t.bit).map((x) => oge(x, o));
+          return `${t.op ?? ''}${t.on ?? ''}${t.liste ? `{${sirala(l).join(',')}}` : l.join('')}${t.son ?? ''}`;
+        });
+        return `${alan}${d.op}${t.join('')}`;
+      }
       return `${alan}${d.op}${!d.ogeler.length ? '' : duz ? `{${sirala(d.ogeler.map((x) => oge(x, o))).join(',')}}` : d.ogeler.map((x) => oge(x, o)).join('+')}`;
     });
     const kimlik = esnek(o) && t.kimlik === '$' && t.d.length ? '' : metin(t.kimlik ?? '', o);
@@ -42,8 +49,8 @@ export function kumeYaz(k: Kume, o: YazSecenek): string {
   });
   // A+B ile B+A, A*B ile B*A aynı kümedir; fark (-) ve karışık işlemlerde sıra korunur
   const op = k.terimler.slice(1).map((x) => x.op);
-  if (esnek(o) && !k.terimler[0]?.op && op.length && op.every((x) => x === op[0]) && (op[0] === '+' || op[0] === '*')) return `{${sirala(t).join(op[0])}}`;
-  return `{${t.map((x, i) => `${k.terimler[i].op ?? ''}${x}`).join('')}}`;
+  if (esnek(o) && !k.terimler.some((x) => x.on || x.son) && op.length && op.every((x) => x === op[0]) && (op[0] === '+' || op[0] === '*')) return `{${sirala(t).join(op[0])}}`;
+  return `{${t.map((x, i) => `${k.terimler[i].op ?? ''}${k.terimler[i].on ?? ''}${x}${k.terimler[i].son ?? ''}`).join('')}}`;
 }
 
 export function yaz(d: Dugum, o: YazSecenek): string {

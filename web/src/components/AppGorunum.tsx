@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { alanBazinda, baytYaz, bekliyor, bulguSuz, ifadeBazinda, isaretBazinda, ISARET_AD, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, onayli, say, sayfaAdresi, sayfaBazinda, sayiYaz, SIRA_AD, suzgecVar, TUR_AD, zaman, type NesneGrubu, type Sira, type Suzgec } from '../suz';
-import type { Bulgu, Kural, NesneOzet, Sonuc } from '../tipler';
+import { alanBazinda, baytYaz, bekliyor, bulguSuz, ifadeBazinda, isaretBazinda, ISARET_AD, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, onayli, say, sayfaAdresi, sayfaBazinda, sayiYaz, sinifMi, SIRA_AD, suzgecVar, TUR_AD, zaman, type NesneGrubu, type Sira, type Suzgec } from '../suz';
+import type { Bulgu, IfadeOzet, Kural, NesneOzet, Sonuc } from '../tipler';
 import { BolumYazi } from './BulguDetay';
-import { Kopyala, Liste, Onemli, Sayilar } from './Parcalar';
+import { Kopyala, Liste, Onemli, Renkli, Sayilar } from './Parcalar';
 import { SuzgecCubugu } from './SuzgecCubugu';
 
 export type Sekme = 'nesne' | 'ifade' | 'kural' | 'model' | 'alan' | 'bilincli';
@@ -83,7 +83,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
           )}
           <Isaret b={b} />
         </div>
-        <code className="tek">{b.parca}</code>
+        <code className="tek"><Renkli metin={b.parca} /></code>
       </div>
       {b.boyut && <span className="muted small yer">boyut: {b.boyut}</span>}
     </li>
@@ -95,7 +95,8 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
         <div key={i.no} className="ifade-grup">
           <div className="ifade-bas">
             <BolumYazi i={i.ifade} />
-            <code className="tek" title={i.ifade.metin}>{i.ifade.metin}</code>
+            <code className="tek" title={i.ifade.metin}><Renkli metin={i.ifade.metin} /></code>
+            <Katman i={i.ifade} />
             <Sayilar s={i.sayi} top />
           </div>
           <ul>{i.bulgular.map((b) => satir(b, false))}</ul>
@@ -200,7 +201,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             l={ifadeler}
             gor={ifadeler.findIndex((g) => var_(g.bulgular))}
             cizim={(g) => (
-              <Grup key={g.no} acik={var_(g.bulgular)} icinde={var_(g.bulgular)} bas={<><b>{g.nesne.baslik}</b><span className="muted">{g.nesne.sayfa}</span><code className="tek" title={g.ifade.metin}>{g.ifade.metin}</code></>} son={<Sayilar s={g.sayi} top />}>
+              <Grup key={g.no} acik={var_(g.bulgular)} icinde={var_(g.bulgular)} bas={<><b>{g.nesne.baslik}</b><span className="muted">{g.nesne.sayfa}</span><code className="tek" title={g.ifade.metin}><Renkli metin={g.ifade.metin} /></code><Katman i={g.ifade} /></>} son={<Sayilar s={g.sayi} top />}>
                 {() => (
                   <>
                     <div className="ifade-bas"><BolumYazi i={g.ifade} /></div>
@@ -271,7 +272,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             >
               {() => (
                 <>
-                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {g.kural.onem !== 'cozulemedi' && <button className="link" onClick={() => onKural(g.kural.id)}>Kural bilgisi ve test sonucu</button>}</p>
+                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {!sinifMi(g.kural.onem) && <button className="link" onClick={() => onKural(g.kural.id)}>Kural bilgisi ve test sonucu</button>}</p>
                   <ul>
                     <Liste
                       l={g.l}
@@ -280,7 +281,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                           <Onemli o={b.onem} kisa />
                           <div className="b-ic">
                             <div className="b-ad"><b>{n.baslik}</b> {n.tip !== 'tablo' && <span className="muted">{n.alan?.tablolar.join(', ')}</span>}<Isaret b={b} /></div>
-                            {b.parca !== n.baslik && <code className="tek">{b.parca}</code>}
+                            {b.parca !== n.baslik && <code className="tek"><Renkli metin={b.parca} /></code>}
                           </div>
                           <span className="muted small yer nw">{[n.tip === 'tablo' ? 'kayıt yok' : `${sayiYaz(n.alan?.farkli)} farklı değer`, baytYaz(n.alan?.bayt)].filter(Boolean).join(' · ')}</span>
                         </li>
@@ -308,7 +309,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             >
               {() => (
                 <>
-                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {g.kural.onem !== 'cozulemedi' && <button className="link" onClick={() => onKural(g.kural.id)}>Kural bilgisi ve test sonucu</button>}</p>
+                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {!sinifMi(g.kural.onem) && <button className="link" onClick={() => onKural(g.kural.id)}>Kural bilgisi ve test sonucu</button>}</p>
                   <ul><Liste l={g.bulgular} gor={g.bulgular.findIndex((b) => b.id === secili)} cizim={(b) => satir(b, true)} /></ul>
                 </>
               )}
@@ -335,7 +336,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                   <>
                     <dl className="is">
                       <dt>İfadede</dt>
-                      <dd><code>{g.is.parca}</code></dd>
+                      <dd><code><Renkli metin={g.is.parca} /></code></dd>
                       {g.is.script && (
                         <>
                           <dt>Script taslağı</dt>
@@ -368,6 +369,9 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
   );
 }
 
+/** İç içe değişken varsa kaç katman olduğu */
+const Katman = ({ i }: { i: IfadeOzet }) => ((i.katman ?? 0) > 1 ? <span className="rozet" title="İç içe değişken; ayrıntı panelinde katman katman açılır">{i.katman} katman</span> : null);
+
 const ISARET_ACIKLAMA = { bekliyor: 'onaylanana kadar hata sayılır', onayli: 'hata sayılarına girmez, kendi kategorisinde de görünür', red: 'hata olarak kalır' };
 function Isaret({ b }: { b: Bulgu }) {
   return b.bilincli ? <span className={`rozet ${bekliyor(b) ? 'bekleyen' : ''}`}>{ISARET_AD[b.bilincli.durum ?? 'bekliyor'].toLocaleLowerCase('tr')}</span> : null;
@@ -380,7 +384,7 @@ function OgeTanimi({ n, ad }: { n: NesneOzet; ad: Map<string, NesneOzet> }) {
   return (
     <dl className="is">
       {n.aciklama && <><dt>Açıklama</dt><dd>{n.aciklama}</dd></>}
-      {n.tanim !== undefined && <><dt>{n.grup === 'anaBoyut' ? 'Alanlar' : 'Tanım'}</dt><dd><code className="tanim">{n.tanim || '(boş)'}</code>{n.tanim && <> <Kopyala metin={n.tanim} /></>}</dd></>}
+      {n.tanim !== undefined && <><dt>{n.grup === 'anaBoyut' ? 'Alanlar' : 'Tanım'}</dt><dd><code className="tanim">{n.tanim ? <Renkli metin={n.tanim} /> : '(boş)'}</code>{n.tanim && <> <Kopyala metin={n.tanim} /></>}</dd></>}
       {n.secimler && <><dt>Seçimler</dt><dd>{n.secimler.length ? n.secimler.map((x, i) => <div key={i}><code>{SECIM(x)}</code></div>) : 'Seçim yok ya da okunamadı'}</dd></>}
       {n.grup === 'anaNesne' && <><dt>Tür</dt><dd>{n.tip}</dd></>}
       {n.kullanan && n.grup !== 'yerImi' && (
