@@ -9,9 +9,9 @@ import { SuzgecCubugu } from './SuzgecCubugu';
 const ALAN_AD: Record<AppAlani, string> = { stream: "Tüm stream'ler", app: "Tüm app'ler", sahip: 'Tüm sahipler', degistiren: 'Tüm değiştirenler' };
 const ALAN_IPUCU: Record<AppAlani, string> = { stream: 'Stream', app: 'App', sahip: "App'in sahibi", degistiren: 'Sayfa, ana öğe ya da değişkenleri son değiştiren kişi' };
 const durumYazi = (a: AppOzet) =>
-  a.durum === 'okunuyor' ? 'okunuyor…' : a.durum === 'beklemede' ? (a.okundu ? 'yenilenecek' : 'sırada') : a.durum === 'hata' ? 'okunamadı' : a.eski ? 'değişti, sonraki okumada yenilenir' : '';
+  a.durum === 'okunuyor' ? 'okunuyor…' : a.durum === 'beklemede' ? (a.okundu ? 'yenilenecek' : 'sırada') : a.durum === 'hata' ? 'okunamadı' : a.eski ? (a.istek ? 'değişti, Yeniden oku ile yenilenir' : 'değişti, sonraki okumada yenilenir') : '';
 
-export function AppListe({ liste, suz, setSuz, secili, onSec }: { liste: AppListesi; suz: AppSuzgeci; setSuz: (s: AppSuzgeci) => void; secili: string; onSec: (id: string) => void }) {
+export function AppListe({ liste, suz, setSuz, secili, onSec, onYayimsiz }: { onYayimsiz: () => void; liste: AppListesi; suz: AppSuzgeci; setSuz: (s: AppSuzgeci) => void; secili: string; onSec: (id: string) => void }) {
   const l = appSuz(liste.appler, suz);
   return (
     <div className="side">
@@ -34,6 +34,7 @@ export function AppListe({ liste, suz, setSuz, secili, onSec }: { liste: AppList
           </select>
           <button className="link" disabled={!appSuzgeciVar(suz)} onClick={() => setSuz({ ...BOS_APP_SUZGECI, sira: suz.sira })}>Süzgeci temizle</button>
         </div>
+        <button onClick={onYayimsiz} title="Kendi çalışma alanınızdaki app'i yayımlamadan önce denetler">Yayımlanmamış app denetle</button>
       </div>
       <ul className="list">
         <li className={secili ? '' : 'on'} onClick={() => onSec('')}>
@@ -45,7 +46,7 @@ export function AppListe({ liste, suz, setSuz, secili, onSec }: { liste: AppList
           cizim={(a) => (
             <li key={a.id} className={a.id === secili ? 'on' : ''} onClick={() => onSec(a.id)}>
               <div className="li-title" title={a.ad}>{a.ad}</div>
-              <div className="li-sub">{[a.stream, a.sahip].filter(Boolean).join(' · ')}{a.degistiren && ` · son: ${a.degistiren}`}</div>
+              <div className="li-sub">{a.yayimsiz && <span className="rozet yayimsiz">yayımlanmamış</span>}{[a.stream, a.sahip].filter(Boolean).join(' · ')}{a.degistiren && ` · son: ${a.degistiren}`}</div>
               <div className="li-badges">
                 <Sayilar s={a.sayilar} />
                 {durumYazi(a) && <span className={`small ${a.durum === 'hata' ? 'red' : 'muted'}`}>{durumYazi(a)}</span>}
@@ -152,7 +153,7 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
             onSec={(a) => onSec(a.id)}
             kolonlar={[
               { ad: 'App', sinif: 'nw', deger: (a) => a.ad, cizim: (a) => <b>{a.ad}</b> },
-              { ad: 'Stream', deger: (a) => a.stream },
+              { ad: 'Stream', deger: (a) => a.stream ?? (a.yayimsiz ? 'yayımlanmamış' : undefined) },
               { ad: 'Sahip', sinif: 'nw', deger: (a) => a.sahip },
               { ad: 'Son değiştiren', deger: (a) => a.degistiren },
               { ad: 'Hatalı nesne', sinif: 'r', deger: (a) => (a.sayilar && dizin ? (appSay.get(a.id)?.nesne ?? 0) : undefined) },
@@ -205,7 +206,7 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
           />
         )}
         {!(g === 'app' ? appler : g === 'nesne' ? nesneler : kurallar).length && (
-          <div className="empty">{!liste.tarama.sonOkuma ? 'App listesi okunuyor…' : !liste.appler.length ? 'Görebileceğiniz app yok. Yetki, AD grubunuza ya da kullanıcı adınıza göre verilir.' : !dizin ? 'Yükleniyor…' : 'Bu süzgece uyan kayıt yok.'}</div>
+          <div className="empty">{!liste.tarama.sonOkuma ? 'App listesi okunuyor…' : !liste.appler.length ? "Taranan app'ler içinde Qlik'te görebildiğiniz app yok." : !dizin ? 'Yükleniyor…' : 'Bu süzgece uyan kayıt yok.'}</div>
         )}
       </div>
     </div>

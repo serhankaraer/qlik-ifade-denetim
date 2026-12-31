@@ -18,8 +18,8 @@ npm test
 npm run build
 
 npm run start:demo       # Qlik olmadan, örnek veriyle: http://localhost:3300
-                         # serhan / deneme (hepsi, yönetici), ekipa / deneme (Prod'da Operasyon, geliştirici)
-                         # onay / deneme (Prod, onaylayan)
+                         # serhan / deneme (hepsi, yönetici), ekipa / deneme (Operasyon ve kendi taslağı, geliştirici)
+                         # onay / deneme (yayımlanmış app'ler, onaylayan)
 ```
 
 Node 20.11+.
@@ -58,6 +58,7 @@ Node 20.11+.
 ```bash
 npm run build
 node baglanti-test.js prod "App adı"
+node baglanti-test.js prod "App adı" --kullanici "SIRKET\ali"   # bu kişinin Qlik'te gördüğü app'ler de
 ```
 
 Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM ya da HATA diye yazar.
@@ -90,26 +91,29 @@ node surum-testi.js --onayla        # son sonuçları yeni karşılaştırma tab
 
 ## Giriş ve yetki
 
-Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki uygulamada da aynı alanları kullanır, Task Akış'takini kopyalayabilirsiniz (`yetkiFile` ve `secretFile` yolları bu uygulamanın dosyalarını göstermeli).
+Gerçek Qlik'e bağlı ortamda giriş zorunludur. Kullanıcı AD adı ve şifresiyle girer ve **Qlik'te kendi yetkisiyle gördüğü app'leri** görür; servis kullanıcısının gördükleri kimseye açılmaz. Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümünü oradan kopyalayabilirsiniz (`yetkiFile` ve `secretFile` yolları bu uygulamanın dosyalarını göstermeli).
 
-- `auth.mode`: `ldap` (Active Directory), `none` (varsayılan: giriş yok, herkes her şeyi görür ve ayarları değiştirir), `mock` (yalnız deneme).
-- Kullanıcı `kullanici`, `SIRKET\kullanici` ya da `kullanici@sirket.local` yazabilir. Grupların okunması için `baseDN` dolu olmalı.
+- `auth.mode`: `ldap` (Active Directory, varsayılan). `none` (giriş yok) ve `mock` (örnek kullanıcılar) yalnız örnek veriyle çalışır; ortamlardan biri gerçek Qlik'e bağlıysa yerlerine `ldap` kullanılır.
+- Kullanıcı `kullanici`, `SIRKET\kullanici` ya da `kullanici@sirket.local` yazabilir. `yetki.json`'daki grup satırları için `baseDN` dolu olmalı.
 - Giriş sorunlarında, derledikten sonra repo kökünde `node ldap-test.js <kullanici>` ağ, sertifika, giriş ve yetki eşleşmesini adım adım dener.
 
-**Kim neyi görür:** `server/config/yetki.json` (yeri `auth.yetkiFile`). Dosya değişince yeniden başlatmadan okunur.
+**Qlik'teki yetki:** Sunucu, kullanıcının kimliğiyle (`X-Qlik-User`) Engine'den app listesini ister (`GetDocList`). Girişte alınır, 5 dakikada bir yenilenir.
+
+- Kimlik `ldap.domain` ile kullanıcı adından kurulur. Qlik'teki user directory adı `ldap.domain`'den farklıysa `auth.qlikDizini`'ne yazın.
+- Qlik'e ulaşılamazsa son bilinen liste en çok 24 saat kullanılır; o da yoksa yalnız `yetki.json`'ın gösterdiği app'ler görünür. Qlik kullanıcıyı reddederse (kayıt ya da lisans yok) eski liste de kullanılmaz. Neden ekranda yazar.
+- Taranmayan app, kullanıcı Qlik'te görse de listede yoktur.
+- Section access app'in bulgularını gizlemez: app'i Qlik'te görebilen, ifadelerini de görür. Veri okunmaz, ama ifadenin içinde yazılı değerler görünür.
+- **Kişisel ve topluluk sayfaları hiç okunmaz**, bunların yer imleri de. Yalnız app'in kendi (onaylı) sayfaları denetlenir, app'i gören herkes aynı sonucu görür. Yayımlanmamış app'te bütün sayfalar Qlik'e göre kişisel olduğu için orada hepsi denetlenir. Kullanılmayan alan (J2) ve gereğinden ayrıntılı alan (J1) bulgularında, app'te okunmayan sayfa varsa bu yazar.
+- Bir kişinin listesini denemek için: `node baglanti-test.js prod "App adı" --kullanici "SIRKET\ali"`.
+
+**`yetki.json`** (yeri `auth.yetkiFile`) bunun üstüne eklenir. Boş olabilir (`{}`). Dosya değişince yeniden başlatmadan okunur.
 
 ```json
 {
   "gruplar": {
-    "QS_Yonetici": { "ortamlar": ["*"], "streamler": ["*"], "yonetici": true },
-    "QS_Ekip_Operasyon": {
-      "ortamlar": ["prod"],
-      "streamler": ["Operasyon", "Tahsilat"],
-      "appler": ["Şube Karnesi"],
-      "haricAppler": ["Personel Primleri"],
-      "gelistirici": true
-    },
-    "QS_Ifade_Onay": { "ortamlar": ["prod"], "streamler": ["*"], "onaylayan": true }
+    "QS_Yonetici": { "ortamlar": ["*"], "yonetici": true },
+    "QS_Ifade_Gelistirici": { "ortamlar": ["prod"], "gelistirici": true, "haricAppler": ["Personel Primleri"] },
+    "QS_Ifade_Onay": { "ortamlar": ["prod"], "streamler": ["Operasyon", "Tahsilat"], "onaylayan": true }
   },
   "kullanicilar": {
     "ali.veli": { "ortamlar": ["prod", "test"], "appler": ["1c0a7f52-0001-4d3e-9a10-000000000001"] }
@@ -117,11 +121,13 @@ Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki
 }
 ```
 
-- `gruplar` AD grubu, `kullanicilar` tek kullanıcı içindir. `"*"` hepsi demektir; app'ler id ya da adla yazılır.
-- `streamler` ve `appler` görünürlük verir; `haricStreamler` ve `haricAppler` **o satırın** verdiğinden çıkarır. Aynı satırda `appler`'e yazılan app, stream'i hariç olsa da görünür; `haricAppler` hepsinden üstündür.
-- Kullanıcıya birden çok satır uyuyorsa herhangi birinin gösterdiği app görünür. Satırlar karışmaz: Prod'da Operasyon ve Test'te bütün stream'ler verilen kişi Prod'da yalnız Operasyon'u görür.
-- **Roller:** `gelistirici` bulguyu bilinçli işaretler, `onaylayan` bu işaretleri onaylar ya da reddeder, `yonetici` kural ayarlarını değiştirir ve iki rolü de taşır. Rol, yazıldığı satırın gösterdiği app'lerde geçer. Rolü olmayan yalnız bakar. Kimse kendi işaretini onaylayamaz.
-- Hiçbir satıra uymayan kullanıcı giriş yapar ama app göremez. Dosya bozuksa kimse app göremez, nedeni sunucu günlüğüne yazılır.
+- `gruplar` AD grubu, `kullanicilar` tek kullanıcı içindir. `ortamlar` her satırda yazılmalıdır, `"*"` hepsi demektir. App'ler id ya da adla yazılır.
+- **Ekler:** `streamler` ve `appler`, kullanıcı Qlik'te görmese de gösterir. `"streamler": ["*"]` taranan bütün yayımlanmış app'leri açar; yalnız bilerek yazın.
+- **Çıkarır:** `haricStreamler` ve `haricAppler`, kullanıcı Qlik'te görse de gizler. Aynı satırda `appler`'e yazılan app, stream'i hariç olsa da görünür; `haricAppler` o satırda hepsinden üstündür. Başka bir satırın açıkça eklediği app görünür.
+- Satırlar karışmaz: bir satırın ortamı öbürünün stream'iyle birleşmez.
+- **Roller:** `gelistirici` bulguyu bilinçli işaretler, `onaylayan` bu işaretleri onaylar ya da reddeder, `yonetici` kural ayarlarını değiştirir ve iki rolü de taşır. Stream ve app yazmayan satırın rolü, kullanıcının Qlik'te gördüğü bütün app'lerde geçer; yazan satırınki yalnız o satırın gösterdiklerinde. Rolü olmayan yalnız bakar. Kimse kendi işaretini onaylayamaz.
+- **Yayımlanmamış app**'i Qlik'te görebilen (sahibi gibi) burada da görür. Stream'e göre eklenen yetki (`"*"` dahil) ve app adı onu göstermez; app'in **id'si** gösterir, çünkü başkasının kopyası yayındaki app'le aynı adı taşıyabilir. `yonetici` satırında `"streamler": ["*"]` da varsa hepsi görünür. `tarama.yayimlanmamis` açılırsa taranan yayımlanmamış app'leri `"*"` satırları da görür.
+- Dosya yoksa ya da bozuksa hariç tutulanlar bilinemeyeceği için kimse app göremez, nedeni sunucu günlüğüne yazılır.
 - Kontrol sunucudadır: görülemeyen app'in adı, bulguları ve tarama durumu tarayıcıya hiç gönderilmez.
 
 ## Toplu tarama ve önbellek
@@ -130,7 +136,8 @@ Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki
 - **Yalnız değişen app açılır.** Sayfa, ana öğe ya da değişkenleri değişen app baştan okunur. Yalnız yüklemesi değişen app'in değişkenleri ve modeli yenilenir. Değişmeyen app'e gidilmez.
 - **Değişiklik yalnız QRS'teki değişiklik zamanından anlaşılır** (`modifiedDate`); başka sürüm bilgisi okunmaz. App kaydına ek olarak sayfa, ana öğe ve değişken kayıtlarının zamanına da bakılır (`app/object`). Bu liste tek istekte okunamazsa türlere bölünür. Hiç okunamazsa app kaydının zamanı kullanılır; tarama çalışır ama app, ifadeleri değişmese de kaydı her değiştiğinde yeniden açılabilir. Bu durum üst satırda soluk yazıyla belirtilir, nedeni üzerine gelince görünür. Liste saatte bir yeniden denenir.
 - Sonuçlar `<dataDir>/<ortam>/app/<id>.json` dosyalarında kalır; uygulama yeniden başlayınca app'ler tekrar okunmaz.
-- **Kullanıcı istekleri Qlik'e gitmez**, ekran yalnız sunucudaki son okumayı gösterir.
+- **Ekranlar Qlik'e gitmez**, sunucudaki son okumayı gösterir (kullanıcının app listesi 5 dakikada bir sorulur). App okutan iki düğme vardır: **Yeniden oku** ve **Şimdi denetle** tek app'i sıranın önüne alıp hemen, verisiz açar. Aynı app için üst üste istek bir kez okutur, app listesi bu yüzden 15 saniyede birden sık istenmez.
+- **Yayımlanmamış app** taranmaz; Qlik'te görebilen kişi sol paneldeki **Yayımlanmamış app denetle** ile ister. Kendiliğinden yenilenmez, değişince ekranda yazar. 7 gün yeniden okunmazsa listeden düşer. Bulguları bilinçli işaretlenmez; app yayımlanınca taramaya girer.
 - App bütün okumalarda `OpenDoc` çağrısının `qNoData` parametresiyle, veri belleğe alınmadan açılır. Okunamayan app 60 dakikada bir ya da değişince yeniden denenir.
 
 | Ayar (`tarama`) | Ne yapar |
@@ -152,14 +159,16 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 - **Tüm app'ler:** üç görünüm vardır: App'ler, Nesneler (düzeltmeye nereden başlanacağı) ve Hata türleri (kaç app'te, kaç nesnede). Önem, hata türü, nesne tipi ve hız/doğruluk/bakım süzgeçlerinde birden çok seçim yapılır; hata türü listesinin içinde aranabilir. Sütun başlığına tıklanınca sıralanır. Süzgeç, açılan app'in içinde de geçerli kalır.
 - **Kategoriler:** Kritik, Uyarı, Bilgi, **Ayrıştırılamadı** ve **Dinamik ifade**. Ayrıştırılamadı, uygulamanın çözemediği için hiçbir kuraldan geçmeyen ifadelerdir. Dinamik ifade, metni çalışma anında üretildiği için elle bakılması gerekenlerdir; hata sayısına girmez. Qlik'in kendisi sözdizimi hatası bildirdiyse H1 (Kritik) yazılır.
 - **Son değiştiren:** app'in sayfa, ana öğe ve değişkenlerinde en son değişikliği yapan kişi (QRS `modifiedByUserName`). `INTERNAL` servis hesapları kişi sayılmaz.
-- **Nesneler ve İfadeler:** nesne ve ifade başına toplam hata sayısı yazar; kritiğe, toplama ya da ada göre sıralanır. Nesneler sayfalara göre gruplanır, istenirse tek listede sıralanır. Kişisel sayfalar ve topluluk sayfaları ayrı ayrı hariç tutulabilir. Sayfa adının yanında id'si ve **Sayfayı aç** bağlantısı vardır.
+- **Nesneler ve İfadeler:** nesne ve ifade başına toplam hata sayısı yazar; kritiğe, toplama ya da ada göre sıralanır. Nesneler sayfalara göre gruplanır, istenirse tek listede sıralanır. Sayfa adının yanında id'si ve **Sayfayı aç** bağlantısı vardır.
 - **Ayrıntı (sağ panel):** nesnenin türü ve id'si, ifadenin nesnede yazıldığı bölüm (ör. "Ölçü 2: Tahsilat › Sıralama") ve **Nesneyi aç**: nesne Qlik'te tek başına açılır (`/single/?appid=…&obj=…`). **Bu ifadedeki bütün bulgular** özeti ve sayıyı gösterir; açılınca liste gelir, tıklanan bulgu orta panelde açılır. Bağlantılar `qlik.hubUrl` boşsa görünmez; sanal proxy varsa adrese önekini ekleyin.
 - **Kurallar:** kural başına bulgular, etki ve aksiyon.
 - **Sayfada olmayanlar** (Nesneler sekmesinin altında): ana ölçüler, ana boyutlar, ana görselleştirmeler, değişkenler ve yer imleri. Bulgusu olmayanlar da listelenir; tanımı ve kullanıldığı yerler yazar. Kullanılan bir öğeden doğan bulgu, sayıya kullanıldığı nesnede bir kez girer; öğenin satırında yalnız gösterilir. "Kullanılmıyor", bu app'in nesneleri için geçerlidir; script, mashup ve uzantılar aranmaz.
-- **Yer imleri:** hangi alanlarda kaç değer seçili olduğu okunur, seçili değerlerin kendisi okunup saklanmaz (veri içerir). Modelde olmayan alan H1 bulgusu olur. Yer imi değişikliği tek başına app'i yeniden okutmaz; app'in sonraki okumasında yenilenir. Servis kullanıcısının göremediği kişisel yer imleri listelenmez.
+- **Yer imleri:** hangi alanlarda kaç değer seçili olduğu okunur, seçili değerlerin kendisi okunup saklanmaz (veri içerir). Modelde olmayan alan H1 bulgusu olur. Yer imi değişikliği tek başına app'i yeniden okutmaz; app'in sonraki okumasında yenilenir. Kişisel ve topluluk yer imleri okunmaz.
 - **Modele taşınacaklar:** script'te yapılacak iş, taslak satırı ve bu işle sadeleşecek nesne sayısı. En çok nesneyi etkileyen önce gelir.
 - **Alanlar:** veri modelindeki alanların ve tabloların bulguları (J1-J10), bellekte en çok yer kaplayan önce. Alanın tablosu, farklı değer sayısı ve bellekteki boyutu yazar.
-- **Bilinçli işaretleme:** geliştirici nedenini yazıp onaya gönderir. Onaylanana kadar hata sayılır. Onaylanınca hata sayılarından düşer; kendi kategorisinde "onaylı bilinçli" etiketiyle ve ayrıca **Bilinçliler** sekmesinde görünür. Reddedilirse hata olarak kalır. İşaret istenirse app'teki bütün aynı parçalara uygulanır; ifadenin o parçası değişirse düşer. 1.4 öncesi işaretler onay bekliyor sayılır.
+- **Bilinçli işaretleme:** geliştirici nedenini yazıp onaya gönderir. Onaylanana kadar hata sayılır. Onaylanınca hata sayılarından düşer; kendi kategorisinde "onaylı bilinçli" etiketiyle ve ayrıca **Bilinçliler** sekmesinde görünür. Reddedilirse hata olarak kalır. İşaret istenirse app'teki bütün aynı parçalara uygulanır; 1.4 öncesi işaretler onay bekliyor sayılır.
+- **İşaretli ifade değişince** işaret yeniden onaya düşer, bulgu onaylanana kadar hata sayılır ve onaylayan eski ile yeni hali birlikte görür. Bakılanlar: ifadenin tamamı ve ona giren bütün değişkenlerin tanımı (iç içe olanlar dahil); ifadesi olmayan bulguda nesnenin boyutları ve ölçü sayısı, alanda tabloları ve türü. Yalnız boşluk ya da açıklama farkı düşürmez. App geneli işaretten sonra aynı parçayla eklenen yeni ifade de onaya düşer. İfade eski haline dönerse onay geri gelir. **Düşürmeyenler:** verinin büyümesi ve ifade aynı kalırken yalnız veri modelinin değişmesi. 1.10 öncesi işaretlerde metin saklı değildi; yeni sürümün ilk okuduğu hali başlangıç sayılır.
+- **İfade dene:** app'in başlığındaki düğme. Yapıştırılan ifade, app'in değişkenleri, veri modeli ve öteki ifadeleriyle denetlenir; grafiğin boyutları yazılırsa ölçü ile boyutun ilişkisine bakan kurallar da çalışır. Qlik'e gidilmez, ifade hesaplanmaz ve saklanmaz. Qlik'in kendi sözdizimi kontrolü burada çalışmaz.
 - **Kural rehberi:** her kuralın açıklaması, örneği, etkisi, aksiyonu ve gerçek Qlik'te ölçülen sonucu (hatalı ve önerilen yazımın rakamı, kaç kat hızlı olduğu, Engine sürümü). Bulgunun ayrıntısındaki **Kural bilgisi ve test sonucu** bağlantısıyla da açılır. Ölçülmeyen kuralda bu yazar. Sonuçlar kök klasördeki `kural-kanit.json` dosyasından okunur; dosya değişince yeniden başlatmak gerekmez. Hız, Doğruluk ve Bakım düğmeleriyle süzülür.
 - **Kural ayarları:** kuralı kapatma, önemini değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
 

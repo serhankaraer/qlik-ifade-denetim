@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, dizinAppleri, dizinKurallari, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, say, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
+import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, dizinAppleri, dizinKurallari, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, say, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
 const kural = new Map<string, Kural>([['A1', { id: 'A1', ad: 'Toplam içinde If', tur: 'hiz' } as Kural], ['G4', { id: 'G4', ad: 'Aynı başlık', tur: 'dogruluk' } as Kural]]);
 const s = {
-  nesneler: [{ id: 'n1', baslik: 'İptal', sayfa: 'Özet' }, { id: 'n2', baslik: 'Taslak', sayfa: 'Kişisel', sayfaDurum: 'kisisel' }],
+  nesneler: [{ id: 'n1', baslik: 'İptal', sayfa: 'Özet' }, { id: 'n2', baslik: 'Taslak', sayfa: 'Kişisel' }],
   ifadeler: [{ metin: 'Sum(X)' }],
   bulgular: [b('1', 'G4', 'uyari', 'n1'), b('2', 'A1', 'kritik', 'n2'), b('3', 'A1', 'kritik', 'n1', { bilincli: { kapsam: 'nesne', not: '', kim: '', zaman: '', durum: 'onayli' } })],
   modelIsleri: [{ anahtar: 'x', bulgular: ['2', '3'], onem: 'kritik' }, { anahtar: 'y', bulgular: ['3'], onem: 'kritik' }],
@@ -19,13 +19,12 @@ describe('süzgeç ve gruplama', () => {
     expect(bulguSuz(s, { ...BOS_SUZGEC, onayliHaric: true }, kural).map((x) => x.id)).toEqual(['1', '2']);
     expect(isaretBazinda(l).map((x) => [x.durum, x.bulgular.length])).toEqual([['onayli', 1]]);
   });
-  it('hata türü, nesne tipi, topluluk ve onay bekleyen süzgeçleri', () => {
-    const x = { ...s, nesneler: [{ id: 'n1', baslik: 'A', tip: 'kpi', sayfaDurum: 'topluluk' }, { id: 'n2', baslik: 'B', tip: 'table' }], bulgular: [b('1', 'G4', 'uyari', 'n1'), b('2', 'A1', 'kritik', 'n2', { bilincli: { kapsam: 'nesne', not: '', kim: '', zaman: '' } })] } as unknown as Sonuc;
+  it('hata türü, nesne tipi ve onay bekleyen süzgeçleri', () => {
+    const x = { ...s, nesneler: [{ id: 'n1', baslik: 'A', tip: 'kpi' }, { id: 'n2', baslik: 'B', tip: 'table' }], bulgular: [b('1', 'G4', 'uyari', 'n1'), b('2', 'A1', 'kritik', 'n2', { bilincli: { kapsam: 'nesne', not: '', kim: '', zaman: '' } })] } as unknown as Sonuc;
     const id = (f: Partial<Suzgec>) => bulguSuz(x, { ...BOS_SUZGEC, ...f }, kural).map((y) => y.id);
     expect(id({ kural: ['A1', 'G4'] })).toEqual(['1', '2']);
     expect(id({ kural: ['G4'] })).toEqual(['1']);
     expect(id({ tip: ['table'] })).toEqual(['2']);
-    expect(id({ toplulukHaric: true })).toEqual(['2']);
     expect(id({ bekleyen: true })).toEqual(['2']);
   });
   it('ifade ve nesne: toplam ya da kritik sıralaması', () => {
@@ -40,20 +39,19 @@ describe('süzgeç ve gruplama', () => {
   });
   it('bütün app’lerde arama: kaç app, kaç nesne', () => {
     const appler = [{ id: 'a', ad: 'A' }, { id: 'c', ad: 'C' }] as AppOzet[];
-    const d: AramaDizini = { appler: { a: [{ id: 'n1', baslik: 'X', tip: 'kpi', b: [['A1', 'kritik', 2, 1], ['G4', 'uyari', 1, 0]] }, { id: 'n2', baslik: 'Y', tip: 'table', sayfaDurum: 'topluluk', b: [['A1', 'kritik', 1, 0]] }], c: [{ id: 'n3', baslik: 'Z', tip: 'kpi', b: [['A1', 'kritik', 1, 0]] }], gizli: [{ id: 'n4', baslik: 'Q', tip: 'kpi', b: [['A1', 'kritik', 9, 0]] }] } };
+    const d: AramaDizini = { appler: { a: [{ id: 'n1', baslik: 'X', tip: 'kpi', b: [['A1', 'kritik', 2, 1], ['G4', 'uyari', 1, 0]] }, { id: 'n2', baslik: 'Y', tip: 'table', b: [['A1', 'kritik', 1, 0]] }], c: [{ id: 'n3', baslik: 'Z', tip: 'kpi', b: [['A1', 'kritik', 1, 0]] }], gizli: [{ id: 'n4', baslik: 'Q', tip: 'kpi', b: [['A1', 'kritik', 9, 0]] }] } };
     const f = (x: Partial<Suzgec>) => ({ ...BOS_SUZGEC, ...x });
     const l = dizinSuz(d, appler, BOS_SUZGEC, kural);
     expect(dizinKurallari(l, BOS_SUZGEC, kural).map((x) => [x.kural.id, x.app, x.nesne, toplam(x.sayi)])).toEqual([['A1', 2, 3, 4], ['G4', 1, 1, 1]]);
     expect(dizinAppleri(l).get('a')).toMatchObject({ nesne: 2, sayi: { kritik: 3, uyari: 1 } });
     expect(dizinSuz(d, appler, f({ tip: ['kpi'], onem: ['kritik'] }), kural).map((x) => x.nesne.id)).toEqual(['n1', 'n3']);
-    expect(dizinSuz(d, appler, f({ toplulukHaric: true, kural: ['A1'] }), kural).map((x) => x.nesne.id)).toEqual(['n1', 'n3']);
+    expect(dizinSuz(d, appler, f({ tip: ['kpi'], kural: ['A1'] }), kural).map((x) => x.nesne.id)).toEqual(['n1', 'n3']);
     expect(dizinSuz(d, appler, f({ bekleyen: true }), kural).map((x) => toplam(x.sayi))).toEqual([1]);
     expect(dizinSuz(d, appler, f({ q: 'başlık' }), kural).map((x) => x.nesne.id)).toEqual(['n1']);
   });
   it('Türkçe arama, tür, kişisel sayfa', () => {
     expect(bulguSuz(s, { ...BOS_SUZGEC, q: 'iptal' }, kural).map((x) => x.id)).toEqual(['1', '3']);
     expect(bulguSuz(s, { ...BOS_SUZGEC, tur: ['hiz'] }, kural).map((x) => x.id)).toEqual(['2', '3']);
-    expect(bulguSuz(s, { ...BOS_SUZGEC, kisiselHaric: true }, kural).map((x) => x.id)).toEqual(['1', '3']);
   });
   it('kritik olan önce; bilinçli bulgusu kalan model işi düşer', () => {
     const l = bulguSuz(s, BOS_SUZGEC, kural);
@@ -118,4 +116,18 @@ it('kanıt: aynı test iki sürümde ölçüldüyse yan yana gelir', () => {
   expect(t.satirlar.map((s) => [s.ifade, ...s.deger.map((y) => y?.sonuc)])).toEqual([['A', '0', '5'], ['B', undefined, '9']]);
   expect(kanitGrupla(d, 'A1')).toEqual([]);
   expect([katYaz(11.2), katYaz(4.9), katYaz(0.5), katYaz(1)]).toEqual(['11 kat hızlı', '4,9 kat hızlı', '2 kat yavaş', 'fark yok']);
+});
+
+it('boyut listesi: fonksiyon, köşeli parantez ve tırnak içindeki virgül ayırmaz', () => {
+  expect(boyutListesi(" SubeAd, =Date(Tarih, 'YYYY,MM'),[Ad, Soyad],, Ay) ,B")).toEqual(['SubeAd', "=Date(Tarih, 'YYYY,MM')", '[Ad, Soyad]', 'Ay)', 'B']);
+});
+
+it('değişiklik satırları: yalnız değişenler, farkın yeri', () => {
+  const l = degisimSatirlari({ onayliydi: true, eski: { nesne: 'n', metin: 'Sum(A)/$(v)', tanimlar: { v: '100', w: '1' } }, yeni: { nesne: 'n', metin: 'Sum(AB)/$(v)', tanimlar: { v: '1000', z: '2', w: '1' } } });
+  expect(l).toEqual([
+    { ad: 'İfade', eski: 'Sum(A)/$(v)', yeni: 'Sum(AB)/$(v)', fark: [[5, 5], [5, 6]] },
+    { ad: 'v değişkeni', eski: '100', yeni: '1000', fark: [[3, 3], [3, 4]] },
+    { ad: 'z değişkeni', eski: undefined, yeni: '2', fark: undefined },
+  ]);
+  expect(degisimSatirlari({ onayliydi: true, yeni: { nesne: 'n', metin: 'X' } })).toEqual([]);
 });

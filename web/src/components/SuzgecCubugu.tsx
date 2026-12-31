@@ -37,8 +37,6 @@ export function SuzgecCubugu({ f, setF, sayi, kurallar, tipler, kural, children 
       <MultiSelect all="Tüm nesne tipleri" title="Nesne tipi" groups={[{ options: [...tipler].sort((a, b) => a[0].localeCompare(b[0], 'tr')).map(([t, n]) => ({ value: t, label: `${t} (${sayiYaz(n)})` })) }]} value={f.tip} onChange={(v) => setF({ ...f, tip: v })} etiket={(v) => v} />
       <MultiSelect all="Hız, doğruluk, bakım" groups={[{ options: (Object.keys(TUR_AD) as Kural['tur'][]).map((k) => ({ value: k, label: TUR_AD[k] })) }]} value={f.tur} onChange={(v) => setF({ ...f, tur: v as Kural['tur'][] })} />
       <input className="ara" type="search" placeholder={children ? 'Nesne, ifade ya da hata türü ara' : 'Nesne, sayfa ya da hata türü ara'} value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
-      <label className="chk"><input type="checkbox" checked={f.kisiselHaric} onChange={(e) => setF({ ...f, kisiselHaric: e.target.checked })} /> Kişisel sayfalar hariç</label>
-      <label className="chk"><input type="checkbox" checked={f.toplulukHaric} onChange={(e) => setF({ ...f, toplulukHaric: e.target.checked })} /> Topluluk sayfaları hariç</label>
       <label className="chk"><input type="checkbox" checked={f.bekleyen} onChange={(e) => setF({ ...f, bekleyen: e.target.checked })} /> Yalnız onay bekleyenler</label>
       {children}
       {suzgecVar(f) && <button onClick={() => setF(BOS_SUZGEC)}>Süzgeci temizle</button>}

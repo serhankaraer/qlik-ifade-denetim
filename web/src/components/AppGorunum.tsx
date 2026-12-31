@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { alanBazinda, baytYaz, bekliyor, bulguSuz, ifadeBazinda, isaretBazinda, ISARET_AD, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, onayli, say, sayfaAdresi, sayfaBazinda, sayiYaz, sinifMi, SIRA_AD, suzgecVar, TUR_AD, zaman, type NesneGrubu, type Sira, type Suzgec } from '../suz';
-import type { Bulgu, IfadeOzet, Kural, NesneOzet, Sonuc } from '../tipler';
+import type { AppOzet, Bulgu, IfadeOzet, Kural, NesneOzet, Sonuc } from '../tipler';
 import { BolumYazi } from './BulguDetay';
 import { Kopyala, Liste, Onemli, Renkli, Sayilar } from './Parcalar';
 import { SuzgecCubugu } from './SuzgecCubugu';
@@ -29,10 +29,13 @@ interface Props {
   onKural: (id: string) => void;
   tam: boolean;
   onTam: () => void;
+  /** listedeki güncel hali: okuma sürüyor mu */
+  ozet?: AppOzet;
+  onOku: () => void;
+  onDene: () => void;
 }
-const DURUM = { genel: '', topluluk: 'topluluk sayfası', kisisel: 'kişisel sayfa' };
 
-export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen, secili, git, hubUrl, onSec, onKural, tam, onTam }: Props) {
+export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen, secili, git, hubUrl, onSec, onKural, tam, onTam, ozet, onOku, onDene }: Props) {
   const l = useMemo(() => bulguSuz(s, f, kural), [s, f, kural]);
   const nesneler = useMemo(() => nesneBazinda(s, l, duzen.sira).filter((g) => !g.nesne.grup), [s, l, duzen.sira]);
   const ifadeler = useMemo(() => ifadeBazinda(s, l, duzen.sira), [s, l, duzen.sira]);
@@ -64,6 +67,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
   }, [git]);
   const ad = useMemo(() => new Map(s.nesneler.map((n) => [n.id, n])), [s]);
   const a = s.app;
+  const okunuyor = ozet?.durum === 'beklemede' || ozet?.durum === 'okunuyor';
   const suzgecli = suzgecVar(f);
   const var_ = (l: Bulgu[]) => l.some((b) => b.id === secili);
 
@@ -129,16 +133,21 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
         <div>
           <h2>{a.ad}</h2>
           <span className="muted">
-            {[a.stream, `${sayiYaz(s.nesneler.filter((n) => !n.grup).length)} nesne`, `${sayiYaz(s.ifadeler.length)} ifade`, s.modelOzet && `model: ${sayiYaz(s.modelOzet.tablo)} tablo, ${sayiYaz(s.modelOzet.alan)} alan`, `okundu: ${zaman(a.okundu)}`].filter(Boolean).join(' · ')}
+            {[a.stream ?? (a.yayimsiz && 'yayımlanmamış'), `${sayiYaz(s.nesneler.filter((n) => !n.grup).length)} nesne`, `${sayiYaz(s.ifadeler.length)} ifade`, s.modelOzet && `model: ${sayiYaz(s.modelOzet.tablo)} tablo, ${sayiYaz(s.modelOzet.alan)} alan`, `okundu: ${zaman(a.okundu)}`].filter(Boolean).join(' · ')}
           </span>
         </div>
+        <div className="baslik-dugme">
+        <button onClick={onDene} title="Yazacağınız ifadeyi bu app'in değişkenleri ve modeliyle, nesneye koymadan denetler">İfade dene</button>
+        <button onClick={onOku} disabled={okunuyor} title="App'i Qlik'ten hemen yeniden okur; sonraki taramayı beklemez">{okunuyor ? 'Okunuyor…' : 'Yeniden oku'}</button>
         <button className="pbtn" onClick={onTam} title={tam ? 'Tam ekrandan çık (Esc)' : 'Tam ekran'}>{tam ? '❐' : '⛶'}</button>
+        </div>
       </div>
       {s.modelHata && (
         <div className="banner" title={s.modelHata}>
           Veri modeli okunamadı. Modele bakan kurallar (D1, D7-D9, D11, D15, B6, C9, E1, E9, E13, J1-J10 ve H1'in alan kontrolü) bu app'te çalışmadı ya da eksik çalıştı. Neden: {s.modelHata}
         </div>
       )}
+      {ozet?.eski && ozet.istek && !okunuyor && <div className="banner">App bu okumadan sonra değişti. Yayımlanmamış app kendiliğinden yenilenmez, Yeniden oku'ya basın.</div>}
       {a.hata && <div className="banner">Son okuma hata verdi, eski sonuç gösteriliyor: {a.hata}</div>}
       {s.okunamayan && <div className="banner">{s.okunamayan.sayi} nesne okunamadı ({s.okunamayan.ilk}). Alan kuralları (J1-J3) bütün nesneleri görmeyi gerektirdiği için çalışmadı.</div>}
       <div className="toolbar">
@@ -175,7 +184,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                 bas={
                   <>
                     <b>{p.ad}</b>
-                    <span className="muted">{[p.durum && DURUM[p.durum], `${sayiYaz(p.nesneler.length)} nesne`].filter(Boolean).join(' · ')}</span>
+                    <span className="muted">{sayiYaz(p.nesneler.length)} nesne</span>
                   </>
                 }
                 son={<Sayilar s={p.sayi} top />}
@@ -225,7 +234,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                       <li key={b.id} className={`bulgu ${b.id === secili ? 'on' : ''}`} onClick={() => onSec(b)}>
                         <Onemli o={b.onem} kisa />
                         <div className="b-ic">
-                          <div className="b-ad"><b>{ad.get(b.nesneId)?.baslik}</b> <span className="muted">{kisaAd(kural.get(b.kural))}</span> <span className="kod">{b.kural}</span></div>
+                          <div className="b-ad"><b>{ad.get(b.nesneId)?.baslik}</b> <span className="muted">{kisaAd(kural.get(b.kural))}</span> <span className="kod">{b.kural}</span>{b.bilincli!.degisim && bekliyor(b) && <span className="rozet bekleyen">{b.bilincli!.degisim.eski ? 'değişti, eski ve yeni sağ panelde' : 'işaretten sonra eklenen yer'}</span>}</div>
                           <div className="muted">{b.bilincli!.not || 'neden yazılmamış'}{b.bilincli!.onay?.not && ` · ${b.bilincli!.onay.not}`}</div>
                         </div>
                         <span className="muted small yer nw">{[b.bilincli!.kim, zaman(b.bilincli!.zaman)].filter(Boolean).join(', ')}{b.bilincli!.onay && <><br />{[b.bilincli!.onay.kim, zaman(b.bilincli!.onay.zaman)].filter(Boolean).join(', ')}</>}</span>
@@ -374,11 +383,11 @@ const Katman = ({ i }: { i: IfadeOzet }) => ((i.katman ?? 0) > 1 ? <span classNa
 
 const ISARET_ACIKLAMA = { bekliyor: 'onaylanana kadar hata sayılır', onayli: 'hata sayılarına girmez, kendi kategorisinde de görünür', red: 'hata olarak kalır' };
 function Isaret({ b }: { b: Bulgu }) {
-  return b.bilincli ? <span className={`rozet ${bekliyor(b) ? 'bekleyen' : ''}`}>{ISARET_AD[b.bilincli.durum ?? 'bekliyor'].toLocaleLowerCase('tr')}</span> : null;
+  return b.bilincli ? <span className={`rozet ${bekliyor(b) ? 'bekleyen' : ''}`}>{ISARET_AD[b.bilincli.durum ?? 'bekliyor'].toLocaleLowerCase('tr')}{b.bilincli.degisim && bekliyor(b) ? (b.bilincli.degisim.eski ? ': ifade değişti' : ': yeni yer') : ''}</span> : null;
 }
 const SECIM = (x: { alan: string; sayi?: number; arama?: string; durum?: string }) => `${x.durum ? `${x.durum}: ` : ''}${x.alan}${x.arama ? ` araması ${x.arama}` : x.sayi ? ` (${sayiYaz(x.sayi)} değer)` : ''}`;
 const ogeOzeti = (n: NesneOzet) => (n.secimler ? n.secimler.map((x) => x.alan).join(', ') : (n.tanim ?? n.tip));
-const kullanimYazi = (n: NesneOzet) => (n.grup === 'yerImi' ? (n.sayfaDurum ? { genel: 'genel', topluluk: 'topluluk', kisisel: 'kişisel' }[n.sayfaDurum] : '') : n.kullanan?.length ? `${sayiYaz(n.kullanan.length)} yerde kullanılıyor` : 'kullanılmıyor');
+const kullanimYazi = (n: NesneOzet) => (n.grup === 'yerImi' ? '' : n.kullanan?.length ? `${sayiYaz(n.kullanan.length)} yerde kullanılıyor` : 'kullanılmıyor');
 
 function OgeTanimi({ n, ad }: { n: NesneOzet; ad: Map<string, NesneOzet> }) {
   return (

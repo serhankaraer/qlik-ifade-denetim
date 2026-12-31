@@ -1,11 +1,11 @@
 {
-  "_aciklama": "Kim hangi app'leri görür. gruplar: AD grubu (memberOf CN adı); kullanicilar: AD kullanıcı adı. Her satır: ortamlar, streamler, appler (id ya da ad) görünürlük verir, haricStreamler ve haricAppler o satırın verdiğinden çıkarır. \"*\" hepsi. Kullanıcıya birden çok satır uyuyorsa herhangi birinin gösterdiği app görünür; bir satırın ortamı ile öbürünün stream'i birleşmez. Aynı satırda appler'e yazılan app, stream'i hariç olsa da görünür; haricAppler hepsinden üstündür. gelistirici: true olan satırın gösterdiği app'lerde bulguyu bilinçli işaretler; onaylayan: true olan satırın app'lerinde bu işaretleri onaylar ya da reddeder. yonetici: kural ayarlarını değiştirir, iki rolü de taşır. Kimse kendi işaretini onaylayamaz. Dosya değişince yeniden başlatmadan okunur. auth.mode=none iken kullanılmaz.",
+  "_aciklama": "Kullanıcı, Qlik'te kendi yetkisiyle gördüğü app'leri burada hiçbir satır olmadan görür. Satırlar bunun üstüne eklenir. gruplar: AD grubu (memberOf CN adı); kullanicilar: AD kullanıcı adı. ortamlar: satırın geçerli olduğu ortamlar (yazılması gerekir, \"*\" hepsi). streamler, appler (id ya da ad): Qlik'te görmese de gösterilecekler; \"*\" taranan her şeyi açar. haricStreamler, haricAppler: Qlik'te görse de gösterilmeyecekler. Roller: gelistirici bulguyu bilinçli işaretler, onaylayan bu işaretleri onaylar ya da reddeder, yonetici kural ayarlarını değiştirir ve iki rolü de taşır. Stream ve app yazmayan satırın rolü kullanıcının Qlik'te gördüğü bütün app'lerde, yazanınki yalnız o satırın gösterdiği app'lerde geçer. Kimse kendi işaretini onaylayamaz. Dosya değişince yeniden başlatmadan okunur; bozuksa kimse app göremez.",
   "gruplar": {
-    "QS_Yonetici": { "ortamlar": ["*"], "streamler": ["*"], "yonetici": true },
-    "QS_Ekip_Operasyon": { "ortamlar": ["prod"], "streamler": ["Operasyon"], "appler": [], "haricAppler": [], "gelistirici": true },
-    "QS_Ifade_Onay": { "ortamlar": ["prod"], "streamler": ["*"], "onaylayan": true }
+    "QS_Yonetici": { "ortamlar": ["*"], "yonetici": true },
+    "QS_Ekip_Operasyon": { "ortamlar": ["prod"], "gelistirici": true },
+    "QS_Ifade_Onay": { "ortamlar": ["prod"], "onaylayan": true }
   },
   "kullanicilar": {
-    "ornek.kullanici": { "ortamlar": ["prod"], "streamler": [], "appler": ["Şube Karnesi"] }
+    "ornek.kullanici": { "ortamlar": ["prod"], "appler": ["Şube Karnesi"] }
   }
 }

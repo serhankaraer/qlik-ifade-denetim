@@ -25,6 +25,12 @@ export function sertifikaOku(cfg: QlikConfig): Sertifika {
 }
 export const kullaniciBasligi = (cfg: QlikConfig) => ({ 'X-Qlik-User': `UserDirectory=${cfg.userDirectory}; UserId=${cfg.userId}`, ...cfg.headers });
 
+/** Giriş yapan kullanıcının kimliği; ayardaki ek başlıklar bunu değiştiremez */
+export const kisiBasligi = (cfg: QlikConfig, kim: { dizin: string; ad: string }) => ({
+  ...Object.fromEntries(Object.entries(cfg.headers).filter(([k]) => k.toLowerCase() !== 'x-qlik-user')),
+  'X-Qlik-User': `UserDirectory=${kim.dizin}; UserId=${kim.ad}`,
+});
+
 /** Sertifikalı GET (yalnız okuma: bu uygulamada başka yöntem yoktur) */
 export function getirici(cfg: QlikConfig, taban: string, s?: Sertifika): (yol: string) => Promise<Yanit> {
   const isHttps = taban.startsWith('https:');

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { katmanlar } from '../../../server/src/ifade/ac';
 import { kararVer } from '../api';
-import { baytYaz, bekliyor, ISARET_AD, nesneAdresi, onayli, say, sayiYaz, sinifMi, TUR_AD, zaman } from '../suz';
-import type { Bulgu, IfadeOzet, Kural, Oneri, Sonuc } from '../tipler';
+import { baytYaz, bekliyor, degisimSatirlari, ISARET_AD, nesneAdresi, onayli, say, sayiYaz, sinifMi, TUR_AD, zaman } from '../suz';
+import type { Bulgu, IfadeOzet, Isaret, Kural, Oneri, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
 import { Kopyala, Onemli, Renkli, Sayilar } from './Parcalar';
 
-export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti, onKural }: { /** kural rehberini açar */ onKural: (id: string) => void; s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; kim: string; hubUrl?: string; /** orta panelde bulguya gider */ onGit: (b: Bulgu) => void; onNesne: (id: string) => void; onDegisti: () => void }) {
+export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti, onKural, deneme }: { /** yapıştırılan ifade: nesnesi ve bilinçli işareti yok */ deneme?: boolean; /** kural rehberini açar */ onKural: (id: string) => void; s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; kim: string; hubUrl?: string; /** orta panelde bulguya gider */ onGit: (b: Bulgu) => void; onNesne: (id: string) => void; onDegisti: () => void }) {
   if (!b) return <div className="details muted">Ayrıntısını görmek için listeden bir bulgu seçin.</div>;
   const k = kural.get(b.kural);
   const n = s.nesneler.find((x) => x.id === b.nesneId);
@@ -15,7 +15,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
   const is = s.modelIsleri.find((x) => x.bulgular.includes(b.id));
   return (
     <div className="details">
-      <h3>{n?.baslik}</h3>
+      {!deneme && <><h3>{n?.baslik}</h3>
       <dl className="nerede">
         <dt>{n?.alan ? 'Tür' : 'Nesne'}</dt>
         <dd>
@@ -41,7 +41,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
           </>
         )}
         {!!n?.boyutlar.length && n.grup !== 'yerImi' && <><dt>Boyutlar</dt><dd>{n.boyutlar.join(', ')}</dd></>}
-      </dl>
+      </dl></>}
 
       {i && (
         <>
@@ -49,7 +49,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
         </>
       )}
 
-      {i && <Otekiler s={s} b={b} kural={kural} onGit={onGit} />}
+      {i && !deneme && <Otekiler s={s} b={b} kural={kural} onGit={onGit} />}
 
       <h4>Bulgu</h4>
       <p><Onemli o={b.onem} /> <b>{kisaAd(k)}</b> <span className="kod">{b.kural}</span> <span className="muted">{k && TUR_AD[k.tur]}</span></p>
@@ -102,7 +102,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
           </ul>
         </>
       )}
-      <KararKutusu key={b.id} s={s} b={b} kim={kim} onDegisti={onDegisti} />
+      {deneme ? null : s.app.istek ? <div className="karar"><p className="muted small">Yayımlanmamış app'te bulgu bilinçli işaretlenmez; app yayımlanıp taranınca işaretlenebilir.</p></div> : <KararKutusu key={b.id} s={s} b={b} kim={kim} onDegisti={onDegisti} />}
     </div>
   );
 }
@@ -222,6 +222,33 @@ function Otekiler({ s, b, kural, onGit }: { s: Sonuc; b: Bulgu; kural: Map<strin
   );
 }
 
+/** İşaretten sonra değişen yazım: eski ve yeni yan yana (dar panelde alt alta), farklı kısım işaretli */
+function Degisim({ d }: { d: NonNullable<Isaret['degisim']> }) {
+  const satirlar = degisimSatirlari(d);
+  return (
+    <div className="degisim">
+      <p className="not">
+        {d.eski ? `${d.onayliydi ? 'Onaydan' : 'İşaretten'} sonra değişti; yeniden onay gerekiyor.` : `Aynı parça ${d.onayliydi ? 'onaydan' : 'işaretten'} sonra bu ifadeye de yazılmış; app geneli işaret onu kapsamıyor, ayrıca onay gerekiyor.`}
+      </p>
+      {satirlar.map((x) => (
+        <div key={x.ad}>
+          <p><b>{x.ad}</b></p>
+          <div className="yanyana">
+            <Yazim ad="Eski" sinif="eski" metin={x.eski} fark={x.fark?.[0]} />
+            <Yazim ad="Yeni" sinif="yeni" metin={x.yeni} fark={x.fark?.[1]} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+const Yazim = ({ ad, sinif, metin, fark }: { ad: string; sinif: string; metin?: string; fark?: [number, number] }) => (
+  <div>
+    <span className="muted small">{ad}</span>
+    {metin === undefined ? <p className="muted">yok</p> : <pre className={`ifade ${sinif}`}><Renkli metin={metin} bas={fark?.[0]} son={fark?.[1]} /></pre>}
+  </div>
+);
+
 function KararKutusu({ s, b, kim, onDegisti }: { s: Sonuc; b: Bulgu; kim: string; onDegisti: () => void }) {
   const [acik, setAcik] = useState(false);
   const [not, setNot] = useState('');
@@ -236,7 +263,7 @@ function KararKutusu({ s, b, kim, onDegisti }: { s: Sonuc; b: Bulgu; kim: string
     setMesgul(true);
     setHata(undefined);
     try {
-      await kararVer({ ortam: s.ortam, app: s.app.id, bulgu: b.id, islem, kapsam, not });
+      await kararVer({ ortam: s.ortam, app: s.app.id, bulgu: b.id, islem, kapsam, not, ozet: k?.ozet });
       setAcik(false);
       setNot('');
       onDegisti();
@@ -255,9 +282,10 @@ function KararKutusu({ s, b, kim, onDegisti }: { s: Sonuc; b: Bulgu; kim: string
           <b>{ISARET_AD[k.durum ?? 'bekliyor']}</b>{k.kapsam === 'app' ? " (app'teki bütün aynı parçalar)" : ''}: {k.not || 'neden yazılmamış'}
           <br />
           <span className="muted small">İşaretleyen: {[k.kim, zaman(k.zaman)].filter(Boolean).join(', ')}</span>
-          {k.onay && <><br /><span className="muted small">{k.durum === 'red' ? 'Reddeden' : 'Onaylayan'}: {[k.onay.kim, zaman(k.onay.zaman), k.onay.not].filter(Boolean).join(', ')}</span></>}
+          {k.onay && <><br /><span className="muted small">{k.degisim ? 'Önceki karar' : k.durum === 'red' ? 'Reddeden' : 'Onaylayan'}: {[k.onay.kim, zaman(k.onay.zaman), k.onay.not].filter(Boolean).join(', ')}</span></>}
         </p>
       )}
+      {k?.degisim && <Degisim d={k.degisim} />}
       {bekliyor(b) && yetki.onaylar && kendi && <p className="muted small">Kendi işaretiniz; başka bir onaylayan onaylamalı.</p>}
       {bekliyor(b) && yetki.onaylar && !kendi && (
         <>
@@ -274,7 +302,7 @@ function KararKutusu({ s, b, kim, onDegisti }: { s: Sonuc; b: Bulgu; kim: string
             <label className="chk"><input type="checkbox" checked={kapsam === 'app'} onChange={(e) => setKapsam(e.target.checked ? 'app' : 'nesne')} /> App'teki {ayni} aynı parçanın hepsini işaretle</label>
           )}
           <div className="row"><button className="primary" disabled={mesgul || !not.trim()} onClick={() => yap('isaretle')}>Onaya gönder</button><button onClick={() => setAcik(false)}>Vazgeç</button></div>
-          <p className="muted small">Onaylanana kadar hata sayılır. Onaylanınca sayılardan düşer, kendi kategorisinde etiketiyle ve Bilinçliler sekmesinde görünür. İfadenin bu parçası değişirse işaret düşer.</p>
+          <p className="muted small">Onaylanana kadar hata sayılır. Onaylanınca sayılardan düşer, kendi kategorisinde etiketiyle ve Bilinçliler sekmesinde görünür. İfade ya da kullandığı bir değişken değişirse işaret yeniden onaya düşer; onaylayan eski ve yeni halini görür.</p>
         </>
       )}
       {!k && !yetki.isaretler && <p className="muted small">Bulguyu bilinçli işaretlemek için geliştirici rolü gerekir.</p>}

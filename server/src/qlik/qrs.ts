@@ -14,7 +14,7 @@ const IFADELI = new Set(['sheet', 'masterobject', 'dimension', 'measure', 'gener
 const TUR_SUZGECLERI = ["objectType eq 'sheet'", "objectType eq 'masterobject'", "objectType eq 'dimension'", "objectType eq 'measure'", "objectType eq 'genericvariableentry' or objectType eq 'GenericVariableEntry' or objectType eq 'variable'"];
 /** Nesne listesi hiç okunamıyorsa bu süre yeniden denenmez */
 const BEKLE_MS = 3600_000;
-const nesneListesi = (filter?: string) => new SyncedList<QrsAppObject>({ endpoint: 'app/object', filter, keys: ['objectType', 'modifiedDate', 'modifiedByUserName', 'app'], dates: [['modifiedDate']] });
+const nesneListesi = (filter?: string) => new SyncedList<QrsAppObject>({ endpoint: 'app/object', filter, keys: ['objectType', 'modifiedDate', 'modifiedByUserName', 'approved', 'app'], dates: [['modifiedDate']] });
 
 /** "SIRKET\ali" → "ali"; yükleme ve eşitleme yapan INTERNAL hesapları kişi sayılmaz */
 export const kisi = (x?: string) => (!x || /^INTERNAL\\/i.test(x) ? undefined : x.replace(/^.*\\/, ''));
@@ -102,9 +102,12 @@ export class QrsListesi {
     if (!nesneli) uyari = `Sayfa, ana öğe ve değişkenlerin değişiklik zamanı QRS'ten okunamadı; app kaydının değişiklik zamanı kullanılıyor. Neden: ${this.nesneHata}`;
     const parca = new Map<string, string[]>();
     const son = new Map<string, { t: string; kim: string }>();
+    const yayinda = new Set(this.appler.values.filter((x) => x.stream?.name).map((x) => x.id));
     if (nesneli)
       for (const x of this.parcali ? this.parcali.flatMap((y) => y.values) : this.nesneler.values) {
         if (!x.app?.id || !IFADELI.has(String(x.objectType ?? '').toLowerCase())) continue;
+        // denetlenmeyen sayfadaki değişiklik app'i yeniden okutmaz
+        if (x.approved === false && String(x.objectType).toLowerCase() === 'sheet' && yayinda.has(x.app.id)) continue;
         const l = parca.get(x.app.id);
         const s = `${x.id}@${x.modifiedDate ?? ''}`;
         if (l) l.push(s);
@@ -113,6 +116,6 @@ export class QrsListesi {
         if (kim && (x.modifiedDate ?? '') >= (son.get(x.app.id)?.t ?? '')) son.set(x.app.id, { t: x.modifiedDate ?? '', kim });
       }
     this.log.log(`Liste okundu: ${[a, ...n].map((x) => `${x.endpoint} ${x.ms} ms ${x.full ? 'tümü' : 'değişen'} ${x.rows}`).join(', ')}`);
-    return { uyari, appler: this.appler.values.map((x) => ({ ...x, degistiren: son.get(x.id)?.kim ?? kisi(x.modifiedByUserName), imza: nesneli ? createHash('sha1').update((parca.get(x.id) ?? []).sort().join()).digest('base64url') : `m${x.modifiedDate}` })) };
+    return { uyari, appler: this.appler.values.map((x) => ({ ...x, degistiren: son.get(x.id)?.kim ?? kisi(x.modifiedByUserName), imza: nesneli ? createHash('sha1').update((parca.get(x.id) ?? []).sort().join() + (yayinda.has(x.id) ? '' : '|yayimsiz')).digest('base64url') : `m${x.modifiedDate}` })) };
   }
 }

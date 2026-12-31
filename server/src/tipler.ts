@@ -55,7 +55,6 @@ export interface HamYerImi {
   id: string;
   ad: string;
   aciklama?: string;
-  durum: 'genel' | 'topluluk' | 'kisisel';
   secimler: YerImiSecimi[];
 }
 export interface HamNesne {
@@ -64,8 +63,6 @@ export interface HamNesne {
   baslik: string;
   sayfaId?: string;
   sayfa?: string;
-  /** sayfa yayımlanmış/topluluk mu, kişisel mi */
-  sayfaDurum?: 'genel' | 'topluluk' | 'kisisel';
   hiperkup: boolean;
   hesaplamaKosulu: boolean;
   kolon: number;
@@ -119,6 +116,8 @@ export interface AppIcerik {
   modelHata?: string;
   /** ifade metni → Engine CheckExpression sözdizimi hatası */
   sozdizimi?: Record<string, string>;
+  /** denetlenmeyen kişisel ve topluluk sayfalarının sayısı; içerikleri okunmaz */
+  disSayfa?: number;
   /** okunamayan nesne sayısı ve ilk hata */
   okunamayan?: { sayi: number; ilk: string };
 }
@@ -162,7 +161,31 @@ export interface Bulgu {
   anahtar: string;
   /** nesneler arası bulgularda ilgili diğer nesneler */
   ilgili?: string[];
-  bilincli?: Karar;
+  bilincli?: Isaret;
+}
+/** Bulgunun dayandığı yazım: işaret verildiği anda saklanır, değişince işaret yeniden onaya düşer */
+export interface Dayanak {
+  nesne: string;
+  /** ifadenin nesnedeki yeri */
+  yer?: string;
+  /** ifade, yazıldığı gibi */
+  metin?: string;
+  /** ifadeye giren bütün değişkenlerin tanımları */
+  tanimlar?: Record<string, string>;
+  /** ifadesi olmayan bulguda nesnenin ya da alanın tanımı (NesneOzet.ozellik) */
+  ozellik?: Record<string, string>;
+}
+/** İşaretin geçerli olduğu yazım; onay ve red yalnız sonradan ayrıca karara bağlandıysa dolu */
+export interface IsaretYeri extends Dayanak {
+  red?: true;
+  onay?: Karar['onay'];
+}
+/** Bulgunun üzerindeki işaret */
+export interface Isaret extends Omit<Karar, 'yerler'> {
+  /** onaylayanın gördüğü yazımın özeti */
+  ozet?: string;
+  /** işaretten sonra değişen yazım; eski boşsa bu yer işaret verildiğinde yoktu */
+  degisim?: { eski?: Dayanak; yeni: Dayanak; onayliydi: boolean };
 }
 export interface IfadeOzet {
   nesneId: string;
@@ -176,6 +199,8 @@ export interface IfadeOzet {
   acik?: string;
   kutuphane?: string;
   degiskenler?: string[];
+  /** ifadeye doğrudan ya da başka değişken içinden giren bütün değişkenler */
+  dayandigi?: string[];
   /** ayrıştırıcı çözemedi (Engine de doğrulamadı) */
   cozulemedi?: string;
   /** $(…) ile üretilen parça önceden bilinemiyor */
@@ -191,10 +216,11 @@ export interface NesneOzet {
   baslik: string;
   sayfaId?: string;
   sayfa?: string;
-  sayfaDurum?: HamNesne['sayfaDurum'];
   boyutlar: string[];
   anaNesne?: string;
   ifadeSayisi: number;
+  /** ifadesi olmayan bulguların dayandığı tanım: boyutlar, ölçü sayısı; alanda tablo ve tür */
+  ozellik?: Record<string, string>;
   /** sayfada durmayan öğe; aşağıdakiler yalnız bunlarda dolu */
   grup?: OgeGrubu;
   /** değişkenin tanımı, ana ölçünün ifadesi, ana boyutun alanları */
@@ -243,7 +269,6 @@ export interface AramaNesnesi {
   baslik: string;
   tip: string;
   sayfa?: string;
-  sayfaDurum?: NesneOzet['sayfaDurum'];
   /** [kural, önem, bulgu sayısı, onay bekleyen] */
   b: [string, Onem, number, number][];
 }
@@ -290,7 +315,20 @@ export interface AppOzet {
   hata?: string;
   /** değişti ama yenisi henüz okunmadı */
   eski?: boolean;
+  /** yayımlanmamış (kişisel çalışma alanında) */
+  yayimsiz?: boolean;
+  /** yayımlanmamış app, isteyerek okundu; kendiliğinden yenilenmez */
+  istek?: boolean;
 }
+/** Yayımlanmamış, henüz denetlenmemiş app */
+export interface AdayApp {
+  id: string;
+  ad: string;
+  sahip?: string;
+  degisti?: string;
+  sonYukleme?: string;
+}
+
 export interface Karar {
   kapsam: 'nesne' | 'app';
   not: string;
@@ -300,6 +338,8 @@ export interface Karar {
   durum?: 'bekliyor' | 'onayli' | 'red';
   /** onaylayan ya da reddeden */
   onay?: { kim: string; zaman: string; not: string };
+  /** işaretin verildiği yazımlar; 1.10 öncesi işaretlerde ilk okumada doldurulur */
+  yerler?: IsaretYeri[];
 }
 export interface Limitler {
   /** A4: kaç kademe iç içe If gruplama sayılır */
@@ -357,6 +397,8 @@ export interface AppListesi {
   surum: string;
   tarama: TaramaDurumu;
   appler: AppOzet[];
+  /** kullanıcının Qlik yetkisi alınamadı: liste eksik ya da eski olabilir */
+  yetkiHata?: string;
   hubUrl?: string;
 }
 

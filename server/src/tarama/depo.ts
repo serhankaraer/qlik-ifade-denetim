@@ -23,7 +23,7 @@ export interface Kayit {
   icerik: AppIcerik;
 }
 /** Okuma biçimi değişince artırılır: eski kayıtlar yeniden okunur */
-export const KAYIT_SURUMU = 6;
+export const KAYIT_SURUMU = 7;
 export type Kararlar = Record<string, Record<string, Karar>>;
 
 /** <dataDir>/<ortam>/app/<id>.json ve kararlar.json */
@@ -53,6 +53,13 @@ export class Depo {
   }
   kararlar(): Kararlar {
     return jsonOku<Kararlar>(path.join(this.dir, 'kararlar.json')) ?? {};
+  }
+  /** isteyerek denetlenen yayımlanmamış app'ler: id → son istek zamanı */
+  istekler(): Record<string, string> {
+    return jsonOku<Record<string, string>>(path.join(this.dir, 'istekler.json')) ?? {};
+  }
+  istekYaz(x: Record<string, string>) {
+    jsonYaz(path.join(this.dir, 'istekler.json'), x);
   }
   kararYaz(k: Kararlar) {
     jsonYaz(path.join(this.dir, 'kararlar.json'), k);

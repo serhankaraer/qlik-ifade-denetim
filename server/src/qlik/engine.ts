@@ -4,7 +4,8 @@ import type { QlikConfig } from '../config';
 import { ac } from '../ifade/ac';
 import type { AppIcerik, HamDegisken, HamNesne, HamYerImi, Model, ModelAlani } from '../tipler';
 import { bicimOku, gecenMetinler, nesneleriCikar, yerImiCevir, type Kutuphane, type NesneAgaci } from './cikar';
-import { getirici, kullaniciBasligi, sertifikaOku, type Sertifika, type Yanit } from './istek';
+import { QlikReddi } from '../auth/qlik-gorus';
+import { getirici, kisiBasligi, kullaniciBasligi, sertifikaOku, type Sertifika, type Yanit } from './istek';
 import type { AppKaydi, Kaynak } from './kaynak';
 import { QrsListesi } from './qrs';
 
@@ -64,6 +65,15 @@ export function tablolardanModel(qtr: any[]): Model {
   return { tablolar, alanlar: [...alan.values()] };
 }
 
+/**
+ * Kişisel ve topluluk sayfaları (ve yer imleri) denetlenmez. Yayımlanmamış app'te bütün sayfalar Qlik'e göre kişiseldir;
+ * orada hepsi app'in kendi sayfası sayılır.
+ */
+const denetlenir = (x: any, app: AppKaydi) => !app.stream?.name || !!x.qMeta?.approved;
+
+/** Kullanıcı girişte beklediği için kısa tutulur */
+const KIMLIK_MS = 15_000;
+
 export class QlikKaynagi implements Kaynak {
   readonly tur = 'qlik' as const;
   private readonly log = new Logger('Engine');
@@ -84,6 +94,37 @@ export class QlikKaynagi implements Kaynak {
 
   liste() {
     return this.qrs.oku();
+  }
+
+  /** Hub'daki gibi: Engine, kullanıcının kimliğiyle açılan oturumda yalnız onun görebildiği app'leri döndürür */
+  async kullaniciAppleri(kim: { dizin: string; ad: string }): Promise<string[]> {
+    const cfg = this.cfg;
+    const ms = Math.min(cfg.timeoutMs, KIMLIK_MS);
+    const s = enigma.create({
+      schema: this.sema,
+      url: `${cfg.engineUrl.replace(/\/+$/, '')}/app/engineData`,
+      suspendOnClose: false,
+      createSocket: (u: string) => new WebSocket(u, { ...this.sertifika, headers: kisiBasligi(cfg, kim), rejectUnauthorized: cfg.rejectUnauthorized, handshakeTimeout: ms }),
+    });
+    let t: NodeJS.Timeout | undefined;
+    const kesinti = new Promise<never>((_, r) => {
+      t = setTimeout(() => r(new Error(`Qlik ${ms / 1000} sn içinde yanıt vermedi`)), ms);
+      s.on('closed', () => r(new Error('Engine bağlantısı kapandı')));
+      s.on('notification:*', (ad: string) => /Denied$/.test(ad) && r(new QlikReddi(`Qlik bu kullanıcıyı kabul etmedi (${ad}): QMC'de kaydı ya da lisansı olmayabilir`)));
+    });
+    try {
+      const l = await Promise.race([s.open().then((g: any) => g.getDocList()), kesinti]);
+      if (!Array.isArray(l)) throw new Error('Qlik app listesi döndürmedi');
+      return l.map((x: any) => String(x.qDocId));
+    } catch (e) {
+      // 5: LOCERR_GENERIC_ACCESS_DENIED
+      if ((e as { code?: number }).code === 5) throw new QlikReddi(`Qlik bu kullanıcıyı kabul etmedi: ${(e as Error).message}`);
+      throw e;
+    } finally {
+      clearTimeout(t);
+      kesinti.catch(() => undefined);
+      await s.close().catch(() => undefined);
+    }
   }
 
   /** App'i ayrı bir oturumda açar, iş bitince kapatır. veriyle=false: OpenDoc qNoData=true */
@@ -129,10 +170,10 @@ export class QlikKaynagi implements Kaynak {
   }
 
   /** Okunamayan yer imi adıyla, seçimsiz listelenir */
-  private async yerImleri(doc: any): Promise<HamYerImi[]> {
+  private async yerImleri(doc: any, app: AppKaydi): Promise<HamYerImi[]> {
     try {
       const l = await this.listele(doc, { qBookmarkListDef: { qType: 'bookmark', qData: { title: '/qMetaDef/title', description: '/qMetaDef/description' } } }, 'qBookmarkList');
-      return await sinirli(l, 8, async (x) => {
+      return await sinirli(l.filter((x) => denetlenir(x, app)), 8, async (x) => {
         const meta = { ...x.qData, ...x.qMeta };
         const y = await doc.getBookmark(x.qInfo.qId).then((b: any) => b.getLayout()).catch(() => undefined);
         return yerImiCevir(String(x.qInfo.qId), meta, y?.qBookmark);
@@ -145,26 +186,27 @@ export class QlikKaynagi implements Kaynak {
 
   async tam(app: AppKaydi): Promise<AppIcerik> {
     const [ic, m] = await Promise.all([
-      this.app(app.id, false, (doc) => this.icerik(doc)),
+      this.app(app.id, false, (doc) => this.icerik(doc, app)),
       this.model(app.id),
     ]);
     return { ...ic, ...m };
   }
 
   async hafif(app: AppKaydi, eski: AppIcerik): Promise<AppIcerik> {
-    const [d, m] = await Promise.all([this.app(app.id, false, async (doc) => ({ degiskenler: await this.degiskenler(doc), yerImleri: await this.yerImleri(doc) })), this.model(app.id)]);
+    const [d, m] = await Promise.all([this.app(app.id, false, async (doc) => ({ degiskenler: await this.degiskenler(doc), yerImleri: await this.yerImleri(doc, app) })), this.model(app.id)]);
     const { model: _m, modelHata: _h, ...kalan } = eski;
     return { ...kalan, ...d, ...m };
   }
 
-  private async icerik(doc: any): Promise<AppIcerik> {
-    const [sayfalar, anaNesneler, olculer, boyutlar, degiskenler] = await Promise.all([
+  private async icerik(doc: any, app: AppKaydi): Promise<AppIcerik> {
+    const [butunSayfalar, anaNesneler, olculer, boyutlar, degiskenler] = await Promise.all([
       this.listele(doc, { qAppObjectListDef: { qType: 'sheet', qData: { title: '/qMetaDef/title' } } }, 'qAppObjectList'),
       this.listele(doc, { qAppObjectListDef: { qType: 'masterobject', qData: { title: '/qMetaDef/title' } } }, 'qAppObjectList'),
       this.listele(doc, { qMeasureListDef: { qType: 'measure', qData: { title: '/qMetaDef/title' } } }, 'qMeasureList'),
       this.listele(doc, { qDimensionListDef: { qType: 'dimension', qData: { title: '/qMetaDef/title' } } }, 'qDimensionList'),
       this.degiskenler(doc),
     ]);
+    const sayfalar = butunSayfalar.filter((x) => denetlenir(x, app));
     const kut: Kutuphane = { olcu: new Map(), boyut: new Map() };
     let okunamayan: AppIcerik['okunamayan'];
     const dene = async (ad: string, f: () => Promise<void>) => {
@@ -189,8 +231,8 @@ export class QlikKaynagi implements Kaynak {
     const nesneler: HamNesne[] = [];
     const gecen = new Set<string>();
     const agaclar = [
-      ...sayfalar.map((x) => ({ x, sayfaId: x.qInfo.qId as string, sayfa: String(x.qMeta?.title ?? x.qData?.title ?? ''), sayfaDurum: (x.qMeta?.approved ? 'genel' : x.qMeta?.published ? 'topluluk' : 'kisisel') as HamNesne['sayfaDurum'], grup: undefined })),
-      ...anaNesneler.map((x) => ({ x, sayfaId: undefined, sayfa: 'Ana görselleştirmeler', sayfaDurum: undefined, grup: 'anaNesne' as const })),
+      ...sayfalar.map((x) => ({ x, sayfaId: x.qInfo.qId as string, sayfa: String(x.qMeta?.title ?? x.qData?.title ?? ''), grup: undefined })),
+      ...anaNesneler.map((x) => ({ x, sayfaId: undefined, sayfa: 'Ana görselleştirmeler', grup: 'anaNesne' as const })),
     ];
     const cikan = await sinirli(agaclar, 4, async ({ x, ...s }) => {
       let l: HamNesne[] = [];
@@ -208,7 +250,8 @@ export class QlikKaynagi implements Kaynak {
       degiskenler,
       anaOlculer: [...kut.olcu].map(([id, v]) => ({ id, ad: v.ad, ifade: v.ifade })),
       anaBoyutlar: [...kut.boyut].map(([id, v]) => ({ id, ...v })),
-      yerImleri: await this.yerImleri(doc),
+      yerImleri: await this.yerImleri(doc, app),
+      disSayfa: butunSayfalar.length - sayfalar.length || undefined,
       okunamayan,
     };
     if (this.cfg.sozdizimiKontrol) ic.sozdizimi = await this.sozdizimi(doc, ic);

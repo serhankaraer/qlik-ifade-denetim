@@ -31,11 +31,11 @@
     "haricStreamler": [],
     "yayimlanmamis": false,
     "appler": [],
-    "_aciklama": "Sunucu app listesini saatin 'dakika' katlarında QRS'ten okur; yalnız ifadesi ya da yüklemesi değişen app'leri açar. Kullanıcı istekleri Qlik'e gitmez. paralel: aynı anda açılan app sayısı. streamler boşsa bütün yayımlanmış app'ler taranır; haricStreamler çıkarılır (ör. yalnız QVD üreten app'ler). appler: stream'ine bakılmadan taranacak app id ya da adları. Her ortamda 'tarama' ile ezilebilir."
+    "_aciklama": "Sunucu app listesini saatin 'dakika' katlarında QRS'ten okur; yalnız ifadesi ya da yüklemesi değişen app'leri açar. paralel: aynı anda açılan app sayısı. streamler boşsa bütün yayımlanmış app'ler taranır; haricStreamler çıkarılır (ör. yalnız QVD üreten app'ler). appler: stream'ine bakılmadan taranacak app id ya da adları. yayimlanmamis: false iken bu app'ler taranmaz, Qlik'te görebilen kişi 'Yayımlanmamış app denetle' ile isteyebilir; istek 7 gün kullanılmazsa düşer. Her ortamda 'tarama' ile ezilebilir."
   },
   "ortamlar": [{ "id": "prod", "ad": "Prod", "qlik": {} }],
   "auth": {
-    "mode": "none",
+    "mode": "ldap",
     "ldap": { "url": "ldaps://dc01.sirket.local:636", "domain": "SIRKET", "upnSuffix": "sirket.local", "baseDN": "", "timeoutMs": 5000, "tlsInsecure": false, "caFile": "" },
     "mockUsers": {
       "SIRKET\\serhan": { "sifre": "deneme", "ad": "Serhan", "gruplar": ["QS_Yonetici"] },
@@ -44,6 +44,7 @@
     },
     "session": { "cookieName": "qid_oturum", "ttlHours": 10, "secure": false, "secret": "", "secretFile": "./data/oturum.key" },
     "yetkiFile": "./config/yetki.json",
-    "_aciklama": "mode: none (giriş yok, herkes her şeyi görür ve ayarları değiştirebilir) | ldap (Active Directory) | mock (mockUsers; yalnız geliştirme). Görünürlük yetkiFile'daki AD grubu eşlemesiyle belirlenir. Ortam: AUTH_MODE."
+    "qlikDizini": "",
+    "_aciklama": "mode: ldap (Active Directory) | mock (mockUsers) | none (giriş yok). mock ve none yalnız örnek veriyle (qlik.mode=mock) çalışır; gerçek Qlik'te ldap kullanılır. Kullanıcı, Qlik'te kendi yetkisiyle gördüğü app'leri görür; yetkiFile buna app ve rol ekler, app çıkarır. qlikDizini: Qlik'teki user directory adı AD etki alanından (ldap.domain) farklıysa buraya yazın. Ortam: AUTH_MODE."
   }
 }

@@ -16,17 +16,22 @@ export interface YetkiKurali {
   /** bu satırın gösterdiği app'lerde işaretleri onaylar ya da reddeder */
   onaylayan?: boolean;
 }
+/** Kullanıcı, Qlik'te kendi yetkisiyle gördüğü app'leri görür; yetki.json satırları bunun üstüne app ve rol ekler, app çıkarır */
 export interface Access {
-  /** Kurallardan herhangi biri görünürlük veriyorsa app görünür; kurallar birbirine karışmaz */
+  /** Satırlardan herhangi biri görünürlük veriyorsa app görünür; satırlar birbirine karışmaz */
   kurallar: YetkiKurali[];
+  /** ortam → Qlik'te gördüğü app id'leri (küçük harf); ortam yoksa bilinmiyor */
+  qlik: Record<string, ReadonlySet<string> | undefined>;
   yonetici: boolean;
 }
 interface YetkiFile {
+  /** okunamadı: hariç tutulanlar bilinmediği için kimse app göremez */
+  bozuk?: boolean;
   gruplar: Record<string, YetkiKurali>;
   kullanicilar: Record<string, YetkiKurali>;
 }
 
-const HEPSI: Access = { kurallar: [{ ortamlar: ['*'], streamler: ['*'] }], yonetici: true };
+const HEPSI: Access = { kurallar: [{ ortamlar: ['*'], streamler: ['*'], yonetici: true }], qlik: {}, yonetici: true };
 const kucuk = (x: string) => x.trim().toLowerCase();
 const var_ = (l: string[] | undefined, ...x: (string | undefined)[]) => (l ?? []).some((y) => y === '*' || x.some((z) => z !== undefined && kucuk(y) === kucuk(z)));
 const yalin = (u: string) => u.replace(/^.*\\/, '').replace(/@.*$/, '');
@@ -47,12 +52,12 @@ export class AccessPolicy {
     } catch (e) {
       // okunamayan dosyada kimse bir şey göremez
       if (this.cache?.mtime !== mtime || !this.cache) this.log.error(`${this.cfg.yetkiFile} okunamadı, kimse app göremez: ${(e as Error).message}`);
-      this.cache = { mtime, data: { gruplar: {}, kullanicilar: {} } };
+      this.cache = { mtime, data: { gruplar: {}, kullanicilar: {}, bozuk: true } };
     }
     return this.cache.data;
   }
 
-  forUser(user: string, groups: string[]): Access {
+  forUser(user: string, groups: string[], qlik: Access['qlik'] = {}): Access {
     if (this.cfg.mode === 'none') return HEPSI;
     const d = this.load();
     const g = new Set(groups.map(kucuk));
@@ -62,14 +67,15 @@ export class AccessPolicy {
       // "SIRKET\ali" yazıldıysa etki alanı da tutmalı; yalnız "ali" yazılabilir
       ...Object.entries(d.kullanicilar).filter(([k]) => u.includes(kucuk(k))),
     ].map(([, r]) => r);
-    return { kurallar, yonetici: kurallar.some((r) => r.yonetici === true) };
+    return { kurallar, qlik: d.bozuk ? {} : qlik, yonetici: kurallar.some((r) => r.yonetici === true) };
   }
 }
 
-export const ortamGorur = (a: Access, ortam: string) => a.kurallar.some((r) => var_(r.ortamlar, ortam));
+const gorunurlukVerir = (r: YetkiKurali) => !!(r.streamler?.length || r.appler?.length);
+export const ortamGorur = (a: Access, ortam: string) => !!a.qlik[ortam]?.size || a.kurallar.some((r) => var_(r.ortamlar, ortam) && gorunurlukVerir(r));
 
-type App = { id: string; ad: string; stream?: string };
-/** app'i gösteren satırlar */
+type App = { id: string; ad: string; stream?: string; istek?: boolean; yayimsiz?: boolean };
+/** app'i kendisi gösteren satırlar */
 const gosteren = (a: Access, ortam: string, app: App) =>
   a.kurallar.filter(
     (r) =>
@@ -77,10 +83,24 @@ const gosteren = (a: Access, ortam: string, app: App) =>
       !var_(r.haricAppler, app.id, app.ad) &&
       (var_(r.appler, app.id, app.ad) || (var_(r.streamler, app.stream) && !var_(r.haricStreamler, app.stream))),
   );
-export const appGorur = (a: Access, ortam: string, app: App) => gosteren(a, ortam, app).length > 0;
+/** Qlik'te görüyor ve o ortama uyan hiçbir satır hariç tutmuyor */
+const qlikteGorur = (a: Access, ortam: string, app: App) =>
+  !!a.qlik[ortam]?.has(kucuk(app.id)) &&
+  !a.kurallar.some((r) => var_(r.ortamlar, ortam) && (var_(r.haricAppler, app.id, app.ad) || (var_(r.haricStreamler, app.stream) && !var_(r.appler, app.id, app.ad))));
 
-/** Rol, onu veren satırın gösterdiği app'lerde geçer; yönetici gördüğü her app'te iki rolü de taşır */
-export function appRolu(a: Access, ortam: string, app: App): AppYetkisi {
+/**
+ * İsteyerek okunan yayımlanmamış app'i stream'e göre verilen yetki ("*" dahil) ve aynı ad göstermez; Qlik'teki yetki, yönetici
+ * satırı ve app id'sini açıkça yazan satır gösterir. Başkasının kopyası yayındaki app'le aynı adı taşıyabilir.
+ */
+export function appGorur(a: Access, ortam: string, app: App): boolean {
+  if (qlikteGorur(a, ortam, app)) return true;
   const l = gosteren(a, ortam, app);
-  return { isaretler: l.length > 0 && (a.yonetici || l.some((r) => r.gelistirici === true)), onaylar: l.length > 0 && (a.yonetici || l.some((r) => r.onaylayan === true)) };
+  return app.yayimsiz && app.istek ? l.some((r) => r.yonetici === true || (r.appler ?? []).some((x) => kucuk(x) === kucuk(app.id))) : l.length > 0;
+}
+
+/** Rol, onu veren satırın gösterdiği app'lerde geçer; stream ve app yazmayan satırın rolü, Qlik'te görülen bütün app'lerde. Yönetici gördüğü her app'te iki rolü de taşır */
+export function appRolu(a: Access, ortam: string, app: App): AppYetkisi {
+  if (!appGorur(a, ortam, app)) return { isaretler: false, onaylar: false };
+  const l = [...gosteren(a, ortam, app), ...(qlikteGorur(a, ortam, app) ? a.kurallar.filter((r) => var_(r.ortamlar, ortam) && !gorunurlukVerir(r)) : [])];
+  return { isaretler: a.yonetici || l.some((r) => r.gelistirici === true), onaylar: a.yonetici || l.some((r) => r.onaylayan === true) };
 }

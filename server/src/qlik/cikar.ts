@@ -40,7 +40,7 @@ export function gecenMetinler(a: NesneAgaci, k: Kutuphane, out: Set<string>) {
 }
 
 /** Bir sayfanın (ya da ana görselleştirmenin) ağacındaki bütün nesneleri ve ifadelerini çıkarır */
-export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' | 'grup'>, k: Kutuphane): HamNesne[] {
+export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'grup'>, k: Kutuphane): HamNesne[] {
   const out: HamNesne[] = [];
   const gez = (a: NesneAgaci) => {
     const n = nesne(a.qProperty ?? {}, sayfa, k);
@@ -61,10 +61,10 @@ export function yerImiCevir(id: string, meta: any, b: any): HamYerImi {
       arama: String(f.qSelectInfo?.qTextSearch ?? '').trim() || undefined,
     })),
   );
-  return { id, ad: String(meta?.title || meta?.qName || 'Adsız yer imi'), aciklama: meta?.description || undefined, durum: meta?.approved ? 'genel' : meta?.published ? 'topluluk' : 'kisisel', secimler: secimler.filter((x: YerImiSecimi) => x.alan) };
+  return { id, ad: String(meta?.title || meta?.qName || 'Adsız yer imi'), aciklama: meta?.description || undefined, secimler: secimler.filter((x: YerImiSecimi) => x.alan) };
 }
 
-function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' | 'grup'>, k: Kutuphane): HamNesne {
+function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'grup'>, k: Kutuphane): HamNesne {
   const tip = String(p.visualization || p.qInfo?.qType || 'nesne');
   const ifadeler: HamIfade[] = [];
   const boyutlar: HamBoyut[] = [];

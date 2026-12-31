@@ -35,7 +35,7 @@ function askHidden(q) {
   info(`auth.mode   = ${cfg.auth.mode}`);
   info(`ldap.url    = ${l.url}`);
   info(`domain      = ${l.domain}   upnSuffix = ${l.upnSuffix}`);
-  info(`baseDN      = ${l.baseDN || '(boş: gruplar okunmaz, yetki.json eşleşmez)'}`);
+  info(`baseDN      = ${l.baseDN || "(boş: gruplar okunmaz, yetki.json'daki grup satırları eşleşmez)"}`);
   info(`caFile      = ${l.caFile ? path.resolve(l.caFile) : '(yok)'}   tlsInsecure = ${!!l.tlsInsecure}`);
   info(`node        = ${process.version}`);
   if (l.caFile && fs.existsSync(l.caFile)) {
@@ -52,7 +52,7 @@ function askHidden(q) {
     }
   }
   info(`yetkiFile   = ${cfg.auth.yetkiFile}`);
-  if (cfg.auth.mode !== 'ldap') bad(`auth.mode "ldap" değil; local.json'da "auth": { "mode": "ldap" } olmalı`);
+  if (cfg.auth.mode !== 'ldap') bad(`auth.mode "ldap" değil (örnek veri kipi); local.json'da "auth": { "mode": "ldap" } olmalı`);
   if (l.caFile && !fs.existsSync(l.caFile)) bad(`caFile bulunamadı: ${path.resolve(l.caFile)} (yol, uygulamanın çalıştığı klasöre göre)`);
 
   const u = new URL(l.url);
@@ -137,7 +137,7 @@ function askHidden(q) {
             ...Object.keys(y.kullanicilar || {}).filter((k) => k.trim().toLowerCase().replace(/^.*\\/, '') === sam.toLowerCase()).map((k) => `${k} (kullanıcı)`),
           ];
           if (hit.length) ok(`yetki.json eşleşen satırlar: ${hit.join(', ')}`);
-          else bad(`yetki.json'daki gruplardan (${keys.join(', ')}) hiçbiri yok, kullanıcı satırı da yok: giriş olur ama hiçbir şey görünmez`);
+          else info(`yetki.json'daki gruplardan (${keys.join(', ')}) hiçbiri yok, kullanıcı satırı da yok: Qlik'te gördüğü app'leri görür, rolü olmaz`);
           info('Not: memberOf yalnız doğrudan üyelikleri verir; iç içe gruplar gelmez.');
         } else bad(`yetki dosyası yok: ${cfg.auth.yetkiFile}`);
       }

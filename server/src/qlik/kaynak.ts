@@ -13,6 +13,8 @@ export interface Kaynak {
   readonly tur: 'qlik' | 'mock';
   /** app listesi ve değişiklik zamanları */
   liste(): Promise<{ appler: AppKaydi[]; uyari?: string }>;
+  /** kullanıcının kendi Qlik yetkisiyle gördüğü app'lerin id'leri; servis kullanıcısı kullanılmaz */
+  kullaniciAppleri(kim: { dizin: string; ad: string }): Promise<string[]>;
   /** app veri yüklenmeden açılır; bütün nesneler ve model okunur */
   tam(app: AppKaydi): Promise<AppIcerik>;
   /** yalnız yüklemesi değişen app: değişkenler ve model yenilenir, nesneler eski kalır */
