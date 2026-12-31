@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpException, HttpStatus, Inject, Post, Query, 
 import { createHash } from 'crypto';
 import type { Request, Response } from 'express';
 import { gzipSync } from 'zlib';
-import { AccessPolicy, appGorur, appRolu, ortamGorur, type Access } from '../auth/access';
+import { AccessPolicy, appGorur, appRolu, ortamGorur, sahibiMi, yayimsizGorur, type Access } from '../auth/access';
 import { LdapAuthenticator, LoginThrottle, MockAuthenticator, type DirectoryAuthenticator } from '../auth/directory';
 import { AuthError } from '../auth/errors';
 import { parseCookies, SessionSigner } from '../auth/session';
@@ -10,8 +10,8 @@ import type { AppConfig } from '../config';
 import { VARSAYILAN_AYAR } from '../kural/denetle';
 import { kanitOku } from '../kural/kanit';
 import { KURAL, KURALLAR, SINIF } from '../kural/katalog';
-import { APP_CONFIG, TaramaService } from '../tarama/tarama.service';
-import type { Sonuc } from '../tipler';
+import { APP_CONFIG, TaramaService, type Gorur } from '../tarama/tarama.service';
+import type { AppOzet, AppYetkisi, Sonuc } from '../tipler';
 
 interface Kim {
   user: string;
@@ -49,10 +49,22 @@ export class DenetimController {
     if (!o) throw new HttpException({ code: 'FORBIDDEN', error: id ? `"${id}" ortamını görme yetkiniz yok.` : 'Görebileceğiniz bir ortam yok.' }, HttpStatus.FORBIDDEN);
     return o.id;
   }
+  /** Sahibi yayımlanmamış app'ini her zaman görür; isteyerek okunan app'te stream yetkisi geçmez */
+  private gorur(k: Kim, ortam: string): Gorur {
+    return (a, sahip) => {
+      if (!a.yayimsiz) return appGorur(k.access, ortam, a);
+      const kendi = sahibiMi(k.user, sahip, this.cfg.auth.qlikDizini);
+      return yayimsizGorur(k.access, ortam, a, kendi) || (!a.istek && appGorur(k.access, ortam, a));
+    };
+  }
+  /** Yayımlanmamış app'te işaret verilmez: yayımlanınca app'in kimliği değişebilir ve onaylayan app'i göremez */
+  private rol(k: Kim, ortam: string, a: AppOzet): AppYetkisi {
+    return a.istek ? { isaretler: false, onaylar: false } : appRolu(k.access, ortam, a);
+  }
   /** görülemeyen app ile olmayan app aynı yanıtı alır */
   private appId(k: Kim, ortam: string, id: unknown): string {
-    const a = typeof id === 'string' ? this.tarama.app(ortam, id) : undefined;
-    if (!a || !appGorur(k.access, ortam, a)) throw new HttpException({ error: 'App bulunamadı.' }, HttpStatus.NOT_FOUND);
+    const a = typeof id === 'string' ? this.tarama.app(ortam, id, this.gorur(k, ortam)) : undefined;
+    if (!a) throw new HttpException({ error: 'App bulunamadı.' }, HttpStatus.NOT_FOUND);
     return a.id;
   }
 
@@ -109,21 +121,21 @@ export class DenetimController {
   appler(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam?: string) {
     const k = this.kim(req);
     const o = this.ortam(k, ortam);
-    return this.gonder(req, res, this.tarama.appler(o, (a) => appGorur(k.access, o, a)));
+    return this.gonder(req, res, this.tarama.appler(o, this.gorur(k, o)));
   }
 
   @Get('arama')
   arama(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam?: string) {
     const k = this.kim(req);
     const o = this.ortam(k, ortam);
-    return this.gonder(req, res, this.tarama.arama(o, (a) => appGorur(k.access, o, a)));
+    return this.gonder(req, res, this.tarama.arama(o, this.gorur(k, o)));
   }
 
   private sonuc(k: Kim, ortam: string | undefined, app: string): Sonuc {
     const o = this.ortam(k, ortam);
     const s = this.tarama.sonuc(o, this.appId(k, o, app));
     if (!s) throw new HttpException({ error: 'Bu app henüz okunmadı.' }, HttpStatus.NOT_FOUND);
-    return { ...s, yetki: appRolu(k.access, o, s.app) };
+    return { ...s, yetki: this.rol(k, o, s.app) };
   }
 
   @Get('denetim')
@@ -131,13 +143,45 @@ export class DenetimController {
     return this.gonder(req, res, this.sonuc(this.kim(req), ortam, app));
   }
 
-  /** isaretle, kaldir: geliştirici · onayla, reddet: onaylayan. Onaylanana kadar bulgu hata sayılır */
-  @Post('karar')
-  karar(@Req() req: Request, @Body() b: { ortam?: string; app?: string; bulgu?: string; islem?: string; kapsam?: string; not?: string }) {
+  /** Taranmayan yayımlanmamış app'ler: kullanıcının kendi app'leri, yöneticide hepsi */
+  @Get('yayimsiz')
+  yayimsiz(@Req() req: Request, @Query('ortam') ortam?: string) {
+    const k = this.kim(req);
+    const o = this.ortam(k, ortam);
+    return { appler: this.tarama.adaylar(o, this.gorur(k, o)) };
+  }
+
+  /** App'i hemen, baştan okutur; okuma arka planda sürer */
+  @Post('oku')
+  oku(@Req() req: Request, @Body() b: { ortam?: string; app?: string }) {
+    const k = this.kim(req);
+    const o = this.ortam(k, b?.ortam);
+    if (typeof b?.app !== 'string' || !this.tarama.okut(o, b.app, this.gorur(k, o))) throw new HttpException({ error: 'App bulunamadı.' }, HttpStatus.NOT_FOUND);
+    return { ok: true };
+  }
+
+  @Post('dene')
+  dene(@Req() req: Request, @Body() b: { ortam?: string; app?: string; ifade?: string; yer?: string; boyutlar?: unknown }): Sonuc {
     const k = this.kim(req);
     const o = this.ortam(k, b?.ortam);
     const id = this.appId(k, o, b?.app);
-    const rol = appRolu(k.access, o, this.tarama.app(o, id)!);
+    const ifade = typeof b.ifade === 'string' ? b.ifade.trim() : '';
+    const dur = (error: string, s = HttpStatus.BAD_REQUEST) => new HttpException({ error }, s);
+    if (!ifade) throw dur('Denetlenecek ifadeyi yazın.');
+    if (ifade.length > 50_000) throw dur('İfade 50.000 karakterden uzun olamaz.');
+    const boyutlar = (Array.isArray(b.boyutlar) ? b.boyutlar : []).filter((x): x is string => typeof x === 'string').map((x) => x.trim().slice(0, 1000)).filter(Boolean).slice(0, 20);
+    const s = this.tarama.dene(o, id, { ifade, yer: b.yer === 'Boyut' ? 'Boyut' : 'Ölçü', boyutlar });
+    if (!s) throw dur('Bu app henüz okunmadı.', HttpStatus.NOT_FOUND);
+    return s;
+  }
+
+  /** isaretle, kaldir: geliştirici · onayla, reddet: onaylayan. Onaylanana kadar bulgu hata sayılır */
+  @Post('karar')
+  karar(@Req() req: Request, @Body() b: { ortam?: string; app?: string; bulgu?: string; islem?: string; kapsam?: string; not?: string; ozet?: string }) {
+    const k = this.kim(req);
+    const o = this.ortam(k, b?.ortam);
+    const id = this.appId(k, o, b?.app);
+    const rol = this.rol(k, o, this.tarama.app(o, id, this.gorur(k, o))!);
     const dur = (error: string, s = HttpStatus.FORBIDDEN) => {
       throw new HttpException({ error }, s);
     };
@@ -145,12 +189,13 @@ export class DenetimController {
     const bulgu = String(b?.bulgu ?? '');
     const not = String(b?.not ?? '').trim().slice(0, 500);
     const zaman = new Date().toISOString();
-    let s: Sonuc | undefined;
+    let s: Sonuc | 'degisti' | undefined;
     if (islem === 'onayla' || islem === 'reddet') {
       if (!rol.onaylar) dur('İşaretleri yalnız onaylayan rolündekiler onaylar ya da reddeder.');
       const eski = this.tarama.sonuc(o, id)?.bulgular.find((x) => x.id === bulgu)?.bilincli;
       if (islem === 'onayla' && k.user && eski?.kim === k.user) dur('Kendi işaretlediğiniz bulguyu onaylayamazsınız; başka bir onaylayan onaylamalı.');
-      s = this.tarama.onayla(o, id, bulgu, islem === 'onayla' ? 'onayli' : 'red', { kim: k.user, zaman, not });
+      s = this.tarama.onayla(o, id, bulgu, islem === 'onayla' ? 'onayli' : 'red', { kim: k.user, zaman, not }, typeof b.ozet === 'string' ? b.ozet : undefined);
+      if (s === 'degisti') dur('İfade siz bakarken değişti. Sayfayı yenileyip yeni haline göre karar verin.', HttpStatus.CONFLICT);
     } else if (islem === 'isaretle') {
       if (!rol.isaretler) dur('Bulguyu yalnız geliştirici rolündekiler bilinçli işaretleyebilir.');
       if (!not) dur('Onaylayanın karar verebilmesi için nedenini yazın.', HttpStatus.BAD_REQUEST);

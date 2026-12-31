@@ -1,4 +1,4 @@
-import type { AppOzet, AramaDizini, AramaNesnesi, Bulgu, IfadeOzet, KanitDosyasi, KanitSatiri, Kural, ModelIsi, NesneOzet, OgeGrubu, Onem, Sonuc } from './tipler';
+import type { AppOzet, AramaDizini, AramaNesnesi, Bulgu, IfadeOzet, Isaret, KanitDosyasi, KanitSatiri, Kural, ModelIsi, NesneOzet, OgeGrubu, Onem, Sonuc } from './tipler';
 
 export const ONEMLER: Onem[] = ['kritik', 'uyari', 'bilgi', 'cozulemedi', 'dinamik'];
 export const ONEM_AD: Record<Onem, string> = { kritik: 'Kritik', uyari: 'Uyarı', bilgi: 'Bilgi', cozulemedi: 'Ayrıştırılamadı', dinamik: 'Dinamik ifade' };
@@ -339,4 +339,52 @@ export function katYaz(kat: number): string {
   if (kat === 1) return 'fark yok';
   const x = kat > 1 ? kat : 1 / kat;
   return `${x.toLocaleString('tr-TR', { maximumFractionDigits: x < 10 ? 1 : 0 })} kat ${kat > 1 ? 'hızlı' : 'yavaş'}`;
+}
+
+/** "SubeAd, =Year(Tarih, 1), [A, B]": parantez, köşeli parantez ve tırnak içindeki virgül ayırmaz */
+export function boyutListesi(x: string): string[] {
+  const l = [''];
+  let ic = 0;
+  let son = '';
+  for (const c of x) {
+    if (son) {
+      if (c === son) son = '';
+    } else if (c === '[') son = ']';
+    else if (c === "'" || c === '"') son = c;
+    else if (c === '(') ic++;
+    else if (c === ')') ic = Math.max(0, ic - 1);
+    else if (c === ',' && !ic) {
+      l.push('');
+      continue;
+    }
+    l[l.length - 1] += c;
+  }
+  return l.map((y) => y.trim()).filter(Boolean);
+}
+
+export interface DegisimSatiri {
+  ad: string;
+  eski?: string;
+  yeni?: string;
+  /** eski ve yeni metinde ortak baş ve son dışında kalan aralık */
+  fark?: [[number, number], [number, number]];
+}
+/** Onaylayanın göreceği farklar: önce ifade, sonra yalnız değişen değişkenler ve özellikler */
+export function degisimSatirlari({ eski, yeni }: NonNullable<Isaret['degisim']>): DegisimSatiri[] {
+  if (!eski) return [];
+  const l: DegisimSatiri[] = [];
+  const ekle = (ad: string, x?: string, y?: string) => x !== y && l.push({ ad, eski: x, yeni: y, fark: x === undefined || y === undefined ? undefined : farkAraligi(x, y) });
+  ekle('İfade', eski.metin, yeni.metin);
+  const adlar = (a?: Record<string, string>, b?: Record<string, string>) => [...new Set([...Object.keys(a ?? {}), ...Object.keys(b ?? {})])];
+  for (const v of adlar(eski.tanimlar, yeni.tanimlar)) ekle(`${v} değişkeni`, eski.tanimlar?.[v], yeni.tanimlar?.[v]);
+  for (const v of adlar(eski.ozellik, yeni.ozellik)) ekle(v, eski.ozellik?.[v], yeni.ozellik?.[v]);
+  return l;
+}
+function farkAraligi(x: string, y: string): DegisimSatiri['fark'] {
+  const n = Math.min(x.length, y.length);
+  let b = 0;
+  while (b < n && x[b] === y[b]) b++;
+  let s = 0;
+  while (s < n - b && x[x.length - 1 - s] === y[y.length - 1 - s]) s++;
+  return [[b, x.length - s], [b, y.length - s]];
 }

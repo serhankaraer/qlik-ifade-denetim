@@ -31,7 +31,7 @@
     "haricStreamler": [],
     "yayimlanmamis": false,
     "appler": [],
-    "_aciklama": "Sunucu app listesini saatin 'dakika' katlarında QRS'ten okur; yalnız ifadesi ya da yüklemesi değişen app'leri açar. Kullanıcı istekleri Qlik'e gitmez. paralel: aynı anda açılan app sayısı. streamler boşsa bütün yayımlanmış app'ler taranır; haricStreamler çıkarılır (ör. yalnız QVD üreten app'ler). appler: stream'ine bakılmadan taranacak app id ya da adları. Her ortamda 'tarama' ile ezilebilir."
+    "_aciklama": "Sunucu app listesini saatin 'dakika' katlarında QRS'ten okur; yalnız ifadesi ya da yüklemesi değişen app'leri açar. Kullanıcı istekleri Qlik'e gitmez. paralel: aynı anda açılan app sayısı. streamler boşsa bütün yayımlanmış app'ler taranır; haricStreamler çıkarılır (ör. yalnız QVD üreten app'ler). appler: stream'ine bakılmadan taranacak app id ya da adları. yayimlanmamis: false iken bu app'ler taranmaz, sahibi 'Yayımlanmamış app denetle' ile isteyebilir; istek 7 gün kullanılmazsa düşer. Her ortamda 'tarama' ile ezilebilir."
   },
   "ortamlar": [{ "id": "prod", "ad": "Prod", "qlik": {} }],
   "auth": {
@@ -44,6 +44,7 @@
     },
     "session": { "cookieName": "qid_oturum", "ttlHours": 10, "secure": false, "secret": "", "secretFile": "./data/oturum.key" },
     "yetkiFile": "./config/yetki.json",
-    "_aciklama": "mode: none (giriş yok, herkes her şeyi görür ve ayarları değiştirebilir) | ldap (Active Directory) | mock (mockUsers; yalnız geliştirme). Görünürlük yetkiFile'daki AD grubu eşlemesiyle belirlenir. Ortam: AUTH_MODE."
+    "qlikDizini": "",
+    "_aciklama": "mode: none (giriş yok, herkes her şeyi görür ve ayarları değiştirebilir) | ldap (Active Directory) | mock (mockUsers; yalnız geliştirme). Görünürlük yetkiFile'daki AD grubu eşlemesiyle belirlenir. Yayımlanmamış app'i yalnız sahibi ve yönetici görür; sahip, Qlik'teki user directory ve kullanıcı adıyla tanınır. qlikDizini: Qlik'teki user directory adı AD etki alanından farklıysa buraya yazın. Ortam: AUTH_MODE."
   }
 }

@@ -111,6 +111,13 @@ function kes(x: string, n = 60) {
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
 }
 
+/** Satır ve farklı değer sayısı girmez: veri arttıkça işaret düşmesin */
+const alanOzelligi = (f: ModelAlani): Record<string, string> => ({
+  Tablolar: [...f.tablolar].sort().join(', '),
+  ...(f.sayisal === undefined ? {} : { Tür: f.sayisal ? 'sayısal' : 'metin' }),
+  ...(f.tarih === undefined ? {} : { 'Tarih etiketi': f.tarih === 'tarih' ? 'gün' : f.tarih === 'zaman' ? 'gün ve saat' : 'yok' }),
+});
+
 export function denetle(icerik: AppIcerik, ayar: DenetimAyari = VARSAYILAN_AYAR): DenetimCiktisi {
   return new Denetim(icerik, ayar).calistir();
 }
@@ -118,6 +125,7 @@ export function denetle(icerik: AppIcerik, ayar: DenetimAyari = VARSAYILAN_AYAR)
 class Denetim {
   private readonly tanimlar: DegiskenTanimlari;
   private readonly sistemDegisken: Set<string>;
+  private readonly degiskenAdlari: Map<string, string>;
   private readonly model?: ModelGrafi;
   private readonly lim: Limitler;
   private readonly kapali: Set<string>;
@@ -136,6 +144,7 @@ class Denetim {
     private readonly ayar: DenetimAyari,
   ) {
     this.tanimlar = new Map(ic.degiskenler.map((d) => [d.ad, d.tanim]));
+    this.degiskenAdlari = new Map(ic.degiskenler.map((d) => [d.ad.toLowerCase(), d.ad]));
     this.sistemDegisken = new Set(ic.degiskenler.filter((d) => d.sistem).map((d) => d.ad));
     if (ic.model?.alanlar.length) this.model = new ModelGrafi(ic.model);
     this.kullanim = new AlanKullanimi((ad) => !!this.model?.tablolar(ad).length);
@@ -159,6 +168,7 @@ class Denetim {
       id: n.id, tip: n.tip, baslik: this.duzBaslik(n.baslik), sayfaId: n.sayfaId, sayfa: n.sayfa, sayfaDurum: n.sayfaDurum, anaNesne: n.anaNesne, grup: n.grup,
       boyutlar: n.boyutlar.map((b) => b.etiket || b.alanlar.join(' / ')),
       ifadeSayisi: ifSay.get(n.id) ?? 0,
+      ozellik: n.boyutlar.length || n.hiperkup ? { Boyutlar: n.boyutlar.flatMap((b) => b.alanlar).join(', '), 'Ölçü sayısı': String(n.ifadeler.filter((i) => i.yer === 'Ölçü').length) } : undefined,
     });
     const alanlar = this.alanKurallari(nesneler);
     return {
@@ -330,6 +340,27 @@ class Denetim {
     this.isler.set(anahtar, x);
   }
 
+  /** $(v) ile açılan, adıyla yazılan ve bunların tanımlarında geçen değişkenler */
+  private girenDegiskenler(metin: string, acilan: string[]): string[] {
+    const out = new Set<string>();
+    const gez = (x: string) => {
+      for (const m of x.matchAll(/[\p{L}_][\p{L}\p{M}\p{N}_.]*/gu)) {
+        const v = this.degiskenAdlari.get(m[0].toLowerCase());
+        // alanla aynı adı taşıyan değişken yalnız $(…) içinde değişkendir
+        if (v === undefined || out.has(v) || (this.model?.var(m[0]) && x.slice(m.index! - 2, m.index!) !== '$(')) continue;
+        out.add(v);
+        gez(this.tanimlar.get(v)!);
+      }
+    };
+    if (this.tanimlar.size) gez(metin);
+    for (const v of acilan)
+      if (!out.has(v)) {
+        out.add(v);
+        gez(this.tanimlar.get(v) ?? '');
+      }
+    return [...out].sort();
+  }
+
   private kaynak(d: Dugum, i: Ifade): string {
     return goster(i.acik.metin.slice(d.s, d.e), i.acik.yt);
   }
@@ -404,6 +435,11 @@ class Denetim {
         const kat = katmanlar(h.metin, this.tanimlar).ad;
         if (kat.length) oz.katman = kat.length;
         for (const v of kat.flat()) this.degiskenTanimlari[v] = this.tanimlar.get(v)!;
+      }
+      const dayandigi = this.girenDegiskenler(h.metin, acik.degiskenler);
+      if (dayandigi.length) {
+        oz.dayandigi = dayandigi;
+        for (const v of dayandigi) this.degiskenTanimlari[v] = this.tanimlar.get(v)!;
       }
       this.ifadeOzet.push(oz);
       const i: Ifade = { no, ham: h, nesne: n, yer: h.yer, acik, kok: { k: 'bos', s: 0, e: 0 }, norm: '', anlam: '', birebir: gosterim.trim().replace(/^=\s*/, ''), etiket: h.etiket };
@@ -2439,7 +2475,7 @@ class Denetim {
       const id = `alan:tablo:${t.ad}`;
       const alanlar = ic.model!.alanlar.filter((f) => f.tablolar.includes(t.ad)).map((f) => f.ad);
       this.ekle('J5', id, undefined, t.ad, `${t.ad} tablosunda kayıt yok. Alanları: ${kes(alanlar.join(', '), 200)}.`, { kimlik: `j5|${t.ad}`, oneriYok: 'Tablonun neden boş kaldığı ancak yükleme script’inden ve kaynaktan anlaşılır; hazır öneri yazılamaz.', ilgili: [...new Set(alanlar.flatMap((a) => (ic.model!.alanlar.find((f) => f.ad === a)!.tablolar.length > 1 ? [] : this.kullanim.nesneler(a))))] });
-      if (!this.kapali.has('J5')) out.push({ id, tip: 'tablo', baslik: t.ad, sayfa: 'Veri modeli', grup: 'alan', boyutlar: [], ifadeSayisi: 0, alan: { tablolar: [t.ad], farkli: 0 } });
+      if (!this.kapali.has('J5')) out.push({ id, tip: 'tablo', baslik: t.ad, sayfa: 'Veri modeli', grup: 'alan', boyutlar: [], ifadeSayisi: 0, ozellik: { Alanlar: [...alanlar].sort().join(', ') }, alan: { tablolar: [t.ad], farkli: 0 } });
     }
     const tam = this.kullanimHazirla(nesneler);
     for (const f of ic.model!.alanlar) {
@@ -2448,7 +2484,7 @@ class Denetim {
       if (tam && !f.tablolar.every((t) => this.model!.bosTablo(t))) this.alanKurali(f, tam.has(f.ad));
       this.genisAlan(f);
       this.gizliAlan(f, tam ? tam.has(f.ad) || f.tablolar.length > 1 : true);
-      if (this.bulgular.size > once) out.push({ id: `alan:${f.ad}`, tip: 'alan', baslik: f.ad, sayfa: 'Veri modeli', grup: 'alan', boyutlar: [], ifadeSayisi: 0, kullanan: this.kullanim.nesneler(f.ad), alan: { tablolar: f.tablolar, farkli: f.farkli, bayt: f.bayt } });
+      if (this.bulgular.size > once) out.push({ id: `alan:${f.ad}`, tip: 'alan', baslik: f.ad, sayfa: 'Veri modeli', grup: 'alan', boyutlar: [], ifadeSayisi: 0, ozellik: alanOzelligi(f), kullanan: this.kullanim.nesneler(f.ad), alan: { tablolar: f.tablolar, farkli: f.farkli, bayt: f.bayt } });
     }
     return out;
   }

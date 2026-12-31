@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchAppler, fetchArama, fetchDenetim, fetchKurallar, fetchMe, fetchSurum, LoginRequired, logout, type KuralBilgisi, type Me } from './api';
+import { appOkut, fetchAppler, fetchArama, fetchDenetim, fetchKurallar, fetchMe, fetchSurum, LoginRequired, logout, type KuralBilgisi, type Me } from './api';
 import { AppGorunum, type Duzen, type Sekme } from './components/AppGorunum';
 import { AppListe, TumAppler } from './components/AppListe';
 import { Ayarlar } from './components/Ayarlar';
 import { BulguDetay } from './components/BulguDetay';
 import { KuralRehberi } from './components/KuralRehberi';
+import { IfadeDene } from './components/IfadeDene';
 import { Login } from './components/Login';
+import { Yayimsiz } from './components/Yayimsiz';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
 import { CollapsedStrip, PanelBtns, Splitter, useLayout } from './ui/Layout';
@@ -38,6 +40,8 @@ export default function App() {
   const [ayarAcik, setAyarAcik] = useState(false);
   /** kural rehberi: açık kural, boşsa liste */
   const [rehber, setRehber] = useState<string>();
+  const [yayimsizAcik, setYayimsizAcik] = useState(false);
+  const [deneAcik, setDeneAcik] = useState(false);
   const { lay, toggle, open, maximize, resize } = useLayout();
 
   const hataIsle = useCallback((e: unknown) => {
@@ -147,6 +151,17 @@ export default function App() {
     setSonucHata(undefined);
   };
 
+  const okut = async (id: string) => {
+    try {
+      await appOkut(ortam, id);
+      await listeOku();
+      return true;
+    } catch (e) {
+      hataIsle(e);
+      return false;
+    }
+  };
+
   /** Sağ paneldeki bağlantı: bulgu orta panelde görünür hale getirilir */
   const bulguyaGit = (b: Bulgu) => {
     if (!sonuc) return;
@@ -205,7 +220,7 @@ export default function App() {
         ) : (
           <div className="panel left" style={{ width: lay.left.size }}>
             <PanelBtns side="left" tam={lay.max === 'left'} onCollapse={() => toggle('left')} onTam={() => maximize('left')} />
-            <AppListe liste={liste} suz={suz} setSuz={setSuz} secili={app} onSec={appSec} />
+            <AppListe liste={liste} suz={suz} setSuz={setSuz} secili={app} onSec={appSec} onYayimsiz={() => setYayimsizAcik(true)} />
           </div>
         ))}
         {liste && <Splitter dir="v" size={lay.left.size} sign={1} collapsed={lay.left.col} onResize={(n) => resize('left', n)} onToggle={() => toggle('left')} title="App listesi" />}
@@ -215,9 +230,9 @@ export default function App() {
           ) : !app ? (
             <TumAppler liste={liste} suz={suz} dizin={dizin?.ortam === ortam ? dizin.d : undefined} f={f} setF={setF} kural={kural} onSec={(id, nesne) => (nesne && (setSekme(nesne.startsWith('alan:') ? 'alan' : 'nesne'), setF({ ...f, q: nesne })), appSec(id))} />
           ) : sonuc && sonuc.app.id === app ? (
-            <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} duzen={duzen} setDuzen={setDuzen} git={git} onKural={setRehber} secili={secili} hubUrl={liste.hubUrl} onSec={(b) => (setSecili(b.id), open('right'))} tam={lay.max === 'canvas'} onTam={() => maximize('canvas')} />
+            <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} duzen={duzen} setDuzen={setDuzen} git={git} onKural={setRehber} secili={secili} hubUrl={liste.hubUrl} onSec={(b) => (setSecili(b.id), open('right'))} tam={lay.max === 'canvas'} onTam={() => maximize('canvas')} ozet={ozet} onOku={() => void okut(app)} onDene={() => setDeneAcik(true)} />
           ) : (
-            <div className="empty">{sonucHata ?? 'Yükleniyor…'}</div>
+            <div className="empty">{sonucHata ?? 'Yükleniyor…'}{ozet?.durum === 'hata' && <>&nbsp;<button onClick={() => void okut(app)}>Yeniden oku</button></>}</div>
           )}
         </main>
         {sag && <Splitter dir="v" size={lay.right.size} sign={-1} collapsed={lay.right.col} onResize={(n) => resize('right', n)} onToggle={() => toggle('right')} title="Ayrıntı" />}
@@ -234,6 +249,13 @@ export default function App() {
           </div>
         ))}
       </div>
+      {yayimsizAcik && <Yayimsiz ortam={ortam} onKapat={() => setYayimsizAcik(false)} onSec={async (id) => { if (await okut(id)) appSec(id); setYayimsizAcik(false); }} />}
+      {deneAcik && sag && (
+        <IfadeDene
+          key={app} ortam={ortam} app={sonuc.app} kural={kural} onKural={setRehber} onKapat={() => setDeneAcik(false)}
+          onNesne={(id) => (setDeneAcik(false), setSekme('nesne'), setF({ ...BOS_SUZGEC, q: id }))}
+        />
+      )}
       {rehber !== undefined && <KuralRehberi bilgi={bilgi} ilk={rehber} onKapat={() => setRehber(undefined)} />}
       {ayarAcik && (
         <Ayarlar

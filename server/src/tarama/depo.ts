@@ -54,6 +54,13 @@ export class Depo {
   kararlar(): Kararlar {
     return jsonOku<Kararlar>(path.join(this.dir, 'kararlar.json')) ?? {};
   }
+  /** isteyerek denetlenen yayımlanmamış app'ler: id → son istek zamanı */
+  istekler(): Record<string, string> {
+    return jsonOku<Record<string, string>>(path.join(this.dir, 'istekler.json')) ?? {};
+  }
+  istekYaz(x: Record<string, string>) {
+    jsonYaz(path.join(this.dir, 'istekler.json'), x);
+  }
   kararYaz(k: Kararlar) {
     jsonYaz(path.join(this.dir, 'kararlar.json'), k);
   }

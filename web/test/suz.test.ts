@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, dizinAppleri, dizinKurallari, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, say, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
+import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, dizinAppleri, dizinKurallari, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, say, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -118,4 +118,18 @@ it('kanıt: aynı test iki sürümde ölçüldüyse yan yana gelir', () => {
   expect(t.satirlar.map((s) => [s.ifade, ...s.deger.map((y) => y?.sonuc)])).toEqual([['A', '0', '5'], ['B', undefined, '9']]);
   expect(kanitGrupla(d, 'A1')).toEqual([]);
   expect([katYaz(11.2), katYaz(4.9), katYaz(0.5), katYaz(1)]).toEqual(['11 kat hızlı', '4,9 kat hızlı', '2 kat yavaş', 'fark yok']);
+});
+
+it('boyut listesi: fonksiyon, köşeli parantez ve tırnak içindeki virgül ayırmaz', () => {
+  expect(boyutListesi(" SubeAd, =Date(Tarih, 'YYYY,MM'),[Ad, Soyad],, Ay) ,B")).toEqual(['SubeAd', "=Date(Tarih, 'YYYY,MM')", '[Ad, Soyad]', 'Ay)', 'B']);
+});
+
+it('değişiklik satırları: yalnız değişenler, farkın yeri', () => {
+  const l = degisimSatirlari({ onayliydi: true, eski: { nesne: 'n', metin: 'Sum(A)/$(v)', tanimlar: { v: '100', w: '1' } }, yeni: { nesne: 'n', metin: 'Sum(AB)/$(v)', tanimlar: { v: '1000', z: '2', w: '1' } } });
+  expect(l).toEqual([
+    { ad: 'İfade', eski: 'Sum(A)/$(v)', yeni: 'Sum(AB)/$(v)', fark: [[5, 5], [5, 6]] },
+    { ad: 'v değişkeni', eski: '100', yeni: '1000', fark: [[3, 3], [3, 4]] },
+    { ad: 'z değişkeni', eski: undefined, yeni: '2', fark: undefined },
+  ]);
+  expect(degisimSatirlari({ onayliydi: true, yeni: { nesne: 'n', metin: 'X' } })).toEqual([]);
 });

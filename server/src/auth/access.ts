@@ -26,7 +26,7 @@ interface YetkiFile {
   kullanicilar: Record<string, YetkiKurali>;
 }
 
-const HEPSI: Access = { kurallar: [{ ortamlar: ['*'], streamler: ['*'] }], yonetici: true };
+const HEPSI: Access = { kurallar: [{ ortamlar: ['*'], streamler: ['*'], yonetici: true }], yonetici: true };
 const kucuk = (x: string) => x.trim().toLowerCase();
 const var_ = (l: string[] | undefined, ...x: (string | undefined)[]) => (l ?? []).some((y) => y === '*' || x.some((z) => z !== undefined && kucuk(y) === kucuk(z)));
 const yalin = (u: string) => u.replace(/^.*\\/, '').replace(/@.*$/, '');
@@ -68,7 +68,7 @@ export class AccessPolicy {
 
 export const ortamGorur = (a: Access, ortam: string) => a.kurallar.some((r) => var_(r.ortamlar, ortam));
 
-type App = { id: string; ad: string; stream?: string };
+type App = { id: string; ad: string; stream?: string; istek?: boolean };
 /** app'i gösteren satırlar */
 const gosteren = (a: Access, ortam: string, app: App) =>
   a.kurallar.filter(
@@ -78,6 +78,22 @@ const gosteren = (a: Access, ortam: string, app: App) =>
       (var_(r.appler, app.id, app.ad) || (var_(r.streamler, app.stream) && !var_(r.haricStreamler, app.stream))),
   );
 export const appGorur = (a: Access, ortam: string, app: App) => gosteren(a, ortam, app).length > 0;
+
+/**
+ * Yayımlanmamış app'in stream'i yoktur; stream'e göre verilen yetki onu göstermez. Sahibi, yönetici satırı ve app id'sini
+ * açıkça yazan satır gösterir. Ad yetmez: başkasının kopyası yayındaki app'le aynı adı taşıyabilir.
+ */
+export function yayimsizGorur(a: Access, ortam: string, app: App, sahibi: boolean): boolean {
+  if (!ortamGorur(a, ortam)) return false;
+  return sahibi || gosteren(a, ortam, app).some((r) => r.yonetici === true || (r.appler ?? []).some((x) => kucuk(x) === kucuk(app.id)));
+}
+
+/** Oturumdaki "ETKIALANI\\ali" ile Qlik'teki sahip aynı kişi mi; etki alanı da tutmalı */
+export function sahibiMi(user: string, sahip: { userDirectory?: string; userId?: string } | null | undefined, qlikDizini = ''): boolean {
+  const i = user.indexOf('\\');
+  if (i < 1 || !sahip?.userId || !sahip.userDirectory) return false;
+  return kucuk(sahip.userId) === kucuk(user.slice(i + 1)) && kucuk(sahip.userDirectory) === kucuk(qlikDizini || user.slice(0, i));
+}
 
 /** Rol, onu veren satırın gösterdiği app'lerde geçer; yönetici gördüğü her app'te iki rolü de taşır */
 export function appRolu(a: Access, ortam: string, app: App): AppYetkisi {

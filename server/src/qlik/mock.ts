@@ -18,7 +18,8 @@ interface Grafik {
 interface MockApp {
   id: string;
   ad: string;
-  stream: string;
+  stream?: string;
+  sahipKimlik?: string;
   sahip: string;
   degistiren: string;
   dakikaOnce: number;
@@ -173,6 +174,18 @@ const APPLER: MockApp[] = [
       },
     ],
   },
+  {
+    id: '1c0a7f52-0004-4d3e-9a10-000000000004', ad: 'Olay Yönetimi (taslak)', sahip: 'Ekip A', sahipKimlik: 'ekipa', degistiren: 'ekipa', dakikaOnce: 12, boyut: 2_000_000,
+    degiskenler: { vBin: '1000' },
+    sayfalar: [
+      {
+        id: 'ot-1', ad: 'Deneme', durum: 'kisisel', grafikler: [
+          { id: 'otBar1', tip: 'barchart', ad: 'Takım bazında açık olay', boyut: ['TakimAdi'], olcu: [['Açık', "Sum(If(Durum='Açık', OlayAdet))"], ['Bin TL', 'Sum(Maliyet/1000)']] },
+          { id: 'otKpi1', tip: 'kpi', ad: 'Ortalama süre', olcu: [['Süre', "Avg({<Durum={'Kapalı'}>} CozumDk)"]] },
+        ],
+      },
+    ],
+  },
 ];
 
 export class MockKaynak implements Kaynak {
@@ -183,7 +196,7 @@ export class MockKaynak implements Kaynak {
     return {
       appler: APPLER.map((a): AppKaydi => {
         const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
-        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock8|${a.id}` };
+        return { id: a.id, name: a.ad, stream: a.stream ? { name: a.stream } : null, owner: { userDirectory: 'SIRKET', userId: a.sahipKimlik, name: a.sahip }, degistiren: a.degistiren, published: !!a.stream, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock8|${a.id}` };
       }),
     };
   }

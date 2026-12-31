@@ -272,3 +272,17 @@ pre.ifade mark { color: inherit; box-shadow: 0 0 0 1px #f0a8a0; }
 .onem.dinamik { background: var(--dinamik-bg); color: var(--dinamik); } .onem.dinamik:empty { background: #35a3a0; }
 .kutu.dinamik b { color: var(--dinamik); }
 .oneri-kutu { margin: 8px 0 12px; padding-left: 10px; border-left: 3px solid #b9dfc5; } .oneri-kutu > p:first-child { margin: 0 0 4px; } .oneri-parca + .oneri-parca { margin-top: 8px; } .oneri-kutu .not { margin: 8px 0 0; }
+.rozet.yayimsiz { margin: 0 6px 0 0; background: #e6edf6; color: #3b5a80; }
+.baslik-dugme { display: flex; align-items: center; gap: 6px; flex: none; }
+.modal-ic.yayimsiz-ic { width: min(720px, 94vw); height: min(620px, 90vh); }
+.modal-ic .aciklama { padding: 0 14px 10px; } .modal-ic .aciklama p { margin: 0 0 8px; } .modal-ic .aciklama input { width: 100%; }
+.dene-giris { padding: 0 14px 10px; } .dene-giris > p { margin: 6px 0 0; }
+.dene-giris textarea { width: 100%; resize: vertical; border: 1px solid #c9d1db; border-radius: 6px; padding: 8px 10px; font: 13px/1.5 Consolas, 'Cascadia Mono', Menlo, monospace; }
+.dene-giris .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; } .dene-giris .row input { flex: 1; }
+.dene-bos { flex: 1; padding: 0 20px; text-align: center; }
+.dene .rehber-liste .onem { align-self: flex-start; margin-top: 5px; } .dene-ad { flex: 1; min-width: 0; }
+.dene .rehber-ic .details { flex: 1; min-width: 0; overflow: auto; }
+.degisim { margin: 8px 0 12px; } .degisim h4 { margin-top: 10px; }
+pre.ifade.eski { background: #fdf3f2; border-color: #f0c9c5; } pre.ifade.yeni { background: #edf8f0; border-color: #b9dfc5; }
+pre.ifade.yeni mark { background: #c4ebcf; box-shadow: 0 0 0 1px #8fcfa2; }
+.yanyana { display: flex; flex-wrap: wrap; gap: 4px 12px; } .yanyana > div { flex: 1 1 340px; min-width: 0; }

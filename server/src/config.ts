@@ -64,6 +64,8 @@ export interface AuthConfig {
   mockUsers: Record<string, { sifre: string; ad?: string; gruplar?: string[] }>;
   session: { cookieName: string; ttlHours: number; secure: boolean; secret: string; secretFile: string };
   yetkiFile: string;
+  /** Qlik'teki user directory adı AD etki alanından farklıysa; yayımlanmamış app'in sahibi bununla tanınır */
+  qlikDizini: string;
 }
 
 export interface AppConfig {
