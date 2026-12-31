@@ -209,6 +209,16 @@ describe('nesneler arası', () => {
   });
   it('G3 kalıp', () => expect(kurallar([n('a', "Sum({<Durum={'Açık'}>} X)", 'a'), n('b', "Sum({<Durum={'Kapalı'}>} X)", 'b')])).toEqual(['G3']));
   it('G4 aynı başlık', () => expect(kurallar([n('a', 'Sum(X)/Sum(Y)'), n('b', 'Sum(X)/Sum(A)', 'ORAN')])).toEqual(['G4']));
+  it('C3: ortak Aggr değişkene alınır; farklı yazılmışsa iki nesne yeter', () => {
+    const c3 = (...x: string[]) => denetle(ic(x.map((y, k) => n('n' + k, y, 't' + k)))).bulgular.filter((b) => b.kural === 'C3');
+    const l = c3('Max(Aggr(Sum(X), Sube))', 'Min(Aggr( Sum(X), Sube )) / 2');
+    expect(l).toHaveLength(2);
+    expect(l[1].aciklama).toContain('2 farklı yazımı var');
+    expect(l[1].oneriler![0].parcalar.map((p) => p.metin)).toEqual(['Aggr(Sum(X), Sube)', 'Min($(vOrtakAggr)) / 2']);
+    // aynı yazılmış iki nesne ve bütünü aynı olan ifadeler (G1) bulgu değil
+    expect(c3('Max(Aggr(Sum(X), Sube))', 'Min(Aggr(Sum(X), Sube)) / 2')).toEqual([]);
+    expect(c3('Max(Aggr(Sum(X), Sube))', 'Max(Aggr( Sum(X), Sube ))')).toEqual([]);
+  });
   it('C3 aynı Aggr', () => {
     const l = ['a', 'b', 'c'].map((i) => n(i, `Max(Aggr(Sum(X), Sube))+${i.charCodeAt(0)}`, i));
     expect(kurallar(l)).toEqual(['C3']);

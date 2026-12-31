@@ -73,6 +73,7 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 npm run build
 node kural-testi.js test            # ortam id'si
 node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
+node kural-testi.js test 10000000 --yalniz P40-P44   # yalnız seçilen hız testleri
 node kural-testi.js test 5000000 --test 2   # ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
 ```
 
@@ -257,11 +258,16 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 
-**Önbellek ve benzer ifadeler:** birebir aynı ifadenin ikinci kez önbellekten geldiği ölçüldü. `hesap1 + hesap2` yazımının, parçaları önceden hesaplanmışsa önbellekten gelip gelmediği ise belirsizdir; P35 (düz yazım), P36 (tek ifadede tekrar), P37 (aynı hesap farklı boyutla), P38 (master measure toplamı) ve P39 (yanındaki ölçü ya da sayı biçimi değişince) bunu ölçer. Sonuç gelene kadar uygulama ifadeyi hız için parçalamayı önermez.
+**Önbellek ve benzer ifadeler (10M satır, Engine 12.2386.21, ilk ölçüm):**
+
+- Aggr'ın ara tablosu, birebir aynı yazılmışsa başka bir ifadenin içinde de önbellekten gelir (P35). Parçaları master measure yapmanın ayrı bir etkisi yok, kazanç aynı yazımdan geliyor (P38). Bu yüzden C3, ortak Aggr'ı tek değişkene almayı önerir; yazımı farklıysa iki nesne yeter, aynıysa ayardaki sınır geçerlidir.
+- Aggr'sız ölçüde önbellek yalnız nesnenin tamamı aynıysa tuttu: başka boyut, yandaki ölçü ya da sayı biçimi yeniden hesaplattı (P37, P39). Bu yüzden Aggr'sız ifadeyi hız için parçalamak önerilmez.
+- Açık olanlar: Aggr'sız ağır parçaların toplamı (P43) ve boyutlu grafikte ortak Aggr (P44).
+
 
 **Range fonksiyonları, A15 (1.11):**
 
-- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. Süre farkı henüz ölçülmedi; `testler.json` içindeki P33 (yalnız filtresi farklı), P34 (hesap seçme), P40 (tamamen farklı hesaplar), P41 ve P42 (pivot kalıbı) bunu ölçer. Pivot testleri genel toplam satırını ölçer, ara toplamı ölçmez.
+- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. RangeOnly'de seçilmeyen ağır hesabın da çalıştığı ölçüldü (P34); yalnız filtresi farklı düz toplamlarda belirgin fark görülmedi (P33). Henüz ölçülmeyenler: P40 (tamamen farklı hesaplar), P41 ve P42 (pivot kalıbı). Pivot testleri genel toplam satırını ölçer, ara toplamı ölçmez.
 - **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
 - **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
 - **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.

@@ -911,7 +911,7 @@
     "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
     "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
    },
-   "sonuc": "Range içindeki hesapların süresi ölçülmedi; ölçüm için P33, P34 ve P40-P42 testleri eklendi. Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü.",
+   "sonuc": "İlk ölçümde RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Yalnız filtresi farklı dört düz toplamda fark ölçülemeyecek kadar küçüktü (P33). Tamamen farklı hesaplar ve pivot kalıbı henüz ölçülmedi (P40-P42). Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü.",
    "veri": "",
    "tablolar": [],
    "kanit": []
@@ -1343,12 +1343,12 @@
   },
   "C3": {
    "olcum": "kismen",
-   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Yazım, boyutlar ve seçim birebir aynıysa ikinci nesne sonucu önbellekten alır; bir boşluk farkı bile yeniden hesaplatır.",
+   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Aggr birebir aynı yazılmışsa Qlik ara tabloyu aynı seçimde bir kez kurar; dışındaki hesap farklı olsa da öteki ifade onu önbellekten alır. Bir boşluk farkı bile yeniden hesaplatır.",
    "ornek": {
     "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)",
     "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)"
    },
-   "sonuc": "Birden çok nesnedeki yük ölçülmedi. G1 testinde birebir kopya, farklı boşluklu kopyadan 1.774 kat hızlı geldi.",
+   "sonuc": "İki ağır Aggr'ın toplamı, parçaları önce ayrı nesnelerde hesaplanmışsa yaklaşık 40 kat hızlı geldi (P35). Parçaları master measure yapmak aynı sonucu verdi (P38); kazanç master measure'dan değil, aynı yazımdan geliyor. Aynı Aggr tek ifadede iki kez yazılınca süre artmadı (P36). Ölçüm boyutsuz nesnede yapıldı. G1 testinde birebir kopya, farklı boşluklu kopyadan 1.774 kat hızlı geldi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -4790,7 +4790,7 @@
     "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)",
     "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde"
    },
-   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P39 testleri bunun için eklendi.",
+   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Aggr'sız hesapta önbellek yalnız nesnenin tamamı aynıysa tuttu: boyut, yandaki ölçü ya da sayı biçimi değişince yeniden hesaplandı (P37, P39).",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [

@@ -273,6 +273,12 @@ async function main() {
   const ek = testNo === '2' ? '2' : '';
   const veriDosyasi = `test-veri${ek}.qvs`;
   sonucDosyasi = ek ? 'kural-testi-2-sonuc.txt' : 'kural-testi-sonuc.txt';
+  // --yalniz P33,P40-P44: yalnız bu hız testleri; sonuç ayrı dosyaya yazılır, tam koşunun sonucu bozulmaz
+  const yi = arg.indexOf('--yalniz');
+  const yalniz = yi >= 0 ? arg.splice(yi, 2)[1] : undefined;
+  if (yi >= 0 && !/^P\d+(-P\d+)?(,P\d+(-P\d+)?)*$/.test(yalniz || '')) throw new Error("--yalniz'dan sonra test numaralarını yazın. Örnek: --yalniz P40-P44");
+  const secili = (id) => !yalniz || yalniz.split(',').some((x) => { const [a, b = a] = x.split('-').map((y) => Number(y.slice(1))); const n = Number(/^P(\d+)/.exec(id)?.[1]); return n >= a && n <= b; });
+  if (yalniz) sonucDosyasi = `kural-testi-secili${ek ? '-2' : ''}-sonuc.txt`;
   const [ortamId, satirArg] = arg;
   const cfg = loadConfig();
   const ortam = ortamId ? cfg.ortamlar.find((o) => o.id === ortamId) : undefined;
@@ -282,6 +288,12 @@ async function main() {
   let satir = satirArg === undefined ? 5000000 : Number(satirArg);
   if (!Number.isInteger(satir) || satir < 0) throw new Error(`Satır sayısı geçersiz: ${satirArg}`);
   const testler = JSON.parse(fs.readFileSync(path.join(__dirname, `testler${ek}.json`), 'utf8'));
+  if (yalniz) {
+    testler.hiz = testler.hiz.filter((x) => secili(x.id));
+    if (!testler.hiz.length) throw new Error(`${yalniz} için hız testi yok.`);
+    Object.assign(testler, { dogruluk: [], bellek: [], onbellek: undefined });
+  }
+  if (yalniz && !satir) throw new Error('--yalniz hız testleri içindir, satır sayısı 0 olamaz.');
   if (satir > 0 && satir < (testler.enAzSatir || 0)) throw new Error(`Bu test için satır sayısı en az ${bin(testler.enAzSatir)} olmalı (ya da 0).`);
   let script = '';
   if (!appId) {
@@ -368,6 +380,10 @@ async function main() {
           yaz(`${x.id}  HATA: ${e.message}`);
         }
       }
+    }
+    if (Object.keys(yapi.hiz || {}).length) {
+      yaz('\n=== KISA ÖZET === (ortanca süre, ms)\n');
+      for (const [id, v] of Object.entries(yapi.hiz)) for (const [a, o] of Object.entries(v)) yaz(`${id}  ${String(o.ms).padStart(6)}  ${a}`);
     }
     yapi.bitti = true;
   } catch (e) {
