@@ -400,6 +400,8 @@ export interface AppListesi {
   surum: string;
   tarama: TaramaDurumu;
   appler: AppOzet[];
+  /** kullanıcının Qlik yetkisi alınamadı: liste eksik ya da eski olabilir */
+  yetkiHata?: string;
   hubUrl?: string;
 }
 

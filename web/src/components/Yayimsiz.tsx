@@ -28,7 +28,7 @@ export function Yayimsiz({ ortam, onKapat, onSec }: { ortam: string; onKapat: ()
           <button onClick={onKapat}>Kapat</button>
         </div>
         <div className="aciklama">
-          <p className="muted">Kendi app'leriniz listelenir; yönetici hepsini görür. Seçtiğiniz app veri yüklenmeden okunur ve sol listeye eklenir. Kendiliğinden yenilenmez, 7 gün yeniden okunmazsa listeden düşer.</p>
+          <p className="muted">Qlik'te görebildiğiniz yayımlanmamış app'ler listelenir. Seçtiğiniz app veri yüklenmeden okunur ve sol listeye eklenir. Kendiliğinden yenilenmez, 7 gün yeniden okunmazsa listeden düşer.</p>
           <input type="search" autoFocus placeholder="App ya da sahip ara" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="kaydir">

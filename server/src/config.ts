@@ -58,14 +58,16 @@ export interface LdapConfig {
 }
 
 export interface AuthConfig {
-  /** none: giriş yok (herkes her şeyi görür) | ldap: Active Directory | mock: config'teki kullanıcılar (yalnız geliştirme) */
+  /** ldap: Active Directory | mock: config'teki kullanıcılar | none: giriş yok. mock ve none yalnız örnek veriyle geçerlidir */
   mode: 'none' | 'ldap' | 'mock';
   ldap: LdapConfig;
   mockUsers: Record<string, { sifre: string; ad?: string; gruplar?: string[] }>;
   session: { cookieName: string; ttlHours: number; secure: boolean; secret: string; secretFile: string };
   yetkiFile: string;
-  /** Qlik'teki user directory adı AD etki alanından farklıysa; yayımlanmamış app'in sahibi bununla tanınır */
+  /** Qlik'teki user directory adı AD etki alanından farklıysa; kullanıcının Qlik yetkisi bu kimlikle sorulur */
   qlikDizini: string;
+  /** gerçek Qlik'te kabul edilmeyen, ldap'a çevrilen kip */
+  reddedilen?: 'none' | 'mock';
 }
 
 export interface AppConfig {
@@ -126,5 +128,10 @@ export function loadConfig(overrides: unknown = {}): AppConfig {
     tarama.paralel = Math.max(1, Math.floor(Number(tarama.paralel) || 1));
     return { id, ad: String(o.ad ?? id), qlik, tarama };
   });
+  // gerçek Qlik'te girişsiz ya da örnek kullanıcıyla çalışmak, herkese servis kullanıcısının ya da başkasının gördüğünü gösterir
+  if (cfg.auth.mode !== 'ldap' && cfg.ortamlar.some((o) => o.qlik.mode !== 'mock')) {
+    cfg.auth.reddedilen = cfg.auth.mode === 'mock' ? 'mock' : 'none';
+    cfg.auth.mode = 'ldap';
+  }
   return cfg;
 }

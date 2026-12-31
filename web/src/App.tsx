@@ -212,6 +212,7 @@ export default function App() {
           </div>
         )}
       </header>
+      {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
       <div className="upper">
@@ -225,7 +226,9 @@ export default function App() {
         ))}
         {liste && <Splitter dir="v" size={lay.left.size} sign={1} collapsed={lay.left.col} onResize={(n) => resize('left', n)} onToggle={() => toggle('left')} title="App listesi" />}
         <main className="canvas">
-          {!liste ? (
+          {!me.ortamlar.length ? (
+            <div className="empty">Qlik'te görebildiğiniz bir app yok. App'e Qlik'te yetki verilince burada da görünür.</div>
+          ) : !liste ? (
             <div className="empty">{hata ? '' : "App'ler getiriliyor…"}</div>
           ) : !app ? (
             <TumAppler liste={liste} suz={suz} dizin={dizin?.ortam === ortam ? dizin.d : undefined} f={f} setF={setF} kural={kural} onSec={(id, nesne) => (nesne && (setSekme(nesne.startsWith('alan:') ? 'alan' : 'nesne'), setF({ ...f, q: nesne })), appSec(id))} />

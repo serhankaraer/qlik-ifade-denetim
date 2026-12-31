@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpException, HttpStatus, Inject, Post, Query, 
 import { createHash } from 'crypto';
 import type { Request, Response } from 'express';
 import { gzipSync } from 'zlib';
-import { AccessPolicy, appGorur, appRolu, ortamGorur, sahibiMi, yayimsizGorur, type Access } from '../auth/access';
+import { AccessPolicy, appGorur, appRolu, ortamGorur, type Access } from '../auth/access';
 import { LdapAuthenticator, LoginThrottle, MockAuthenticator, type DirectoryAuthenticator } from '../auth/directory';
 import { AuthError } from '../auth/errors';
 import { parseCookies, SessionSigner } from '../auth/session';
@@ -17,6 +17,8 @@ interface Kim {
   user: string;
   groups: string[];
   access: Access;
+  /** ortam → Qlik'teki yetkisi alınamadıysa nedeni */
+  hata: Record<string, string | undefined>;
 }
 
 @Controller('api')
@@ -37,25 +39,32 @@ export class DenetimController {
     }
   }
 
-  private kim(req: Request): Kim {
-    if (this.cfg.auth.mode === 'none') return { user: '', groups: [], access: this.policy.forUser('', []) };
+  /** ortam verilirse Qlik'teki yetki yalnız orada sorulur; null: hiç sorulmaz (app göstermeyen istekler) */
+  private async kim(req: Request, ortam?: string | null): Promise<Kim> {
+    if (this.cfg.auth.mode === 'none') return { user: '', groups: [], access: this.policy.forUser('', []), hata: {} };
     const s = this.sessions!.read(parseCookies(req.headers.cookie)[this.sessions!.cookieName]);
     if (!s) throw new HttpException({ code: 'LOGIN_REQUIRED', mode: this.cfg.auth.mode, error: 'Oturum açmanız gerekiyor.' }, HttpStatus.UNAUTHORIZED);
-    return { user: s.u, groups: s.g, access: this.policy.forUser(s.u, s.g) };
+    const l = ortam === null ? [] : this.cfg.ortamlar.filter((o) => !ortam || o.id === ortam);
+    const g = await Promise.all(l.map(async (o) => [o.id, await this.tarama.gorus(o.id, s.u)] as const));
+    return { user: s.u, groups: s.g, access: this.policy.forUser(s.u, s.g, Object.fromEntries(g.map(([id, x]) => [id, x.idler]))), hata: Object.fromEntries(g.map(([id, x]) => [id, x.hata])) };
+  }
+  /** Yetkisi hiç alınamayan ortam da listelenir: kullanıcı boş liste yerine nedeni görür */
+  private ortamlar(k: Kim) {
+    return this.cfg.ortamlar.filter((o) => ortamGorur(k.access, o.id) || !!k.hata[o.id]);
   }
   private ortam(k: Kim, id?: string): string {
-    const l = this.cfg.ortamlar.filter((o) => ortamGorur(k.access, o.id));
+    const l = this.ortamlar(k);
     const o = id ? l.find((x) => x.id === id) : l[0];
     if (!o) throw new HttpException({ code: 'FORBIDDEN', error: id ? `"${id}" ortamını görme yetkiniz yok.` : 'Görebileceğiniz bir ortam yok.' }, HttpStatus.FORBIDDEN);
     return o.id;
   }
-  /** Sahibi yayımlanmamış app'ini her zaman görür; isteyerek okunan app'te stream yetkisi geçmez */
   private gorur(k: Kim, ortam: string): Gorur {
-    return (a, sahip) => {
-      if (!a.yayimsiz) return appGorur(k.access, ortam, a);
-      const kendi = sahibiMi(k.user, sahip, this.cfg.auth.qlikDizini);
-      return yayimsizGorur(k.access, ortam, a, kendi) || (!a.istek && appGorur(k.access, ortam, a));
-    };
+    return (a) => appGorur(k.access, ortam, a);
+  }
+  /** Kullanıcının Qlik yetkisi değişince de ekran listeyi yeniden istemeli */
+  private surumu(k: Kim, ortam: string): string {
+    const g = k.access.qlik[ortam];
+    return [this.tarama.surum(ortam), ...(g || k.hata[ortam] ? [createHash('sha1').update(JSON.stringify([g && [...g].sort(), k.hata[ortam]])).digest('base64url').slice(0, 10)] : [])].join('.');
   }
   /** Yayımlanmamış app'te işaret verilmez: yayımlanınca app'in kimliği değişebilir ve onaylayan app'i göremez */
   private rol(k: Kim, ortam: string, a: AppOzet): AppYetkisi {
@@ -69,9 +78,9 @@ export class DenetimController {
   }
 
   @Get('me')
-  me(@Req() req: Request) {
-    const k = this.kim(req);
-    return { auth: this.cfg.auth.mode, user: k.user, yonetici: k.access.yonetici, ortamlar: this.cfg.ortamlar.filter((o) => ortamGorur(k.access, o.id)).map((o) => ({ id: o.id, ad: o.ad })) };
+  async me(@Req() req: Request) {
+    const k = await this.kim(req);
+    return { auth: this.cfg.auth.mode, user: k.user, yonetici: k.access.yonetici, ortamlar: this.ortamlar(k).map((o) => ({ id: o.id, ad: o.ad })) };
   }
 
   @Post('login')
@@ -113,20 +122,21 @@ export class DenetimController {
 
   /** Önbelleğin sürümü: sayfa bunu yoklar, değişince listeyi yeniden ister */
   @Get('surum')
-  surum(@Req() req: Request, @Query('ortam') ortam?: string) {
-    return { surum: this.tarama.surum(this.ortam(this.kim(req), ortam)) };
+  async surum(@Req() req: Request, @Query('ortam') ortam?: string) {
+    const k = await this.kim(req, ortam);
+    return { surum: this.surumu(k, this.ortam(k, ortam)) };
   }
 
   @Get('appler')
-  appler(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam?: string) {
-    const k = this.kim(req);
+  async appler(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam?: string) {
+    const k = await this.kim(req, ortam);
     const o = this.ortam(k, ortam);
-    return this.gonder(req, res, this.tarama.appler(o, this.gorur(k, o)));
+    return this.gonder(req, res, { ...this.tarama.appler(o, this.gorur(k, o)), surum: this.surumu(k, o), yetkiHata: k.hata[o] });
   }
 
   @Get('arama')
-  arama(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam?: string) {
-    const k = this.kim(req);
+  async arama(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam?: string) {
+    const k = await this.kim(req, ortam);
     const o = this.ortam(k, ortam);
     return this.gonder(req, res, this.tarama.arama(o, this.gorur(k, o)));
   }
@@ -139,30 +149,30 @@ export class DenetimController {
   }
 
   @Get('denetim')
-  denetim(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam: string, @Query('app') app: string) {
-    return this.gonder(req, res, this.sonuc(this.kim(req), ortam, app));
+  async denetim(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam: string, @Query('app') app: string) {
+    return this.gonder(req, res, this.sonuc(await this.kim(req, ortam), ortam, app));
   }
 
   /** Taranmayan yayımlanmamış app'ler: kullanıcının kendi app'leri, yöneticide hepsi */
   @Get('yayimsiz')
-  yayimsiz(@Req() req: Request, @Query('ortam') ortam?: string) {
-    const k = this.kim(req);
+  async yayimsiz(@Req() req: Request, @Query('ortam') ortam?: string) {
+    const k = await this.kim(req, ortam);
     const o = this.ortam(k, ortam);
     return { appler: this.tarama.adaylar(o, this.gorur(k, o)) };
   }
 
   /** App'i hemen, baştan okutur; okuma arka planda sürer */
   @Post('oku')
-  oku(@Req() req: Request, @Body() b: { ortam?: string; app?: string }) {
-    const k = this.kim(req);
+  async oku(@Req() req: Request, @Body() b: { ortam?: string; app?: string }) {
+    const k = await this.kim(req, b?.ortam);
     const o = this.ortam(k, b?.ortam);
     if (typeof b?.app !== 'string' || !this.tarama.okut(o, b.app, this.gorur(k, o))) throw new HttpException({ error: 'App bulunamadı.' }, HttpStatus.NOT_FOUND);
     return { ok: true };
   }
 
   @Post('dene')
-  dene(@Req() req: Request, @Body() b: { ortam?: string; app?: string; ifade?: string; yer?: string; boyutlar?: unknown }): Sonuc {
-    const k = this.kim(req);
+  async dene(@Req() req: Request, @Body() b: { ortam?: string; app?: string; ifade?: string; yer?: string; boyutlar?: unknown }): Promise<Sonuc> {
+    const k = await this.kim(req, b?.ortam);
     const o = this.ortam(k, b?.ortam);
     const id = this.appId(k, o, b?.app);
     const ifade = typeof b.ifade === 'string' ? b.ifade.trim() : '';
@@ -177,8 +187,8 @@ export class DenetimController {
 
   /** isaretle, kaldir: geliştirici · onayla, reddet: onaylayan. Onaylanana kadar bulgu hata sayılır */
   @Post('karar')
-  karar(@Req() req: Request, @Body() b: { ortam?: string; app?: string; bulgu?: string; islem?: string; kapsam?: string; not?: string; ozet?: string }) {
-    const k = this.kim(req);
+  async karar(@Req() req: Request, @Body() b: { ortam?: string; app?: string; bulgu?: string; islem?: string; kapsam?: string; not?: string; ozet?: string }) {
+    const k = await this.kim(req, b?.ortam);
     const o = this.ortam(k, b?.ortam);
     const id = this.appId(k, o, b?.app);
     const rol = this.rol(k, o, this.tarama.app(o, id, this.gorur(k, o))!);
@@ -210,20 +220,20 @@ export class DenetimController {
 
   /** Ekran açılınca istenir; dosya yeni test sonucuyla değişebilir, her seferinde okunur */
   @Get('kanit')
-  kanit(@Req() req: Request) {
-    this.kim(req);
+  async kanit(@Req() req: Request) {
+    await this.kim(req, null);
     return kanitOku();
   }
 
   @Get('kurallar')
-  kurallar(@Req() req: Request) {
-    const k = this.kim(req);
+  async kurallar(@Req() req: Request) {
+    const k = await this.kim(req, null);
     return { kurallar: [...KURALLAR, ...[...SINIF].map((k) => KURAL.get(k)!)], ayar: this.tarama.kuralAyari, varsayilan: VARSAYILAN_AYAR, yonetici: k.access.yonetici };
   }
 
   @Post('ayar')
   async ayar(@Req() req: Request, @Body() b: unknown) {
-    if (!this.kim(req).access.yonetici) throw new HttpException({ code: 'FORBIDDEN', error: 'Kural ayarlarını yalnız yönetici değiştirebilir.' }, HttpStatus.FORBIDDEN);
+    if (!(await this.kim(req, null)).access.yonetici) throw new HttpException({ code: 'FORBIDDEN', error: 'Kural ayarlarını yalnız yönetici değiştirebilir.' }, HttpStatus.FORBIDDEN);
     return { ayar: await this.tarama.ayarla(b) };
   }
 

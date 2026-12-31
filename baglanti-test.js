@@ -6,6 +6,7 @@
  *   npm run build
  *   node baglanti-test.js                      ilk ortam, son yüklenen yayımlanmış app
  *   node baglanti-test.js prod "App adı"       ortam id'si ve app adı ya da id'si
+ *   node baglanti-test.js prod "App adı" --kullanici "SIRKET\ali"   ayrıca bu kişinin Qlik'te gördüğü app'ler (şifre istemez)
  *
  * Ayarlar uygulamanınkidir: server/config/local.json (ya da CONFIG_FILE).
  */
@@ -20,6 +21,7 @@ if (!fs.existsSync(path.join(dist, 'config.js'))) {
 const { loadConfig } = require(path.join(dist, 'config.js'));
 const { getirici, sertifikaOku } = require(path.join(dist, 'qlik', 'istek.js'));
 const { QlikKaynagi } = require(path.join(dist, 'qlik', 'engine.js'));
+const { qlikKimligi } = require(path.join(dist, 'auth', 'qlik-gorus.js'));
 const { denetle } = require(path.join(dist, 'kural', 'denetle.js'));
 
 let hata = 0;
@@ -37,7 +39,11 @@ async function adim(ad, f) {
 }
 
 (async () => {
-  const [ortamId, aranan] = process.argv.slice(2);
+  const arg = process.argv.slice(2);
+  const ki = arg.indexOf('--kullanici');
+  const kullanici = ki < 0 ? undefined : arg.splice(ki, 2)[1];
+  if (ki >= 0 && !kullanici) throw new Error('--kullanici "SIRKET\\ali" biçiminde yazın');
+  const [ortamId, aranan] = arg;
   const cfg = loadConfig();
   const ortam = ortamId ? cfg.ortamlar.find((o) => o.id === ortamId) : cfg.ortamlar[0];
   if (!ortam) throw new Error(`Ortam yok: ${ortamId}. Olanlar: ${cfg.ortamlar.map((o) => o.id).join(', ')}`);
@@ -52,6 +58,12 @@ async function adim(ad, f) {
     return { deger: r, yazi: `${r.appler.length} app, ${r.appler.filter((a) => a.published).length} yayımlanmış, son değiştireni bilinen ${r.appler.filter((a) => a.degistiren).length}${r.uyari ? `\n       UYARI: ${r.uyari}` : ''}` };
   });
   if (!liste) return;
+  if (kullanici)
+    await adim(`Engine: ${kullanici} kimliğiyle app listesi`, async () => {
+      const l = new Set((await kaynak.kullaniciAppleri(qlikKimligi(kullanici, cfg.auth.qlikDizini))).map((x) => x.toLowerCase()));
+      const n = liste.appler.filter((a) => l.has(a.id.toLowerCase())).length;
+      return { yazi: `Qlik'te ${l.size} app görüyor, servis kullanıcısının listesinde olan ${n}${!l.size ? "\n       UYARI: liste boş. User directory adı (auth.qlikDizini), QMC'deki kullanıcı kaydı ve lisansına bakın" : n === liste.appler.length ? "\n       UYARI: servis kullanıcısıyla aynı sayıda. Kişi yönetici değilse kimliğin Qlik'e ulaşmadığından şüphelenin" : ''}` };
+    });
   const k = (x) => String(x).toLocaleLowerCase('tr');
   const app = aranan
     ? liste.appler.find((a) => a.id === aranan) || liste.appler.find((a) => k(a.name) === k(aranan))

@@ -18,8 +18,8 @@ npm test
 npm run build
 
 npm run start:demo       # Qlik olmadan, örnek veriyle: http://localhost:3300
-                         # serhan / deneme (hepsi, yönetici), ekipa / deneme (Prod'da Operasyon, geliştirici)
-                         # onay / deneme (Prod, onaylayan)
+                         # serhan / deneme (hepsi, yönetici), ekipa / deneme (Operasyon ve kendi taslağı, geliştirici)
+                         # onay / deneme (yayımlanmış app'ler, onaylayan)
 ```
 
 Node 20.11+.
@@ -58,6 +58,7 @@ Node 20.11+.
 ```bash
 npm run build
 node baglanti-test.js prod "App adı"
+node baglanti-test.js prod "App adı" --kullanici "SIRKET\ali"   # bu kişinin Qlik'te gördüğü app'ler de
 ```
 
 Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM ya da HATA diye yazar.
@@ -90,26 +91,29 @@ node surum-testi.js --onayla        # son sonuçları yeni karşılaştırma tab
 
 ## Giriş ve yetki
 
-Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki uygulamada da aynı alanları kullanır, Task Akış'takini kopyalayabilirsiniz (`yetkiFile` ve `secretFile` yolları bu uygulamanın dosyalarını göstermeli).
+Gerçek Qlik'e bağlı ortamda giriş zorunludur. Kullanıcı AD adı ve şifresiyle girer ve **Qlik'te kendi yetkisiyle gördüğü app'leri** görür; servis kullanıcısının gördükleri kimseye açılmaz. Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümünü oradan kopyalayabilirsiniz (`yetkiFile` ve `secretFile` yolları bu uygulamanın dosyalarını göstermeli).
 
-- `auth.mode`: `ldap` (Active Directory), `none` (varsayılan: giriş yok, herkes her şeyi görür ve ayarları değiştirir), `mock` (yalnız deneme).
-- Kullanıcı `kullanici`, `SIRKET\kullanici` ya da `kullanici@sirket.local` yazabilir. Grupların okunması için `baseDN` dolu olmalı.
+- `auth.mode`: `ldap` (Active Directory, varsayılan). `none` (giriş yok) ve `mock` (örnek kullanıcılar) yalnız örnek veriyle çalışır; ortamlardan biri gerçek Qlik'e bağlıysa yerlerine `ldap` kullanılır.
+- Kullanıcı `kullanici`, `SIRKET\kullanici` ya da `kullanici@sirket.local` yazabilir. `yetki.json`'daki grup satırları için `baseDN` dolu olmalı.
 - Giriş sorunlarında, derledikten sonra repo kökünde `node ldap-test.js <kullanici>` ağ, sertifika, giriş ve yetki eşleşmesini adım adım dener.
 
-**Kim neyi görür:** `server/config/yetki.json` (yeri `auth.yetkiFile`). Dosya değişince yeniden başlatmadan okunur.
+**Qlik'teki yetki:** Sunucu, kullanıcının kimliğiyle (`X-Qlik-User`) Engine'den app listesini ister (`GetDocList`). Girişte alınır, 5 dakikada bir yenilenir.
+
+- Kimlik `ldap.domain` ile kullanıcı adından kurulur. Qlik'teki user directory adı `ldap.domain`'den farklıysa `auth.qlikDizini`'ne yazın.
+- Qlik'e ulaşılamazsa son bilinen liste en çok 24 saat kullanılır; o da yoksa yalnız `yetki.json`'ın gösterdiği app'ler görünür. Qlik kullanıcıyı reddederse (kayıt ya da lisans yok) eski liste de kullanılmaz. Neden ekranda yazar.
+- Taranmayan app, kullanıcı Qlik'te görse de listede yoktur.
+- Section access app'in bulgularını gizlemez: app'i Qlik'te görebilen, ifadelerini de görür. Veri okunmaz, ama ifadenin içinde yazılı değerler görünür.
+- **App içinde ayrım yapılmaz:** okuma servis kullanıcısıyla yapıldığı için app'i gören kişi, o app'teki başkalarına ait kişisel sayfaların ifadelerini de görür.
+- Bir kişinin listesini denemek için: `node baglanti-test.js prod "App adı" --kullanici "SIRKET\ali"`.
+
+**`yetki.json`** (yeri `auth.yetkiFile`) bunun üstüne eklenir. Boş olabilir (`{}`). Dosya değişince yeniden başlatmadan okunur.
 
 ```json
 {
   "gruplar": {
-    "QS_Yonetici": { "ortamlar": ["*"], "streamler": ["*"], "yonetici": true },
-    "QS_Ekip_Operasyon": {
-      "ortamlar": ["prod"],
-      "streamler": ["Operasyon", "Tahsilat"],
-      "appler": ["Şube Karnesi"],
-      "haricAppler": ["Personel Primleri"],
-      "gelistirici": true
-    },
-    "QS_Ifade_Onay": { "ortamlar": ["prod"], "streamler": ["*"], "onaylayan": true }
+    "QS_Yonetici": { "ortamlar": ["*"], "yonetici": true },
+    "QS_Ifade_Gelistirici": { "ortamlar": ["prod"], "gelistirici": true, "haricAppler": ["Personel Primleri"] },
+    "QS_Ifade_Onay": { "ortamlar": ["prod"], "streamler": ["Operasyon", "Tahsilat"], "onaylayan": true }
   },
   "kullanicilar": {
     "ali.veli": { "ortamlar": ["prod", "test"], "appler": ["1c0a7f52-0001-4d3e-9a10-000000000001"] }
@@ -117,12 +121,13 @@ Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki
 }
 ```
 
-- `gruplar` AD grubu, `kullanicilar` tek kullanıcı içindir. `"*"` hepsi demektir; app'ler id ya da adla yazılır.
-- `streamler` ve `appler` görünürlük verir; `haricStreamler` ve `haricAppler` **o satırın** verdiğinden çıkarır. Aynı satırda `appler`'e yazılan app, stream'i hariç olsa da görünür; `haricAppler` hepsinden üstündür.
-- Kullanıcıya birden çok satır uyuyorsa herhangi birinin gösterdiği app görünür. Satırlar karışmaz: Prod'da Operasyon ve Test'te bütün stream'ler verilen kişi Prod'da yalnız Operasyon'u görür.
-- **Roller:** `gelistirici` bulguyu bilinçli işaretler, `onaylayan` bu işaretleri onaylar ya da reddeder, `yonetici` kural ayarlarını değiştirir ve iki rolü de taşır. Rol, yazıldığı satırın gösterdiği app'lerde geçer. Rolü olmayan yalnız bakar. Kimse kendi işaretini onaylayamaz.
-- **Yayımlanmamış app** stream'e göre verilen yetkiyle (`"*"` dahil) görünmez. Onu yalnız sahibi, `yonetici` satırı ve app'in **id'sini** `appler`'e yazan satır gösterir; ad yetmez, çünkü başkasının kopyası yayındaki app'le aynı adı taşıyabilir. Sahip, Qlik'teki user directory ve kullanıcı adıyla tanınır. User directory adı AD etki alanından farklıysa `auth.qlikDizini`'ne yazın, yoksa kimse kendi app'ini göremez. Sahibinin en az bir satırda o ortamı görmesi gerekir. `tarama.yayimlanmamis` açılırsa taranan yayımlanmamış app'leri `"*"` satırları da görür.
-- Hiçbir satıra uymayan kullanıcı giriş yapar ama app göremez. Dosya bozuksa kimse app göremez, nedeni sunucu günlüğüne yazılır.
+- `gruplar` AD grubu, `kullanicilar` tek kullanıcı içindir. `ortamlar` her satırda yazılmalıdır, `"*"` hepsi demektir. App'ler id ya da adla yazılır.
+- **Ekler:** `streamler` ve `appler`, kullanıcı Qlik'te görmese de gösterir. `"streamler": ["*"]` taranan bütün yayımlanmış app'leri açar; yalnız bilerek yazın.
+- **Çıkarır:** `haricStreamler` ve `haricAppler`, kullanıcı Qlik'te görse de gizler. Aynı satırda `appler`'e yazılan app, stream'i hariç olsa da görünür; `haricAppler` o satırda hepsinden üstündür. Başka bir satırın açıkça eklediği app görünür.
+- Satırlar karışmaz: bir satırın ortamı öbürünün stream'iyle birleşmez.
+- **Roller:** `gelistirici` bulguyu bilinçli işaretler, `onaylayan` bu işaretleri onaylar ya da reddeder, `yonetici` kural ayarlarını değiştirir ve iki rolü de taşır. Stream ve app yazmayan satırın rolü, kullanıcının Qlik'te gördüğü bütün app'lerde geçer; yazan satırınki yalnız o satırın gösterdiklerinde. Rolü olmayan yalnız bakar. Kimse kendi işaretini onaylayamaz.
+- **Yayımlanmamış app**'i Qlik'te görebilen (sahibi gibi) burada da görür. Stream'e göre eklenen yetki (`"*"` dahil) ve app adı onu göstermez; app'in **id'si** gösterir, çünkü başkasının kopyası yayındaki app'le aynı adı taşıyabilir. `yonetici` satırında `"streamler": ["*"]` da varsa hepsi görünür. `tarama.yayimlanmamis` açılırsa taranan yayımlanmamış app'leri `"*"` satırları da görür.
+- Dosya yoksa ya da bozuksa hariç tutulanlar bilinemeyeceği için kimse app göremez, nedeni sunucu günlüğüne yazılır.
 - Kontrol sunucudadır: görülemeyen app'in adı, bulguları ve tarama durumu tarayıcıya hiç gönderilmez.
 
 ## Toplu tarama ve önbellek
@@ -131,8 +136,8 @@ Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki
 - **Yalnız değişen app açılır.** Sayfa, ana öğe ya da değişkenleri değişen app baştan okunur. Yalnız yüklemesi değişen app'in değişkenleri ve modeli yenilenir. Değişmeyen app'e gidilmez.
 - **Değişiklik yalnız QRS'teki değişiklik zamanından anlaşılır** (`modifiedDate`); başka sürüm bilgisi okunmaz. App kaydına ek olarak sayfa, ana öğe ve değişken kayıtlarının zamanına da bakılır (`app/object`). Bu liste tek istekte okunamazsa türlere bölünür. Hiç okunamazsa app kaydının zamanı kullanılır; tarama çalışır ama app, ifadeleri değişmese de kaydı her değiştiğinde yeniden açılabilir. Bu durum üst satırda soluk yazıyla belirtilir, nedeni üzerine gelince görünür. Liste saatte bir yeniden denenir.
 - Sonuçlar `<dataDir>/<ortam>/app/<id>.json` dosyalarında kalır; uygulama yeniden başlayınca app'ler tekrar okunmaz.
-- **Ekranlar Qlik'e gitmez**, sunucudaki son okumayı gösterir. Tek istisna **Yeniden oku** ve **Şimdi denetle**: tek app'i sıranın önüne alıp hemen, verisiz açar. Aynı app için üst üste istek bir kez okutur, app listesi bu yüzden 15 saniyede birden sık istenmez.
-- **Yayımlanmamış app** taranmaz; sahibi sol paneldeki **Yayımlanmamış app denetle** ile ister. Kendiliğinden yenilenmez, değişince ekranda yazar. 7 gün yeniden okunmazsa listeden düşer. Bulguları bilinçli işaretlenmez; app yayımlanınca taramaya girer.
+- **Ekranlar Qlik'e gitmez**, sunucudaki son okumayı gösterir (kullanıcının app listesi 5 dakikada bir sorulur). App okutan iki düğme vardır: **Yeniden oku** ve **Şimdi denetle** tek app'i sıranın önüne alıp hemen, verisiz açar. Aynı app için üst üste istek bir kez okutur, app listesi bu yüzden 15 saniyede birden sık istenmez.
+- **Yayımlanmamış app** taranmaz; Qlik'te görebilen kişi sol paneldeki **Yayımlanmamış app denetle** ile ister. Kendiliğinden yenilenmez, değişince ekranda yazar. 7 gün yeniden okunmazsa listeden düşer. Bulguları bilinçli işaretlenmez; app yayımlanınca taramaya girer.
 - App bütün okumalarda `OpenDoc` çağrısının `qNoData` parametresiyle, veri belleğe alınmadan açılır. Okunamayan app 60 dakikada bir ya da değişince yeniden denenir.
 
 | Ayar (`tarama`) | Ne yapar |

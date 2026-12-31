@@ -4,7 +4,8 @@ import type { QlikConfig } from '../config';
 import { ac } from '../ifade/ac';
 import type { AppIcerik, HamDegisken, HamNesne, HamYerImi, Model, ModelAlani } from '../tipler';
 import { bicimOku, gecenMetinler, nesneleriCikar, yerImiCevir, type Kutuphane, type NesneAgaci } from './cikar';
-import { getirici, kullaniciBasligi, sertifikaOku, type Sertifika, type Yanit } from './istek';
+import { QlikReddi } from '../auth/qlik-gorus';
+import { getirici, kisiBasligi, kullaniciBasligi, sertifikaOku, type Sertifika, type Yanit } from './istek';
 import type { AppKaydi, Kaynak } from './kaynak';
 import { QrsListesi } from './qrs';
 
@@ -64,6 +65,9 @@ export function tablolardanModel(qtr: any[]): Model {
   return { tablolar, alanlar: [...alan.values()] };
 }
 
+/** Kullanıcı girişte beklediği için kısa tutulur */
+const KIMLIK_MS = 15_000;
+
 export class QlikKaynagi implements Kaynak {
   readonly tur = 'qlik' as const;
   private readonly log = new Logger('Engine');
@@ -84,6 +88,37 @@ export class QlikKaynagi implements Kaynak {
 
   liste() {
     return this.qrs.oku();
+  }
+
+  /** Hub'daki gibi: Engine, kullanıcının kimliğiyle açılan oturumda yalnız onun görebildiği app'leri döndürür */
+  async kullaniciAppleri(kim: { dizin: string; ad: string }): Promise<string[]> {
+    const cfg = this.cfg;
+    const ms = Math.min(cfg.timeoutMs, KIMLIK_MS);
+    const s = enigma.create({
+      schema: this.sema,
+      url: `${cfg.engineUrl.replace(/\/+$/, '')}/app/engineData`,
+      suspendOnClose: false,
+      createSocket: (u: string) => new WebSocket(u, { ...this.sertifika, headers: kisiBasligi(cfg, kim), rejectUnauthorized: cfg.rejectUnauthorized, handshakeTimeout: ms }),
+    });
+    let t: NodeJS.Timeout | undefined;
+    const kesinti = new Promise<never>((_, r) => {
+      t = setTimeout(() => r(new Error(`Qlik ${ms / 1000} sn içinde yanıt vermedi`)), ms);
+      s.on('closed', () => r(new Error('Engine bağlantısı kapandı')));
+      s.on('notification:*', (ad: string) => /Denied$/.test(ad) && r(new QlikReddi(`Qlik bu kullanıcıyı kabul etmedi (${ad}): QMC'de kaydı ya da lisansı olmayabilir`)));
+    });
+    try {
+      const l = await Promise.race([s.open().then((g: any) => g.getDocList()), kesinti]);
+      if (!Array.isArray(l)) throw new Error('Qlik app listesi döndürmedi');
+      return l.map((x: any) => String(x.qDocId));
+    } catch (e) {
+      // 5: LOCERR_GENERIC_ACCESS_DENIED
+      if ((e as { code?: number }).code === 5) throw new QlikReddi(`Qlik bu kullanıcıyı kabul etmedi: ${(e as Error).message}`);
+      throw e;
+    } finally {
+      clearTimeout(t);
+      kesinti.catch(() => undefined);
+      await s.close().catch(() => undefined);
+    }
   }
 
   /** App'i ayrı bir oturumda açar, iş bitince kapatır. veriyle=false: OpenDoc qNoData=true */

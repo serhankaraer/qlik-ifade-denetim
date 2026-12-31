@@ -13,6 +13,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
   if (fs.existsSync(path.join(cfg.server.publicDir, 'index.html'))) app.useStaticAssets(cfg.server.publicDir);
   else Logger.warn(`Arayüz bulunamadı (${cfg.server.publicDir}). Kök klasörde "npm run build" çalıştırın.`, 'Bootstrap');
+  if (cfg.auth.reddedilen) Logger.warn(`auth.mode=${cfg.auth.reddedilen} yalnız örnek veriyle çalışır; Qlik'e bağlı ortamda giriş zorunludur, ldap kullanılıyor. local.json'daki auth.ldap bölümünü doldurun.`, 'Bootstrap');
   await app.listen(cfg.server.port);
   Logger.log(`Qlik ifade denetimi: http://localhost:${cfg.server.port}  (giriş: ${cfg.auth.mode}; ortamlar: ${cfg.ortamlar.map((o) => `${o.id}=${o.qlik.mode}`).join(', ')})`, 'Bootstrap');
 }

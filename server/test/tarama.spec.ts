@@ -19,6 +19,15 @@ class Sahte implements Kaynak {
   cagri: string[] = [];
   hata?: string;
   ifade = "Sum(If(Durum='a', X))";
+  /** Qlik'te kendi yetkisiyle görülenler; hata: yanıt alınamadı */
+  gorulen: Record<string, string[] | Error> = {};
+  sorulan: string[] = [];
+  async kullaniciAppleri({ dizin, ad }: { dizin: string; ad: string }) {
+    this.sorulan.push(`${dizin}\\${ad}`);
+    const x = this.gorulen[ad] ?? [];
+    if (x instanceof Error) throw x;
+    return x;
+  }
   appler: AppKaydi[] = [
     { id: 'a1', name: 'Bir', imza: 'i1', lastReloadTime: 't1', stream: { name: 'Operasyon' } },
     { id: 'a2', name: 'İki', imza: 'i1', lastReloadTime: 't1', stream: { name: 'Finans' } },
@@ -42,7 +51,7 @@ let dir: string;
 let app: INestApplication;
 let k: Sahte;
 const kur = async (auth: 'none' | 'mock' = 'none') => {
-  const cfg = loadConfig({ server: { dataDir: dir }, ortamlar: [{ id: 'prod', ad: 'Prod' }], tarama: { dakika: 0 }, auth: { mode: auth, session: { secretFile: path.join(dir, 'k') } } });
+  const cfg = loadConfig({ qlik: { mode: 'mock' }, server: { dataDir: dir }, ortamlar: [{ id: 'prod', ad: 'Prod' }], tarama: { dakika: 0 }, auth: { mode: auth, session: { secretFile: path.join(dir, 'k') } } });
   const m = await Test.createTestingModule({ imports: [AppModule.forConfig(cfg, () => k)] }).compile();
   app = m.createNestApplication({ logger: false });
   await app.init();
@@ -137,7 +146,7 @@ it('roller: geliştirici işaretler, başka bir onaylayan onaylar', async () => 
   const yetki = path.join(dir, 'yetki.json');
   const satir = { ortamlar: ['*'], streamler: ['*'] };
   fs.writeFileSync(yetki, JSON.stringify({ kullanicilar: { gel: { ...satir, gelistirici: true }, onay: { ...satir, gelistirici: true, onaylayan: true }, onay2: { ...satir, onaylayan: true }, bakan: satir } }));
-  const cfg = loadConfig({ server: { dataDir: dir }, ortamlar: [{ id: 'prod', ad: 'Prod' }], tarama: { dakika: 0 }, auth: { mode: 'mock', yetkiFile: yetki, mockUsers: Object.fromEntries(['gel', 'onay', 'onay2', 'bakan'].map((u) => [`SIRKET\\${u}`, { sifre: 'x' }])), session: { secretFile: path.join(dir, 'k') } } });
+  const cfg = loadConfig({ qlik: { mode: 'mock' }, server: { dataDir: dir }, ortamlar: [{ id: 'prod', ad: 'Prod' }], tarama: { dakika: 0 }, auth: { mode: 'mock', yetkiFile: yetki, mockUsers: Object.fromEntries(['gel', 'onay', 'onay2', 'bakan'].map((u) => [`SIRKET\\${u}`, { sifre: 'x' }])), session: { secretFile: path.join(dir, 'k') } } });
   const m = await Test.createTestingModule({ imports: [AppModule.forConfig(cfg, () => k)] }).compile();
   app = m.createNestApplication({ logger: false });
   await app.init();
@@ -165,7 +174,8 @@ it('ayar değişince Qlik okunmadan yeniden denetlenir', async () => {
   expect(k.cagri).toEqual([]);
 });
 
-it('AD grubu yalnız kendi stream’ini görür, ayarı değiştiremez', async () => {
+it('kullanıcı yalnız Qlik’te gördüğünü görür, ayarı değiştiremez', async () => {
+  k.gorulen = { ekipa: ['A1', 'silinmis'] };
   await kur('mock');
   expect((await request(app.getHttpServer()).get('/api/appler')).status).toBe(401);
   const g = await request(app.getHttpServer()).post('/api/login').send({ kullanici: 'ekipa', sifre: 'deneme' });
@@ -184,10 +194,10 @@ it('kapsam ve zaman', () => {
 });
 
 describe('yayımlanmamış app, yeniden okuma, ifade deneme', () => {
-  const girisli = async (yetki: object, uyeler: string[], qlikDizini = '') => {
+  const girisli = async (yetki: object, uyeler: string[], qlikDizini = '', ortam = 1) => {
     const f = path.join(dir, 'yetki.json');
     fs.writeFileSync(f, JSON.stringify({ kullanicilar: yetki }));
-    const cfg = loadConfig({ server: { dataDir: dir }, ortamlar: [{ id: 'prod', ad: 'Prod' }], tarama: { dakika: 0 }, auth: { mode: 'mock', qlikDizini, yetkiFile: f, mockUsers: Object.fromEntries(uyeler.map((u) => [`SIRKET\\${u}`, { sifre: 'x' }])), session: { secretFile: path.join(dir, 'k') } } });
+    const cfg = loadConfig({ qlik: { mode: 'mock' }, server: { dataDir: dir }, ortamlar: [{ id: 'prod', ad: 'Prod' }, { id: 'uat', ad: 'Uat' }].slice(0, ortam), tarama: { dakika: 0 }, auth: { mode: 'mock', qlikDizini, yetkiFile: f, mockUsers: Object.fromEntries(uyeler.map((u) => [`SIRKET\\${u}`, { sifre: 'x' }])), session: { secretFile: path.join(dir, 'k') } } });
     const m = await Test.createTestingModule({ imports: [AppModule.forConfig(cfg, () => k)] }).compile();
     app = m.createNestApplication({ logger: false });
     await app.init();
@@ -203,9 +213,9 @@ describe('yayımlanmamış app, yeniden okuma, ifade deneme', () => {
   const satir = { ortamlar: ['prod'], streamler: ['*'], onaylayan: true };
   const idler = (r: { body: { appler: { id: string }[] } }) => r.body.appler.map((a) => a.id);
 
-  it('yalnız sahibi, yönetici ve app id yazılan satır görür; stream yetkisi ve aynı ad yetmez', async () => {
-    k.appler[2].owner = { userDirectory: 'sirket', userId: 'Ali' };
-    const gir = await girisli({ ali: { ortamlar: ['prod'] }, veli: { ...satir, appler: ['Taslak'] }, idli: { ortamlar: ['prod'], appler: ['a3'] }, yon: { ...satir, yonetici: true }, uzak: { ortamlar: ['test'] } }, ['ali', 'veli', 'idli', 'yon', 'uzak']);
+  it('Qlik’te gören, yönetici ve app id yazılan satır görür; stream yetkisi ve aynı ad yetmez', async () => {
+    k.gorulen = { ali: ['a3'] };
+    const gir = await girisli({ veli: { ...satir, appler: ['Taslak'] }, idli: { ortamlar: ['prod'], appler: ['a3'] }, yon: { ...satir, yonetici: true }, uzak: { ortamlar: ['test'] } }, ['ali', 'veli', 'idli', 'yon', 'uzak']);
     const [ali, veli, idli, yon] = [await gir('ali'), await gir('veli'), await gir('idli'), await gir('yon')];
     expect(k.cagri).not.toContain('tam a3');
     expect([idler(await ali.al('/api/yayimsiz')), idler(await veli.al('/api/yayimsiz')), idler(await idli.al('/api/yayimsiz')), idler(await yon.al('/api/yayimsiz'))]).toEqual([['a3'], [], ['a3'], ['a3']]);
@@ -225,13 +235,31 @@ describe('yayımlanmamış app, yeniden okuma, ifade deneme', () => {
     expect((await yon.ver('/api/karar', { app: 'a3', bulgu: s.bulgular[0].id, islem: 'isaretle', not: 'x' })).status).toBe(403);
   });
 
-  it('sahip etki alanıyla birlikte tanınır; Qlik’teki dizin adı ayardan gelir', async () => {
-    k.appler[2].owner = { userDirectory: 'BASKA', userId: 'ali' };
-    let gir = await girisli({ ali: { ortamlar: ['prod'] } }, ['ali']);
-    expect(idler(await (await gir('ali')).al('/api/yayimsiz'))).toEqual([]);
-    await app.close();
-    gir = await girisli({ ali: { ortamlar: ['prod'] } }, ['ali'], 'BASKA');
-    expect(idler(await (await gir('ali')).al('/api/yayimsiz'))).toEqual(['a3']);
+  it('Qlik’teki yetki: satırsız kullanıcı da görür, satır app ve rol ekler, hariç tutar', async () => {
+    k.gorulen = { ali: ['a1', 'a2'], veli: ['a1'], can: ['a1'] };
+    const gir = await girisli({ veli: { ortamlar: ['prod'], appler: ['İki'], onaylayan: true }, can: { ortamlar: ['prod'], gelistirici: true, haricStreamler: ['Operasyon'] }, cem: { ortamlar: ['prod'], gelistirici: true } }, ['ali', 'veli', 'can', 'cem']);
+    const [ali, veli] = [await gir('ali'), await gir('veli')];
+    expect(idler(await ali.al('/api/appler')).sort()).toEqual(['a1', 'a2']);
+    expect((await ali.al('/api/denetim?app=a1')).body.yetki).toEqual({ isaretler: false, onaylar: false });
+    expect(idler(await veli.al('/api/appler')).sort()).toEqual(['a1', 'a2']);
+    expect((await veli.al('/api/denetim?app=a1')).body.yetki.onaylar).toBe(false);
+    expect((await veli.al('/api/denetim?app=a2')).body.yetki.onaylar).toBe(true);
+    expect(idler(await (await gir('can')).al('/api/appler'))).toEqual([]);
+    // Qlik'te hiçbir app görmeyen, satırı da app göstermeyen kullanıcı
+    const cem = await gir('cem');
+    expect((await cem.al('/api/me')).body.ortamlar).toEqual([]);
+    expect((await cem.al('/api/appler')).status).toBe(403);
+    expect(new Set(k.sorulan)).toEqual(new Set(['SIRKET\\ali', 'SIRKET\\veli', 'SIRKET\\can', 'SIRKET\\cem']));
+    expect(k.sorulan).toHaveLength(4);
+  });
+
+  it('Qlik yetkisi alınamazsa yalnız yetki.json’daki app’ler ve nedeni görünür; dizin adı ayardan gelir', async () => {
+    k.gorulen = { ali: new Error('ulaşılamadı'), veli: new Error('ulaşılamadı') };
+    const gir = await girisli({ veli: { ortamlar: ['prod'], appler: ['a2'] } }, ['ali', 'veli'], 'BASKA');
+    const r = await (await gir('ali')).al('/api/appler');
+    expect(r.body).toMatchObject({ appler: [], yetkiHata: 'ulaşılamadı' });
+    expect(idler(await (await gir('veli')).al('/api/appler'))).toEqual(['a2']);
+    expect(k.sorulan).toEqual(['BASKA\\ali', 'BASKA\\veli']);
   });
 
   it('istenen app kendiliğinden yenilenmez, yeniden başlayınca kalır, yayımlanınca taranır, 7 gün sonra düşer', async () => {

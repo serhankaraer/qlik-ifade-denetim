@@ -206,7 +206,7 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
           />
         )}
         {!(g === 'app' ? appler : g === 'nesne' ? nesneler : kurallar).length && (
-          <div className="empty">{!liste.tarama.sonOkuma ? 'App listesi okunuyor…' : !liste.appler.length ? 'Görebileceğiniz app yok. Yetki, AD grubunuza ya da kullanıcı adınıza göre verilir.' : !dizin ? 'Yükleniyor…' : 'Bu süzgece uyan kayıt yok.'}</div>
+          <div className="empty">{!liste.tarama.sonOkuma ? 'App listesi okunuyor…' : !liste.appler.length ? "Taranan app'ler içinde Qlik'te görebildiğiniz app yok." : !dizin ? 'Yükleniyor…' : 'Bu süzgece uyan kayıt yok.'}</div>
         )}
       </div>
     </div>

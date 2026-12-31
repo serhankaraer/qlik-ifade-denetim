@@ -1,12 +1,15 @@
 import * as http from 'http';
 import type { AddressInfo } from 'net';
 import { WebSocketServer } from 'ws';
+import { QlikReddi } from '../src/auth/qlik-gorus';
 import { loadConfig } from '../src/config';
 import { QlikKaynagi } from '../src/qlik/engine';
 
 /** Yerel sahte sunucu: Engine JSON-RPC + QRS + metadata aynı kapıda. Gerçek Qlik'in yerine geçmez; çağrı biçimini sınar. */
 const cagri: { method: string; params: any }[] = [];
 const istek: string[] = [];
+/** Engine bağlantılarının X-Qlik-User başlığı */
+const kimlik: string[] = [];
 let srv: http.Server;
 let taban = '';
 
@@ -59,11 +62,19 @@ beforeAll(async () => {
     return gonder({}, 404);
   });
   const wss = new WebSocketServer({ server: srv });
-  wss.on('connection', (s) => {
+  wss.on('connection', (s, q) => {
+    const kim = String(q.headers['x-qlik-user']);
+    kimlik.push(kim);
+    if (kim.endsWith('lisanssiz')) s.send(JSON.stringify({ jsonrpc: '2.0', method: 'OnLicenseAccessDenied', params: {} }));
     s.on('message', (raw) => {
       const m = JSON.parse(String(raw));
       cagri.push({ method: m.method, params: m.params });
       if (m.method === 'GetObject' && (Array.isArray(m.params) ? m.params[0] : m.params.qId) === 'bozuk') return s.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: 2, message: 'Object not found' } }));
+      if (m.method === 'GetDocList') {
+        if (kim.endsWith('lisanssiz')) return;
+        if (kim.endsWith('yasak')) return s.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: 5, message: 'Access denied' } }));
+        return s.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { qDocList: [{ qDocId: 'a1' }] } }));
+      }
       const result = yanit(m);
       if (m.method === 'CreateSessionObject') sonListe[result.qReturn.qHandle] = String(result.qReturn.qGenericId).slice(6);
       s.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }));
@@ -100,4 +111,14 @@ it('app verisiz açılır; sayfa, ana ölçü, değişken, sözdizimi ve model o
   const izinli = /^(OpenDoc|Get\w+|CheckExpression|CreateSessionObject|DestroySessionObject)$/;
   expect(cagri.filter((c) => !izinli.test(c.method))).toEqual([]);
   expect(istek.every((x) => x.startsWith('GET '))).toBe(true);
+});
+
+it('kullanıcının app listesi kendi kimliğiyle sorulur; reddedilen kullanıcı servis kullanıcısına düşmez', async () => {
+  const cfg = { ...loadConfig().ortamlar[0].qlik, headers: { 'x-qlik-user': 'UserDirectory=INTERNAL; UserId=sa_repository' }, qrsUrl: `http://${taban}`, engineUrl: `ws://${taban}`, timeoutMs: 3000 };
+  const k = new QlikKaynagi(cfg);
+  kimlik.length = 0;
+  expect(await k.kullaniciAppleri({ dizin: 'SIRKET', ad: 'ali' })).toEqual(['a1']);
+  await expect(k.kullaniciAppleri({ dizin: 'SIRKET', ad: 'lisanssiz' })).rejects.toThrow(QlikReddi);
+  await expect(k.kullaniciAppleri({ dizin: 'SIRKET', ad: 'yasak' })).rejects.toThrow(QlikReddi);
+  expect(kimlik).toEqual(['ali', 'lisanssiz', 'yasak'].map((x) => `UserDirectory=SIRKET; UserId=${x}`));
 });

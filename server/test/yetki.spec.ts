@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { AccessPolicy, appGorur, appRolu, ortamGorur, type YetkiKurali } from '../src/auth/access';
+import { QlikGorusu, qlikKimligi, QlikReddi } from '../src/auth/qlik-gorus';
 import { loadConfig } from '../src/config';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yetki-'));
@@ -51,4 +52,47 @@ it('rol yalnız onu veren satırın app’lerinde geçer; yönetici ikisini de t
   expect(rol(['G'], 'Ops')).toEqual({ isaretler: true, onaylar: false });
   expect(rol(['G'], 'Finans')).toEqual({ isaretler: false, onaylar: false });
   expect(rol(['Y'], 'Finans')).toEqual({ isaretler: true, onaylar: true });
+});
+it('Qlik’te görülen app’ler: hariç tutulan düşer, rol satırı hepsinde geçer, bozuk dosyada hiçbiri görünmez', () => {
+  const q = { prod: new Set(['1', '2']) };
+  const app = (id: string, stream?: string, ek = {}) => ({ id, ad: `Ad${id}`, stream, ...ek });
+  const { p } = kur({ gruplar: { H: { ortamlar: ['prod'], haricAppler: ['Ad1'] }, E: { ortamlar: ['prod'], appler: ['Ad1'] }, R: { ortamlar: ['prod'], gelistirici: true }, U: { ortamlar: ['uat'], haricAppler: ['*'], onaylayan: true } } });
+  const a = (...g: string[]) => p.forUser('x', g, q);
+  expect([appGorur(a(), 'prod', app('1', 'S')), appGorur(a(), 'uat', app('1', 'S')), appGorur(a(), 'prod', app('3', 'S'))]).toEqual([true, false, false]);
+  expect([appGorur(a('H'), 'prod', app('1')), appGorur(a('H'), 'prod', app('2')), appGorur(a('H', 'E'), 'prod', app('1')), appGorur(a('U'), 'prod', app('1'))]).toEqual([false, true, true, true]);
+  expect(appGorur(a(), 'prod', app('2', undefined, { yayimsiz: true, istek: true }))).toBe(true);
+  expect(appRolu(a('R', 'U'), 'prod', app('1', 'S'))).toEqual({ isaretler: true, onaylar: false });
+  expect(appRolu(a('R'), 'prod', app('3', 'S'))).toEqual({ isaretler: false, onaylar: false });
+  expect([ortamGorur(a(), 'prod'), ortamGorur(a('R', 'U'), 'uat')]).toEqual([true, false]);
+  expect(appGorur(kur('{ bozuk').p.forUser('x', [], q), 'prod', app('1', 'S'))).toBe(false);
+});
+it('Qlik listesi: aralıkla sorulur, kesintide eskisi kalır, reddedilince ya da bir gün sonra düşer', async () => {
+  let yanit: string[] | Error = ['A'];
+  let n = 0;
+  const g = new QlikGorusu(async () => {
+    n++;
+    if (yanit instanceof Error) throw yanit;
+    return yanit;
+  });
+  const dk = 60_000;
+  const t = 1e12;
+  await Promise.all([g.al('x', t), g.al('X', t)]);
+  expect([(await g.al('x', t + 4 * dk)).idler, n]).toEqual([new Set(['a']), 1]);
+  yanit = new Error('kesinti');
+  expect(await g.al('x', t + 6 * dk)).toEqual({ idler: new Set(['a']), hata: 'kesinti' });
+  await g.al('x', t + 6 * dk + 1000);
+  expect(n).toBe(2);
+  expect((await g.al('x', t + 25 * 60 * dk)).idler).toBeUndefined();
+  yanit = ['b'];
+  expect(await g.al('x', t + 26 * 60 * dk)).toEqual({ idler: new Set(['b']), hata: undefined });
+  yanit = new QlikReddi('lisans yok');
+  expect((await g.al('x', t + 27 * 60 * dk)).idler).toBeUndefined();
+});
+it('kimlik ve giriş kipi', () => {
+  expect(qlikKimligi('SIRKET\\ali')).toEqual({ dizin: 'SIRKET', ad: 'ali' });
+  expect(qlikKimligi('SIRKET\\ali', 'AD').dizin).toBe('AD');
+  for (const x of ['', 'ali', 'S\\a; UserId=b', 'S\\a\r\nX: y']) expect(() => qlikKimligi(x)).toThrow(QlikReddi);
+  const kip = (mode: string, q: string) => loadConfig({ qlik: { mode: q }, auth: { mode } }).auth;
+  expect([kip('none', 'qlik').mode, kip('mock', 'qlik').mode, kip('none', 'mock').mode, kip('mock', 'mock').mode]).toEqual(['ldap', 'ldap', 'none', 'mock']);
+  expect(kip('none', 'qlik').reddedilen).toBe('none');
 });

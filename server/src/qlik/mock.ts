@@ -200,6 +200,11 @@ export class MockKaynak implements Kaynak {
       }),
     };
   }
+  /** ekipa yalnız Operasyon'u ve kendi taslağını, ötekiler bütün yayımlanmış app'leri; serhan hepsini görür */
+  async kullaniciAppleri({ ad }: { dizin: string; ad: string }) {
+    const k = ad.toLowerCase();
+    return APPLER.filter((a) => k === 'serhan' || a.sahipKimlik === k || (!!a.stream && (k !== 'ekipa' || a.stream === 'Operasyon'))).map((a) => a.id);
+  }
   async tam(app: AppKaydi): Promise<AppIcerik> {
     const a = APPLER.find((x) => x.id === app.id)!;
     const kut: Kutuphane = { olcu: new Map((a.anaOlculer ?? []).map((o) => [o.id, o])), boyut: new Map((a.anaBoyutlar ?? []).map((b) => [b.id, b])) };

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import * as path from 'path';
 import type { AppConfig, OrtamConfig, TaramaConfig } from '../config';
+import { QlikGorusu, qlikKimligi, type Gorus } from '../auth/qlik-gorus';
 import { denetle, VARSAYILAN_AYAR, VARSAYILAN_LIMIT } from '../kural/denetle';
 import { KURAL, SINIF } from '../kural/katalog';
 import { QlikKaynagi } from '../qlik/engine';
@@ -65,6 +66,7 @@ interface OrtamDurumu {
   tur: { tam: number; model: number };
   surum: number;
   sonuclar: Map<string, Sonuc>;
+  gorus: QlikGorusu;
   zamanlayici?: NodeJS.Timeout;
 }
 
@@ -86,7 +88,10 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     this.ayar = ayarDuzelt(ayarOku(cfg.server.dataDir) ?? {});
     for (const o of cfg.ortamlar) {
       const depo = new Depo(path.join(cfg.server.dataDir, o.id));
-      const st: OrtamDurumu = { cfg: o, depo, appler: new Map(), kararlar: depo.kararlar(), istekler: depo.istekler(), yayimsiz: new Map(), kuyruk: [], calisan: 0, listeleniyor: false, tur: { tam: 0, model: 0 }, surum: 1, sonuclar: new Map() };
+      const st: OrtamDurumu = { cfg: o, depo, appler: new Map(), kararlar: depo.kararlar(), istekler: depo.istekler(), yayimsiz: new Map(), kuyruk: [], calisan: 0, listeleniyor: false, tur: { tam: 0, model: 0 }, surum: 1, sonuclar: new Map(), gorus: new QlikGorusu(async (user) => {
+        if (!st.kaynak) throw new Error(st.hata);
+        return st.kaynak.kullaniciAppleri(qlikKimligi(user, cfg.auth.qlikDizini));
+      }) };
       try {
         st.kaynak = fabrika ? fabrika(o) : o.qlik.mode === 'mock' ? new MockKaynak() : new QlikKaynagi(o.qlik);
       } catch (e) {
@@ -270,12 +275,16 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     if (!st) throw new Error(`Bilinmeyen ortam: ${id}`);
     return st;
   }
+  /** Kullanıcının Qlik'te kendi yetkisiyle gördüğü app'ler */
+  gorus(ortam: string, user: string): Promise<Gorus> {
+    return this.st(ortam).gorus.al(user);
+  }
   surum(ortam: string) {
     return String(this.st(ortam).surum);
   }
   appler(ortam: string, gorur: Gorur): AppListesi {
     const o = this.st(ortam);
-    const appler = [...o.appler.values()].filter((d) => gorur(this.appOzeti(d), d.kayit.owner)).map((d) => this.appOzeti(d));
+    const appler = [...o.appler.values()].map((d) => this.appOzeti(d)).filter(gorur);
     return {
       ortam, kaynak: o.kaynak?.tur ?? 'qlik', surum: String(o.surum), hubUrl: o.cfg.qlik.hubUrl.replace(/\/+$/, '') || undefined, appler,
       tarama: {
@@ -287,18 +296,18 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   /** Bütün app'lerde arama için bulgusu olan nesneler */
   arama(ortam: string, gorur: Gorur): AramaDizini {
     const appler: AramaDizini['appler'] = {};
-    for (const d of this.st(ortam).appler.values()) if (d.arama?.length && gorur(this.appOzeti(d), d.kayit.owner)) appler[d.kayit.id] = d.arama;
+    for (const d of this.st(ortam).appler.values()) if (d.arama?.length && gorur(this.appOzeti(d))) appler[d.kayit.id] = d.arama;
     return { appler };
   }
   app(ortam: string, id: string, gorur: Gorur): AppOzet | undefined {
     const d = this.st(ortam).appler.get(id);
     const a = d && this.appOzeti(d);
-    return a && gorur(a, d.kayit.owner) ? a : undefined;
+    return a && gorur(a) ? a : undefined;
   }
   /** Taranmayan yayımlanmamış app'lerden kullanıcının görebildikleri; en son değişen önce */
   adaylar(ortam: string, gorur: Gorur): AdayApp[] {
     return [...this.st(ortam).yayimsiz.values()]
-      .filter((a) => gorur(adayOzeti(a), a.owner))
+      .filter((a) => gorur(adayOzeti(a)))
       .map((a) => ({ id: a.id, ad: a.name, sahip: a.owner?.name || a.owner?.userId, degisti: tarih(a.modifiedDate), sonYukleme: tarih(a.lastReloadTime) }))
       .sort((a, b) => (b.degisti ?? '').localeCompare(a.degisti ?? ''));
   }
@@ -308,7 +317,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     const o = this.st(ortam);
     let d = o.appler.get(id);
     const y = o.yayimsiz.get(id);
-    if (d ? !gorur(this.appOzeti(d), d.kayit.owner) : !y || !gorur(adayOzeti(y), y.owner)) return false;
+    if (d ? !gorur(this.appOzeti(d)) : !y || !gorur(adayOzeti(y))) return false;
     if (!d) o.appler.set(id, (d = { kayit: y!, durum: 'bos', istek: true }));
     if (d.istek) {
       o.istekler = { ...o.istekler, [id]: new Date().toISOString() };
@@ -428,8 +437,8 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-/** Kullanıcı bu app'i görebilir mi; sahip yalnız yayımlanmamış app'te işe yarar */
-export type Gorur = (a: AppOzet, sahip: AppKaydi['owner']) => boolean;
+/** Kullanıcı bu app'i görebilir mi */
+export type Gorur = (a: AppOzet) => boolean;
 const adayOzeti = (a: AppKaydi): AppOzet => ({ id: a.id, ad: a.name, durum: 'yok', yayimsiz: true, istek: true });
 
 /** App'in içeriğine, yalnız denenen ifadeyi taşıyan bir grafik eklenir */
