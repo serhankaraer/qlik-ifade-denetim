@@ -152,6 +152,7 @@ const APPLER: MockApp[] = [
           { id: 'gzKpi2', tip: 'kpi', ad: 'Koşul hataları', olcu: [['Açık ya da bekleyen', "Sum(If(Durum='Açık' or 'Beklemede', Maliyet))"], ['Match', "Sum(If(Match(Durum,'Açık','Beklemede')=1, Maliyet))"], ['Pahalı olay', 'Sum(Maliyet>=1000)'], ['Nedensiz hariç', "Sum({<KokNeden-={'Test'}>} Maliyet)"]] },
           { id: 'gzKpi3', tip: 'kpi', ad: 'Değişken hataları', olcu: [['Kalan bütçe', '1000-$(vFark)'], ['Katsayılı', 'RangeSum(10,$(vKatsayi))'], ['Açık ve kapalı', "$(vDurumlu('Açık','Kapalı'))"]] },
           { id: 'dnKpi1', tip: 'kpi', ad: '$ ile açılan ifadeler', olcu: [['Üç katman', '$(vNetOlcu)/1000'], ['Metin seçen', '$(vOlcu_$(vSecim))'], ['Dinamik', "$(='Sum(' & vHamTutar & ')')"], ['İptal dışı', "Sum({<Durum=-{\"İptal\"}>} Maliyet)"]] },
+          { id: 'onKpi1', tip: 'kpi', ad: 'Önerisi duruma bağlı ifadeler', olcu: [['Bin TL', 'Sum(Maliyet/1000)'], ['Son günün maliyeti', 'Sum(If(AcilisGunu=Max(AcilisGunu), Maliyet))'], ['Birimli', "Num(Sum(Maliyet),'#.##0') & ' TL'"], ['Son kanal', 'FirstSortedValue(Kanal,-AcilisGunu)'], ['Dakika başına', 'If(Sum(KesintiDk)>0, Sum(Maliyet)/Sum(KesintiDk))'], ['Seçilen gösterge', 'If(vGosterge=1, Sum(Maliyet), Count(distinct OlayNo))']] },
           { id: 'gzTab1', tip: 'table', ad: 'Takım özeti', bosGizli: true, boyut: ['TakimAdi'], olcu: [['Uygulama', 'Count(distinct UygulamaKod)', { toplam: 'Sum' }], ['Kesinti payı', 'Sum(KesintiDk)/Sum(CozumDk)*100', { bicim: '0,0%' }], ['Tekil maliyet', 'Sum(distinct Maliyet)']] },
           { id: 'gzTab2', tip: 'table', ad: 'Olay dökümü', boyut: ['OlayNo', 'TakimAdi', 'UygulamaAdi', 'OncelikKodu', 'IslemTarihi'], olcu: [['Son durum', 'FirstSortedValue(Durum,-IslemTarihi)'], ['İlk 10', 'If(Rank(Sum(Maliyet))<=10, Sum(Maliyet))']] },
           { id: 'gzBar2', tip: 'barchart', ad: 'Değişikliğe göre maliyet', boyut: ['DegisiklikNo'], olcu: [['Maliyet', 'Sum(Maliyet)']] },
@@ -182,7 +183,7 @@ export class MockKaynak implements Kaynak {
     return {
       appler: APPLER.map((a): AppKaydi => {
         const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
-        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock7|${a.id}` };
+        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock8|${a.id}` };
       }),
     };
   }

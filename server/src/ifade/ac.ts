@@ -55,7 +55,8 @@ function kapanis(x: string, ac: number): number {
   return -1;
 }
 
-function bol(x: string): string[] {
+/** Parametreleri virgülden böler; tırnak ve parantez içi sayılmaz */
+export function bol(x: string): string[] {
   const out: string[] = [];
   let d = 0;
   let b = 0;

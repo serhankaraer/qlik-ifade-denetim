@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { katmanlar } from '../../../server/src/ifade/ac';
 import { kararVer } from '../api';
 import { baytYaz, bekliyor, ISARET_AD, nesneAdresi, onayli, say, sayiYaz, sinifMi, TUR_AD, zaman } from '../suz';
-import type { Bulgu, IfadeOzet, Kural, Sonuc } from '../tipler';
+import type { Bulgu, IfadeOzet, Kural, Oneri, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
 import { Kopyala, Onemli, Renkli, Sayilar } from './Parcalar';
 
@@ -78,6 +78,20 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
           <Kopyala metin={b.oneri} /> <span className="muted small">Uygulamadan önce eski ve yeni rakamı karşılaştırın.</span>
         </>
       )}
+      {!!b.oneriler?.length && (
+        <>
+          <h4>{b.oneriler.length > 1 ? 'Amacına göre öneriler' : 'Bu bulgu için öneri'}</h4>
+          {b.oneriler.length > 1 && <p className="muted small">Doğru yazım ifadenin amacına bağlı; duruma uyanı seçin.</p>}
+          {b.oneriler.map((o, n) => <OneriKutusu key={n} o={o} />)}
+          <p className="muted small">Uygulamadan önce eski ve yeni rakamı karşılaştırın.</p>
+        </>
+      )}
+      {b.oneriYok && (
+        <>
+          <h4>Hazır öneri neden yok</h4>
+          <p>{b.oneriYok}</p>
+        </>
+      )}
       {!!b.ilgili?.length && (
         <>
           <h4>{n?.alan ? (n.tip === 'tablo' ? 'Alanlarını kullanan nesneler' : 'Kullanıldığı nesneler') : 'Aynı durumdaki nesneler'} ({b.ilgili.length})</h4>
@@ -89,6 +103,23 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
         </>
       )}
       <KararKutusu key={b.id} s={s} b={b} kim={kim} onDegisti={onDegisti} />
+    </div>
+  );
+}
+
+/** Bir durum için öneri: her parçası ayrı kopyalanır, dayandığı varsayım altında yazar */
+function OneriKutusu({ o }: { o: Oneri }) {
+  return (
+    <div className="oneri-kutu">
+      {o.niyet && <p><b>{o.niyet}:</b></p>}
+      {o.parcalar.map((p, n) => (
+        <div key={n} className="oneri-parca">
+          {p.ad && <span className="muted small">{p.ad}</span>}
+          <pre className="ifade oneri">{p.duz ? p.metin : <Renkli metin={p.metin} />}</pre>
+          <Kopyala metin={p.metin} />
+        </div>
+      ))}
+      {o.uyari && <p className="not">{o.uyari}</p>}
     </div>
   );
 }

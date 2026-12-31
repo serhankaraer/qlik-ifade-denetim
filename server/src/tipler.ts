@@ -124,6 +124,14 @@ export interface AppIcerik {
 }
 
 // ---------- denetim sonucu ----------
+export interface Oneri {
+  /** hangi durumda geçerli */
+  niyet?: string;
+  /** ayrı ayrı kopyalanan metinler: ifade, değişken tanımı, sayı biçimi, script */
+  parcalar: { ad?: string; metin: string; /** ifade değil: script, ayar, ad */ duz?: boolean }[];
+  /** dayandığı varsayım, rakamın değişip değişmeyeceği */
+  uyari?: string;
+}
 export interface Bulgu {
   id: string;
   kural: string;
@@ -144,6 +152,10 @@ export interface Bulgu {
   boyut?: string;
   /** bu ifadeye özel öneri (yeniden yazım) */
   oneri?: string;
+  /** rakamı değiştirebilen, bir varsayıma ya da ifadenin amacına bağlı öneriler; birden çoksa kullanıcı amacına göre seçer */
+  oneriler?: Oneri[];
+  /** hazır öneri neden yazılamadı, ne eksik */
+  oneriYok?: string;
   /** script'e taşınamama nedeni. secim: seçime bağlı · yetki: seçimden bağımsız ama section access var ya da bilinmiyor */
   tasinmaz?: 'secim' | 'yetki';
   /** app genelinde aynı parçayı tanıyan anahtar */

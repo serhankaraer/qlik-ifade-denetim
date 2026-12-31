@@ -3309,6 +3309,18 @@
     }
    ]
   },
+  "D16": {
+   "olcum": "olculmedi",
+   "aciklama": "Çarpma ya da bölme her kayıt için ayrı ayrı yapılır. Sabit toplamın dışına alınınca işlem bir kez yapılır ve ifade daha kolay okunur. Sum(X+1) gibi toplamalar kapsam dışıdır; orada sabiti dışarı almak rakamı değiştirir.",
+   "ornek": {
+    "yanlis": "Sum(Tutar/100)",
+    "dogru": "Sum(Tutar)/100"
+   },
+   "sonuc": "Ölçülmedi: iki yazımın hız farkı bilinmiyor. Rakam aynı kalır, ondalıklı sayılarda son basamakta yuvarlama farkı olabilir.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
   "E1": {
    "olcum": "olculdu",
    "aciklama": "{<A=B>} yazımı A ile B'yi kayıt kayıt karşılaştırmaz. B alanında seçili olan değerleri A'ya aktarır; B'de seçim yoksa aktarılacak değer de yoktur ve sonuç 0 olur.",
