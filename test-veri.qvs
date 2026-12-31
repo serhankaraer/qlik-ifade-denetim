@@ -157,8 +157,15 @@ LOAD RecNo() as Sayac AutoGenerate 5000;
 UrunB:
 LOAD RecNo()-1 as B_UrunNo,
      If(Mod(RecNo(),10)=0,'Kredi ','Mevduat ') & RecNo() as B_UrunAd,
-     1+Mod(RecNo(),50) as B_FiyatUrun
+     1+Mod(RecNo(),50) as B_FiyatUrun,
+     Mod(RecNo(),2500) as B_KategoriNo
 AutoGenerate 5000;
+
+// Detay tablosuna üç bağlantı uzakta: Detay > UrunB > Kategori > Bolum (P45)
+Kategori:
+LOAD RecNo()-1 as B_KategoriNo, Mod(RecNo(),1250) as B_BolumNo AutoGenerate 2500;
+Bolum:
+LOAD RecNo()-1 as B_BolumNo, RecNo() as B_BolumSira AutoGenerate 1250;
 
 SiparisB:
 LOAD RecNo() as B_SiparisNo, RecNo() as B_SiparisKopya

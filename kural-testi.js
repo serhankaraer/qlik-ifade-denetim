@@ -84,7 +84,7 @@ async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir 
 
 /** Script'in oluşturması gereken tablolar ve satır sayıları */
 const KUCUK = { Satis: 6, SonDurum: 4, Kod: 3, KodMetin: 3, UzunNo: 2, Saatli: 2, Hafta: 4, Kart: 3, Hareket: 3, MusteriG: 3, SiparisG: 4, Izin: 3, Siralama: 4, Sehir: 4, Kur: 1, Kurus: 999999 };
-const buyuk = (n) => ({ Sayac: 5000, UrunB: 5000, SiparisB: Math.ceil(n / 4), Detay: n, Karisik: n, Sirali: n });
+const buyuk = (n) => ({ Sayac: 5000, UrunB: 5000, Kategori: 2500, Bolum: 1250, SiparisB: Math.ceil(n / 4), Detay: n, Karisik: n, Sirali: n });
 /** testler2.json tabloları kendisi tarif eder; ilk testinki yukarıdadır. 'N' satır sayısı, '>0' dolu olsun yeter */
 const satirCoz = (o, n) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { N: n, 'N/4': Math.ceil(n / 4), 'N*2': 2 * n }[v] ?? v]));
 const beklenenTablolar = (t, n, hizVar) => ({ ...(t.tablolar ? t.tablolar.dogruluk : KUCUK), ...(hizVar ? (t.tablolar ? satirCoz(t.tablolar.hiz, n) : buyuk(n)) : {}) });
@@ -213,17 +213,28 @@ async function hiz(doc, t) {
   const adlar = Object.keys(t.v);
   const sure = Object.fromEntries(adlar.map((a) => [a, []]));
   const son = {};
+  let secimNo = 0;
   for (let i = 0; i < TEKRAR; i++) {
     // sıra her turda döner: hep ilk ölçülenin dezavantajlı olmaması için
     for (let k = 0; k < adlar.length; k++) {
       const a = adlar[(k + i) % adlar.length];
       await yeniDurum(doc);
+      // seçim: kayıtları gerçekten daraltan, her seferinde bir değer farklı bir seçim. dahil: seçimin süresi de sayılır
+      const z = t.secim?.[a];
+      const alan = z && (await doc.getField(z.alan));
+      let secimSuresi = 0;
+      if (z) {
+        const t0 = ms();
+        if (!(await alan.select(`<=${(z.sinir === 'N/8' ? Math.floor(yapi.satir / 8) : z.sinir) + ++secimNo}`))) throw new Error(`${z.alan} alanında seçim yapılamadı`);
+        if (z.dahil) secimSuresi = ms() - t0;
+      }
       // tekrar: ifade aynı seçimde ikinci kez hesaplanır, ikincisi ölçülür (önbellek kullanılabiliyor mu)
       if (t.tekrar) await olc(doc, t.v[a], t.boyutlu);
       // önce: ölçülecek ifadeden önce aynı seçimde başka nesnelerde hesaplanacak ifadeler (hangisi önbelleği dolduruyor)
       for (const x of t.once?.[a] || []) await olc(doc, x, Array.isArray(x));
       const r = await olc(doc, t.v[a], t.boyutlu, t.tekrar || t.once ? '' : ` /*${sayac}*/`);
-      sure[a].push(r.sure);
+      sure[a].push(r.sure + secimSuresi);
+      if (z) await alan.clear();
       son[a] = r;
     }
   }

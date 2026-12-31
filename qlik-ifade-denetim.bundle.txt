@@ -7097,7 +7097,7 @@ async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir 
 
 /** Script'in oluşturması gereken tablolar ve satır sayıları */
 const KUCUK = { Satis: 6, SonDurum: 4, Kod: 3, KodMetin: 3, UzunNo: 2, Saatli: 2, Hafta: 4, Kart: 3, Hareket: 3, MusteriG: 3, SiparisG: 4, Izin: 3, Siralama: 4, Sehir: 4, Kur: 1, Kurus: 999999 };
-const buyuk = (n) => ({ Sayac: 5000, UrunB: 5000, SiparisB: Math.ceil(n / 4), Detay: n, Karisik: n, Sirali: n });
+const buyuk = (n) => ({ Sayac: 5000, UrunB: 5000, Kategori: 2500, Bolum: 1250, SiparisB: Math.ceil(n / 4), Detay: n, Karisik: n, Sirali: n });
 /** testler2.json tabloları kendisi tarif eder; ilk testinki yukarıdadır. 'N' satır sayısı, '>0' dolu olsun yeter */
 const satirCoz = (o, n) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { N: n, 'N/4': Math.ceil(n / 4), 'N*2': 2 * n }[v] ?? v]));
 const beklenenTablolar = (t, n, hizVar) => ({ ...(t.tablolar ? t.tablolar.dogruluk : KUCUK), ...(hizVar ? (t.tablolar ? satirCoz(t.tablolar.hiz, n) : buyuk(n)) : {}) });
@@ -7226,17 +7226,28 @@ async function hiz(doc, t) {
   const adlar = Object.keys(t.v);
   const sure = Object.fromEntries(adlar.map((a) => [a, []]));
   const son = {};
+  let secimNo = 0;
   for (let i = 0; i < TEKRAR; i++) {
     // sıra her turda döner: hep ilk ölçülenin dezavantajlı olmaması için
     for (let k = 0; k < adlar.length; k++) {
       const a = adlar[(k + i) % adlar.length];
       await yeniDurum(doc);
+      // seçim: kayıtları gerçekten daraltan, her seferinde bir değer farklı bir seçim. dahil: seçimin süresi de sayılır
+      const z = t.secim?.[a];
+      const alan = z && (await doc.getField(z.alan));
+      let secimSuresi = 0;
+      if (z) {
+        const t0 = ms();
+        if (!(await alan.select(`<=${(z.sinir === 'N/8' ? Math.floor(yapi.satir / 8) : z.sinir) + ++secimNo}`))) throw new Error(`${z.alan} alanında seçim yapılamadı`);
+        if (z.dahil) secimSuresi = ms() - t0;
+      }
       // tekrar: ifade aynı seçimde ikinci kez hesaplanır, ikincisi ölçülür (önbellek kullanılabiliyor mu)
       if (t.tekrar) await olc(doc, t.v[a], t.boyutlu);
       // önce: ölçülecek ifadeden önce aynı seçimde başka nesnelerde hesaplanacak ifadeler (hangisi önbelleği dolduruyor)
       for (const x of t.once?.[a] || []) await olc(doc, x, Array.isArray(x));
       const r = await olc(doc, t.v[a], t.boyutlu, t.tekrar || t.once ? '' : ` /*${sayac}*/`);
-      sure[a].push(r.sure);
+      sure[a].push(r.sure + secimSuresi);
+      if (z) await alan.clear();
       son[a] = r;
     }
   }
@@ -15306,7 +15317,7 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 npm run build
 node kural-testi.js test            # ortam id'si
 node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
-node kural-testi.js test 10000000 --yalniz P40-P44   # yalnız seçilen hız testleri
+node kural-testi.js test 10000000 --yalniz P40-P45   # yalnız seçilen hız testleri
 node kural-testi.js test 5000000 --test 2   # ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
 ```
 
@@ -15496,6 +15507,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - Aggr'ın ara tablosu, birebir aynı yazılmışsa başka bir ifadenin içinde de önbellekten gelir (P35). Parçaları master measure yapmanın ayrı bir etkisi yok, kazanç aynı yazımdan geliyor (P38). Bu yüzden C3, ortak Aggr'ı tek değişkene almayı önerir; yazımı farklıysa iki nesne yeter, aynıysa ayardaki sınır geçerlidir.
 - Aggr'sız ölçüde önbellek yalnız nesnenin tamamı aynıysa tuttu: başka boyut, yandaki ölçü ya da sayı biçimi yeniden hesaplattı (P37, P39). Bu yüzden Aggr'sız ifadeyi hız için parçalamak önerilmez.
 - Açık olanlar: Aggr'sız ağır parçaların toplamı (P43) ve boyutlu grafikte ortak Aggr (P44).
+- P45, kayıtları yarıya indiren bir seçimden sonra kayıt bulma süresini hesaptan ayırır: aynı tablodaki alan, bağlı büyük tablo ve üç tablo öteden seçim.
 
 
 **Range fonksiyonları, A15 (1.11):**
@@ -26168,7 +26180,7 @@ function onayla(referans) {
 /* ---------- Kanıt dosyası (uygulamanın bilgi ekranı okur) ---------- */
 /** Ölçülerin rolü, sırayla: h hatalı ya da yavaş yazım, d doğru yazım, r karşılaştırma için, - bu kuralda gösterme */
 const ROL = {
-  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', P39: 'rrrr', P40: 'rrrrr', P41: 'hr', P43: 'rrr', P44: 'rrrrr', // davranış ölçümü, hatalı/doğru yazım yok
+  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', P39: 'rrrr', P40: 'rrrrr', P41: 'hr', P43: 'rrr', P44: 'rrrrr', P45: 'rrrrrrr', // davranış ölçümü, hatalı/doğru yazım yok
  
   T01: 'hd', T02: 'rh', T04: 'rhd', T05: 'dh', T06: 'hh', T10: 'hhhh', T11: 'dh', T13: 'hdr', T14: 'hdrr', T15b: 'd', T20: 'hr', T22: 'dhrr', T24: 'hdr', T26: 'hdr', T27: 'hdd', T29: 'rh', T31: 'd',
   T34: 'dh', T36: 'rhr', 'T37/A8': 'hd-', 'T37/A9': '--h', T40: 'rhd', T45: 'hrd', T47: 'd', T48: 'hr', T49: 'hdd', T51: 'hdr', T53: 'hdr', T59: 'hhhd', 'T11/G3': 'd-', 'T16/I6': 'r',
@@ -26493,8 +26505,15 @@ LOAD RecNo() as Sayac AutoGenerate 5000;
 UrunB:
 LOAD RecNo()-1 as B_UrunNo,
      If(Mod(RecNo(),10)=0,'Kredi ','Mevduat ') & RecNo() as B_UrunAd,
-     1+Mod(RecNo(),50) as B_FiyatUrun
+     1+Mod(RecNo(),50) as B_FiyatUrun,
+     Mod(RecNo(),2500) as B_KategoriNo
 AutoGenerate 5000;
+
+// Detay tablosuna üç bağlantı uzakta: Detay > UrunB > Kategori > Bolum (P45)
+Kategori:
+LOAD RecNo()-1 as B_KategoriNo, Mod(RecNo(),1250) as B_BolumNo AutoGenerate 2500;
+Bolum:
+LOAD RecNo()-1 as B_BolumNo, RecNo() as B_BolumSira AutoGenerate 1250;
 
 SiparisB:
 LOAD RecNo() as B_SiparisNo, RecNo() as B_SiparisKopya
@@ -26765,7 +26784,8 @@ CONCATENATE (KpiDeger) LOAD 'Adet' as K_Ad, B_Adet as K_Deger RESIDENT Detay;
   {"id":"P41","kural":"A15","ad":"Pivot kalıbı: satırlar tamamen farklı hesaplar","boyutlu":1,"v":{"Toplam satırında RangeSum":["=ValueList('A','B','C')","If(Dimensionality()=0, RangeSum(Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)), Pick(Match(ValueList('A','B','C'),'A','B','C'), Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)))"],"Yalnız detay":["=ValueList('A','B','C')","Pick(Match(ValueList('A','B','C'),'A','B','C'), Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo))"]},"okuma":"Aradaki fark, toplam satırı için formülleri yeniden yazmanın bedelidir. Fark yoksa Qlik aynı hesabı ikinci kez çalıştırmıyor demektir. Yalnız detayda toplam boştur, sonuçlar bu yüzden farklı görünür."},
   {"id":"P42","kural":"A15","ad":"Pivot kalıbı: satırlar yalnız filtreyle ayrılıyor","boyutlu":1,"v":{"Toplam satırında RangeSum":["B_Durum","If(Dimensionality()=0, RangeSum(Sum({<B_Durum*={'Açık'}>} B_Tutar), Sum({<B_Durum*={'Kapalı'}>} B_Tutar), Sum({<B_Durum*={'Beklemede'}>} B_Tutar), Sum({<B_Durum*={'İptal'}>} B_Tutar)), Sum(B_Tutar))"],"Düz toplam":["B_Durum","Sum(B_Tutar)"]},"ayni":1},
   {"id":"P43","kural":"G2","ad":"Aggr'sız iki ağır hesabın toplamı parçaların önbelleğini kullanıyor mu","v":{"Baştan":"Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))","Parçaları önce ayrı hesaplanmış":"Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))","Birebir aynısı ikinci kez":"Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))"},"once":{"Parçaları önce ayrı hesaplanmış":["Count(distinct B_KodA&'|'&B_KodB)","Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))"],"Birebir aynısı ikinci kez":["Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))"]},"ayni":1,"okuma":"P35'te Aggr'lı parçalar yeniden hesaplanmadı. Burada parçaları önce hesaplanan \"baştan\" kadar uzunsa kazanç yalnız Aggr'a özgüdür."},
-  {"id":"P44","kural":"C3","ad":"Boyutlu grafikte aynı Aggr başka bir ifadenin içinde","boyutlu":1,"v":{"Baştan":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce aynı boyutla hesaplanmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce boyutsuz hesaplanmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce başka boyutla hesaplanmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce farklı boşlukla yazılmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"]},"once":{"Parça önce aynı boyutla hesaplanmış":[["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"]],"Parça önce boyutsuz hesaplanmış":["Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"],"Parça önce başka boyutla hesaplanmış":[["B_DurumGrup","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"]],"Parça önce farklı boşlukla yazılmış":[["B_YilAy","Max( Aggr( Sum( B_Tutar ), B_MusteriNo, B_YilAy ) )"]]},"ayni":1,"okuma":"\"Baştan\"a göre çok kısa olanlarda Aggr'ın ara tablosu önbellekten geliyor demektir."}
+  {"id":"P44","kural":"C3","ad":"Boyutlu grafikte aynı Aggr başka bir ifadenin içinde","boyutlu":1,"v":{"Baştan":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce aynı boyutla hesaplanmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce boyutsuz hesaplanmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce başka boyutla hesaplanmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce farklı boşlukla yazılmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"]},"once":{"Parça önce aynı boyutla hesaplanmış":[["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"]],"Parça önce boyutsuz hesaplanmış":["Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"],"Parça önce başka boyutla hesaplanmış":[["B_DurumGrup","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"]],"Parça önce farklı boşlukla yazılmış":[["B_YilAy","Max( Aggr( Sum( B_Tutar ), B_MusteriNo, B_YilAy ) )"]]},"ayni":1,"okuma":"\"Baştan\"a göre çok kısa olanlarda Aggr'ın ara tablosu önbellekten geliyor demektir."},
+  {"id":"P45","kural":"mimari","ad":"Seçimden sonra kayıt bulma süresi","boyutlu":1,"oynak":1,"v":{"Seçim yok":["B_YilAy","Sum(B_Tutar)"],"Aynı tablo: seçim + ilk grafik":["B_YilAy","Sum(B_Tutar)"],"Aynı tablo: aynı seçimde sonraki grafik":["B_YilAy","Sum(B_Tutar)"],"Bağlı büyük tablo: seçim + ilk grafik":["B_YilAy","Sum(B_Tutar)"],"Bağlı büyük tablo: aynı seçimde sonraki grafik":["B_YilAy","Sum(B_Tutar)"],"Üç tablo öteden: seçim + ilk grafik":["B_YilAy","Sum(B_Tutar)"],"Üç tablo öteden: aynı seçimde sonraki grafik":["B_YilAy","Sum(B_Tutar)"]},"secim":{"Aynı tablo: seçim + ilk grafik":{"alan":"B_MusteriNo","sinir":100000,"dahil":1},"Aynı tablo: aynı seçimde sonraki grafik":{"alan":"B_MusteriNo","sinir":100000},"Bağlı büyük tablo: seçim + ilk grafik":{"alan":"B_SiparisKopya","sinir":"N/8","dahil":1},"Bağlı büyük tablo: aynı seçimde sonraki grafik":{"alan":"B_SiparisKopya","sinir":"N/8"},"Üç tablo öteden: seçim + ilk grafik":{"alan":"B_BolumSira","sinir":625,"dahil":1},"Üç tablo öteden: aynı seçimde sonraki grafik":{"alan":"B_BolumSira","sinir":625}},"once":{"Aynı tablo: aynı seçimde sonraki grafik":[["B_DurumGrup","Sum(B_Adet)"]],"Bağlı büyük tablo: aynı seçimde sonraki grafik":[["B_DurumGrup","Sum(B_Adet)"]],"Üç tablo öteden: aynı seçimde sonraki grafik":[["B_DurumGrup","Sum(B_Adet)"]]},"okuma":"Aynı seçimin iki satırı arasındaki fark, kayıtları bulmanın süresidir. Seçimler kayıtların yaklaşık yarısını bırakır; grafik aynı, önbellekten gelmez."}
  ],
  "anaOlcu":{"KT Hesap 1":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","KT Hesap 2":"Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))","KT Hesap 3":"Count(distinct B_MusteriNo)"},
  "onbellek":{"ifade":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","bosluklu":"Max( Aggr( Sum( B_Tutar ), B_MusteriNo, B_YilAy ) )","aciklamali":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) // not"},

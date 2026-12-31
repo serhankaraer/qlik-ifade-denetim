@@ -73,7 +73,7 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 npm run build
 node kural-testi.js test            # ortam id'si
 node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
-node kural-testi.js test 10000000 --yalniz P40-P44   # yalnız seçilen hız testleri
+node kural-testi.js test 10000000 --yalniz P40-P45   # yalnız seçilen hız testleri
 node kural-testi.js test 5000000 --test 2   # ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
 ```
 
@@ -263,6 +263,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - Aggr'ın ara tablosu, birebir aynı yazılmışsa başka bir ifadenin içinde de önbellekten gelir (P35). Parçaları master measure yapmanın ayrı bir etkisi yok, kazanç aynı yazımdan geliyor (P38). Bu yüzden C3, ortak Aggr'ı tek değişkene almayı önerir; yazımı farklıysa iki nesne yeter, aynıysa ayardaki sınır geçerlidir.
 - Aggr'sız ölçüde önbellek yalnız nesnenin tamamı aynıysa tuttu: başka boyut, yandaki ölçü ya da sayı biçimi yeniden hesaplattı (P37, P39). Bu yüzden Aggr'sız ifadeyi hız için parçalamak önerilmez.
 - Açık olanlar: Aggr'sız ağır parçaların toplamı (P43) ve boyutlu grafikte ortak Aggr (P44).
+- P45, kayıtları yarıya indiren bir seçimden sonra kayıt bulma süresini hesaptan ayırır: aynı tablodaki alan, bağlı büyük tablo ve üç tablo öteden seçim.
 
 
 **Range fonksiyonları, A15 (1.11):**
