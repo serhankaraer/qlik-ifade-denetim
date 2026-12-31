@@ -1,7 +1,7 @@
 # qlik-ifade-denetim bundle
 #
 # Geri açmak için: node unbundle.js qlik-ifade-denetim.bundle.txt [hedef-klasör]
-# 78 dosya
+# 80 dosya
 
 <<<<<<<<<< BUNDLE FILE: .gitignore >>>>>>>>>>
 node_modules
@@ -11,6 +11,7 @@ server/certs/*.pem
 server/config/local.json
 server/data
 kural-testi-sonuc.txt
+kural-testi-2-sonuc.txt
 
 <<<<<<<<<< BUNDLE END: .gitignore >>>>>>>>>>
 
@@ -143,6 +144,7 @@ async function adim(ad, f) {
  *   node kural-testi.js test 1000000         1 milyon satırla hız testi de
  *   node kural-testi.js test                 satır sayısı 5.000.000
  *   node kural-testi.js test --app <app id>  script'i Qlik'te ELLE yüklediğiniz app'te ölçer; app'e bir şey yazmaz
+ *   node kural-testi.js test 5000000 --test 2   ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
  *
  * Yüklemeden sonra her tablonun satır sayısı denetlenir. Eksik tablo varsa test başlamaz.
  */
@@ -199,6 +201,9 @@ async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir 
 /** Script'in oluşturması gereken tablolar ve satır sayıları */
 const KUCUK = { Satis: 6, SonDurum: 4, Kod: 3, KodMetin: 3, UzunNo: 2, Saatli: 2, Hafta: 4, Kart: 3, Hareket: 3, MusteriG: 3, SiparisG: 4, Izin: 3, Siralama: 4, Sehir: 4, Kur: 1, Kurus: 999999 };
 const buyuk = (n) => ({ Sayac: 5000, UrunB: 5000, SiparisB: Math.ceil(n / 4), Detay: n, Karisik: n, Sirali: n });
+/** testler2.json tabloları kendisi tarif eder; ilk testinki yukarıdadır. 'N' satır sayısı, '>0' dolu olsun yeter */
+const satirCoz = (o, n) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { N: n, 'N/4': Math.ceil(n / 4), 'N*2': 2 * n }[v] ?? v]));
+const beklenenTablolar = (t, n, hizVar) => ({ ...(t.tablolar ? t.tablolar.dogruluk : KUCUK), ...(hizVar ? (t.tablolar ? satirCoz(t.tablolar.hiz, n) : buyuk(n)) : {}) });
 const HIZ_SEKMESI = '///$tab Hiz';
 
 async function tablolar(doc) {
@@ -211,9 +216,9 @@ function tabloDenetle(var_, olmali) {
   yaz('=== YÜKLENEN TABLOLAR ===');
   for (const [ad, n] of Object.entries(olmali)) {
     const g = var_[ad];
-    const ok = g === n;
+    const ok = n === '>0' ? g > 0 : g === n;
     if (!ok) kotu.push(ad);
-    yaz(`${ok ? 'TAMAM ' : 'EKSİK '} ${ad.padEnd(10)} ${(g === undefined ? 'tablo yok' : `${bin(g)} satır`).padStart(18)}${ok ? '' : `   (olması gereken ${bin(n)})`}`);
+    yaz(`${ok ? 'TAMAM ' : 'EKSİK '} ${ad.padEnd(10)} ${(g === undefined ? 'tablo yok' : `${bin(g)} satır`).padStart(18)}${ok ? '' : `   (olması gereken ${n === '>0' ? 'dolu tablo' : bin(n)})`}`);
   }
   yaz();
   return kotu;
@@ -304,12 +309,14 @@ async function yeniDurum(doc) {
 async function olc(doc, v, boyutlu, ek = '') {
   const l = Array.isArray(v) ? [...v] : [v];
   l[l.length - 1] += ek; // yalnız ölçünün metnine eklenir
+  // @n her ölçümde değişir: seçime bağlı olmayan hesaplı boyut da önbellekten gelmesin
+  for (let i = 0; i < l.length; i++) l[i] = l[i].replace(/@n\b/g, String(sayac));
   const t = ms();
   const h = await kup(doc, { boyut: boyutlu ? l.slice(0, -1) : [], olcu: [l[l.length - 1]] }, 50);
   const sure = ms() - t;
   if (h.qError) throw new Error(`Qlik hata kodu ${h.qError.qErrorCode}`);
   const son = hucre((h.qDataPages?.[0]?.qMatrix?.[0] || []).slice(-1)[0]);
-  return { sure, sonuc: boyutlu ? hucre(h.qGrandTotalRow?.[0]) : son, satir: h.qSize?.qcy };
+  return { sure, sonuc: boyutlu ? (hucre(h.qGrandTotalRow?.[0]) ?? son) : son, satir: h.qSize?.qcy };
 }
 async function hiz(doc, t) {
   const adlar = Object.keys(t.v);
@@ -320,7 +327,9 @@ async function hiz(doc, t) {
     for (let k = 0; k < adlar.length; k++) {
       const a = adlar[(k + i) % adlar.length];
       await yeniDurum(doc);
-      const r = await olc(doc, t.v[a], t.boyutlu, ` /*${sayac}*/`);
+      // tekrar: ifade aynı seçimde ikinci kez hesaplanır, ikincisi ölçülür (önbellek kullanılabiliyor mu)
+      if (t.tekrar) await olc(doc, t.v[a], t.boyutlu);
+      const r = await olc(doc, t.v[a], t.boyutlu, t.tekrar ? '' : ` /*${sayac}*/`);
       sure[a].push(r.sure);
       son[a] = r;
     }
@@ -334,7 +343,7 @@ async function hiz(doc, t) {
   const enAz = Math.max(0.01, Math.min(...adlar.map((a) => ortanca(sure[a]))));
   for (const a of adlar) {
     const o = ortanca(sure[a]);
-    yaz(`     ${a.padEnd(24)} ${o.toFixed(0).padStart(7)} ms  (${(o / enAz).toFixed(1).replace('.', ',')} kat)   en az ${Math.min(...sure[a]).toFixed(0)}, en çok ${Math.max(...sure[a]).toFixed(0)}   sonuç ${sayi(son[a].sonuc)}${t.boyutlu ? `, ${son[a].satir} satır` : ''}`);
+    yaz(`     ${a.padEnd(24)} ${o.toFixed(0).padStart(7)} ms  (${(o / enAz).toFixed(1).replace('.', ',')} kat)   ilk ${sure[a][0].toFixed(0)}, en az ${Math.min(...sure[a]).toFixed(0)}, en çok ${Math.max(...sure[a]).toFixed(0)}   sonuç ${sayi(son[a].sonuc)}${t.boyutlu ? `, ${son[a].satir} satır` : ''}`);
   }
   if (t.ayni && !adlar.every((a) => esit(Math.round((son[a].sonuc ?? NaN) * 100) / 100, Math.round((son[adlar[0]].sonuc ?? NaN) * 100) / 100))) yaz('     DİKKAT: yazımların sonucu aynı değil; süre karşılaştırması geçersiz.');
 }
@@ -356,11 +365,18 @@ async function onbellek(doc, t) {
   await satir('aynı ifade, sonunda açıklama satırı', true, t.aciklamali);
 }
 
+let sonucDosyasi = 'kural-testi-sonuc.txt';
 async function main() {
   const arg = process.argv.slice(2);
   const ai = arg.indexOf('--app');
   const appId = ai >= 0 ? arg.splice(ai, 2)[1] : undefined;
   if (ai >= 0 && !appId) throw new Error("--app'ten sonra app id'sini yazın.");
+  const ti = arg.indexOf('--test');
+  const testNo = ti >= 0 ? arg.splice(ti, 2)[1] : '1';
+  if (!['1', '2'].includes(testNo)) throw new Error("--test'ten sonra 1 ya da 2 yazın.");
+  const ek = testNo === '2' ? '2' : '';
+  const veriDosyasi = `test-veri${ek}.qvs`;
+  sonucDosyasi = ek ? 'kural-testi-2-sonuc.txt' : 'kural-testi-sonuc.txt';
   const [ortamId, satirArg] = arg;
   const cfg = loadConfig();
   const ortam = ortamId ? cfg.ortamlar.find((o) => o.id === ortamId) : undefined;
@@ -369,11 +385,12 @@ async function main() {
   if (q.mode !== 'qlik') throw new Error('Bu ortam örnek veri kipinde (qlik.mode=mock).');
   let satir = satirArg === undefined ? 5000000 : Number(satirArg);
   if (!Number.isInteger(satir) || satir < 0) throw new Error(`Satır sayısı geçersiz: ${satirArg}`);
-  const testler = JSON.parse(fs.readFileSync(path.join(__dirname, 'testler.json'), 'utf8'));
+  const testler = JSON.parse(fs.readFileSync(path.join(__dirname, `testler${ek}.json`), 'utf8'));
+  if (satir > 0 && satir < (testler.enAzSatir || 0)) throw new Error(`Bu test için satır sayısı en az ${bin(testler.enAzSatir)} olmalı (ya da 0).`);
   let script = '';
   if (!appId) {
-    script = fs.readFileSync(path.join(__dirname, 'test-veri.qvs'), 'utf8').replace(/^\uFEFF/, '');
-    if (!/LET vSatir = \d+;/.test(script) || !script.includes(HIZ_SEKMESI)) throw new Error('test-veri.qvs beklenen biçimde değil; dosyayı yeniden kopyalayın.');
+    script = fs.readFileSync(path.join(__dirname, veriDosyasi), 'utf8').replace(/^\uFEFF/, '');
+    if (!/LET vSatir = \d+;/.test(script) || !script.includes(HIZ_SEKMESI)) throw new Error(`${veriDosyasi} beklenen biçimde değil; dosyayı yeniden kopyalayın.`);
     script = satir ? script.replace(/LET vSatir = \d+;/, `LET vSatir = ${satir};`) : script.slice(0, script.indexOf(HIZ_SEKMESI));
     if (satir > 10000000) console.log(`UYARI: ${bin(satir)} satır çok bellek ister. 5.000.000 ölçüm için yeterlidir.`);
   }
@@ -386,7 +403,7 @@ async function main() {
   });
   try {
     const g = await sureli(s.open(), 1, 'Engine bağlantısı');
-    yaz(`Kural testi, ${new Date().toLocaleString('tr-TR')}`);
+    yaz(`Kural testi ${testNo}, ${new Date().toLocaleString('tr-TR')}`);
     yaz(`Engine sürümü: ${(await g.engineVersion())?.qComponentVersion ?? 'okunamadı'}`);
     let doc;
     if (appId) {
@@ -394,7 +411,7 @@ async function main() {
       doc = await sureli(g.openDoc(appId), 5, 'App açma');
       const v = await tablolar(doc);
       satir = v.Detay || 0;
-      if (tabloDenetle(v, { ...KUCUK, ...(v.Detay === undefined ? {} : buyuk(satir)) }).length) throw new Error("App'teki tablolar eksik. test-veri.qvs'nin tamamını yapıştırıp yeniden yükleyin.");
+      if (tabloDenetle(v, beklenenTablolar(testler, satir, v.Detay !== undefined)).length) throw new Error(`App'teki tablolar eksik. ${veriDosyasi} dosyasının tamamını yapıştırıp yeniden yükleyin.`);
       if (!satir) yaz('Hız tabloları yok; yalnız doğruluk testleri çalışacak.\n');
     } else {
       yaz(`Yol: geçici app, istenen satır sayısı ${bin(satir)}`);
@@ -406,7 +423,7 @@ async function main() {
         await yuklemeAyrintisi(doc, y);
         y = await yukle(g, doc, script, true);
       }
-      const kotu = tabloDenetle(await tablolar(doc), { ...KUCUK, ...(satir ? buyuk(satir) : {}) });
+      const kotu = tabloDenetle(await tablolar(doc), beklenenTablolar(testler, satir, satir > 0));
       if (!y.basarili || kotu.length) {
         await yuklemeAyrintisi(doc, y);
         throw new Error(`Örnek veri tam yüklenmedi, test başlatılmadı.${kotu.length ? ` İlk eksik tablo: ${kotu[0]}.` : ''}${y.bellek ? ' Bellek yetmedi, satır sayısını azaltın.' : ''} Bu dosyayı gönderin ve planın "Yol B" bölümüyle devam edin (--app).`);
@@ -429,14 +446,14 @@ async function main() {
     if (satir > 0) {
       yaz(`=== HIZ === (${TEKRAR} ölçümün ortancası; süreye ağ gecikmesi de girer)\n`);
       await doc.clearAll(true);
-      for (const f of [() => onbellek(doc, testler.onbellek), ...testler.hiz.map((x) => () => hiz(doc, x))]) {
+      for (const f of [...(testler.onbellek ? [() => onbellek(doc, testler.onbellek)] : []), ...testler.hiz.map((x) => () => hiz(doc, x))]) {
         try {
           await sureli(f(), 20, 'Hız testi');
         } catch (e) {
           yaz(`     HATA: ${e.message}`);
         }
       }
-      yaz('\n=== BELLEK === (Qlik\'in alan için bildirdiği bayt)\n');
+      if (testler.bellek.length) yaz('\n=== BELLEK === (Qlik\'in alan için bildirdiği bayt)\n');
       for (const x of testler.bellek) {
         try {
           const l = [];
@@ -457,7 +474,7 @@ async function main() {
   } finally {
     await s.close().catch(() => undefined);
     if (satirlar.length) {
-      const f = path.join(__dirname, 'kural-testi-sonuc.txt');
+      const f = path.join(__dirname, sonucDosyasi);
       fs.writeFileSync(f, satirlar.join('\r\n'), 'utf8');
       console.log(`\nSonuç dosyası: ${f}\nİçinde sunucu, app ya da kullanıcı adı yoktur.`);
     }
@@ -8356,6 +8373,7 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 npm run build
 node kural-testi.js test            # ortam id'si
 node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
+node kural-testi.js test 5000000 --test 2   # ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
 ```
 
 ## Giriş ve yetki
@@ -15360,6 +15378,170 @@ NoConcatenate LOAD B_MusteriNo as Y_Musteri, B_Tutar as Y_Tutar RESIDENT Detay O
 
 <<<<<<<<<< BUNDLE END: test-veri.qvs >>>>>>>>>>
 
+<<<<<<<<<< BUNDLE FILE: test-veri2.qvs >>>>>>>>>>
+// Qlik ifade denetimi: 2. test, örnek veri seti.
+// Dış kaynak istemez, bütün veri bu script içinde üretilir.
+SET ThousandSep='.';
+SET DecimalSep=',';
+SET DateFormat='DD.MM.YYYY';
+SET TimestampFormat='DD.MM.YYYY hh:mm:ss';
+SET FirstWeekDay=0;
+SET BrokenWeeks=0;
+SET ReferenceDay=4;
+SET MonthNames='Oca;Şub;Mar;Nis;May;Haz;Tem;Ağu;Eyl;Eki;Kas;Ara';
+SET CollationLocale='tr-TR';
+
+// Hız testinin satır sayısı (en az 20.000). Yalnız doğruluk testi yapacaksanız "Hiz" bölümünü tümüyle silin.
+LET vSatir = 5000000;
+
+///$tab Dogruluk
+Urunler:
+LOAD * INLINE [
+U_No,U_Urun
+1,A
+2,B
+3,A
+];
+
+// 4 numaralı kaydın sipariş numarası boş (NULL)
+Siparis:
+LOAD C_No, If(Len(Trim(C_Ham))>0, Num(C_Ham)) as C_Siparis, C_Tutar INLINE [
+C_No,C_Ham,C_Tutar
+1,1,100
+2,1,50
+3,2,60
+4,,30
+];
+
+Bolge:
+LOAD * INLINE [
+G_Bolge,G_Sube,G_X
+Kuzey,a,10
+Kuzey,b,30
+Güney,c,60
+];
+
+// Aylar bilerek 3, 1, 2 sırasıyla yükleniyor
+AySira:
+LOAD * INLINE [
+A_Ay,A_X
+3,30
+1,10
+2,20
+];
+
+IkiYil:
+LOAD * INLINE [
+Y_Yil,Y_Ay,Y_X
+2025,1,10
+2026,1,20
+2025,2,30
+];
+
+Gunler:
+LOAD Date(Date#(T_Ham,'YYYY-MM-DD')) as T_Tarih, T_X INLINE [
+T_Ham,T_X
+2026-01-05,10
+2026-01-20,20
+];
+
+MetinTutar:
+LOAD RecNo() as N_No, Text(N_Ham) as N_Metin INLINE [
+N_Ham
+100
+200 TL
+];
+
+BosAlan:
+LOAD P_No, P_A, If(Len(Trim(P_Ham))>0, Num(P_Ham)) as P_B, P_Kar, P_Ciro INLINE [
+P_No,P_A,P_Ham,P_Kar,P_Ciro
+1,10,5,10,100
+2,20,,5,10
+];
+
+IkiAlan:
+LOAD * INLINE [
+E_No,E_Sip,E_Tes,E_X
+1,1,1,10
+2,2,3,20
+3,3,2,40
+];
+
+// 3 numaralı kaydın müşterisi boş (NULL); 1 numaranın adında kesme işareti var
+Musteriler:
+LOAD M_No, If(Len(Trim(M_Ham))>0, M_Ham) as M_Ad, M_X;
+LOAD RecNo() as M_No, Pick(RecNo(), 'O' & Chr(39) & 'Neil', 'Ali', '') as M_Ham, Pick(RecNo(), 10, 20, 5) as M_X AutoGenerate 3;
+
+Subeler:
+LOAD RecNo() as S_Sube, 10 as S_X AutoGenerate 8;
+
+Tipler:
+LOAD * INLINE [
+H_N,H_X
+1,10
+2,20
+];
+
+///$tab Hiz
+// Sayac hiçbir tabloya bağlı değildir. Her ölçümden önce başka bir değeri seçilir; amaç önbelleği devre dışı bırakmak.
+Sayac:
+LOAD RecNo() as Sayac AutoGenerate 5000;
+
+LET vEsik = 500*$(vSatir)/20000;
+
+KpiAdlari:
+LOAD * INLINE [
+KpiAdi
+Ciro
+Adet
+];
+
+UrunB:
+LOAD RecNo()-1 as B_UrunNo, 'Grup ' & Mod(RecNo()-1,20) as B_UrunGrup AutoGenerate 5000;
+
+SiparisB:
+LOAD RecNo() as B_SiparisNo, 'Kanal ' & Mod(RecNo(),5) as B_SiparisKanal AutoGenerate Ceil($(vSatir)/4);
+
+Detay:
+LOAD *,
+     If(B_Kapanis>B_Hedef,1,0) as B_Gec,
+     If(B_Yas<25,'Genç',If(B_Yas<40,'Orta',If(B_Yas<60,'Olgun','İleri'))) as B_YasGrup,
+     B_Ad & ' ' & B_Soyad as B_AdSoyad,
+     SubField(B_Hesap,'-',2) as B_HesapSube,
+     Left(B_Hesap,2) as B_HesapTip,
+     Text(B_Tutar) as B_TutarMetin,
+     'Kanal ' & Mod(B_SiparisNo,5) as B_Kanal,
+     Date(MonthStart(B_Tarih),'YYYY-MM') as B_YilAy;
+LOAD RecNo() as B_No,
+     Ceil(RecNo()/4) as B_SiparisNo,
+     Mod(RecNo()*31,5000) as B_UrunNo,
+     Mod(RecNo()*104729,20000) as B_MusteriNo,
+     Mod(RecNo()*7919,1000) as B_Tutar,
+     1+Mod(RecNo(),5) as B_Adet,
+     Mod(RecNo()*3,4) as B_DurumNo,
+     Mod(RecNo()*11,100) as B_Kapanis,
+     Mod(RecNo()*17,90) as B_Hedef,
+     18+Mod(RecNo(),60) as B_Yas,
+     'Ad' & Mod(RecNo(),200) as B_Ad,
+     'Soyad' & Mod(Floor(RecNo()/200),500) as B_Soyad,
+     (10+Mod(RecNo(),50)) & '-' & Mod(RecNo(),2000) & '-' & Mod(RecNo(),7) as B_Hesap,
+     Date(MakeDate(2024,1,1)+Mod(RecNo()*13,1095)) as B_Tarih
+AutoGenerate $(vSatir);
+
+// Toplamı eşiği aşan müşteriler script'te sınıflanıyor
+MusteriB:
+LOAD B_MusteriNo, If(B_Toplam>$(vEsik),'Büyük','Küçük') as B_Sinif;
+LOAD B_MusteriNo, Sum(B_Tutar) as B_Toplam RESIDENT Detay GROUP BY B_MusteriNo;
+
+Ozet:
+LOAD B_MusteriNo as O_Musteri, B_YilAy as O_YilAy, Sum(B_Tutar) as O_Toplam RESIDENT Detay GROUP BY B_MusteriNo, B_YilAy;
+
+KpiDeger:
+LOAD 'Ciro' as K_Ad, B_Tutar as K_Deger RESIDENT Detay;
+CONCATENATE (KpiDeger) LOAD 'Adet' as K_Ad, B_Adet as K_Deger RESIDENT Detay;
+
+<<<<<<<<<< BUNDLE END: test-veri2.qvs >>>>>>>>>>
+
 <<<<<<<<<< BUNDLE FILE: testler.json >>>>>>>>>>
 {
  "dogruluk":[
@@ -15425,6 +15607,62 @@ NoConcatenate LOAD B_MusteriNo as Y_Musteri, B_Tutar as Y_Tutar RESIDENT Detay O
 }
 
 <<<<<<<<<< BUNDLE END: testler.json >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: testler2.json >>>>>>>>>>
+{
+ "enAzSatir": 20000,
+ "tablolar": {"dogruluk": {"Urunler": 3, "Siparis": 4, "Bolge": 3, "AySira": 3, "IkiYil": 3, "Gunler": 2, "MetinTutar": 2, "BosAlan": 2, "IkiAlan": 3, "Musteriler": 3, "Subeler": 8, "Tipler": 2}, "hiz": {"Sayac": 5000, "KpiAdlari": 2, "UrunB": 5000, "SiparisB": "N/4", "Detay": "N", "MusteriB": 20000, "Ozet": ">0", "KpiDeger": "N*2"}},
+ "dogruluk": [
+  {"id": "T37", "kural": "A8, A9", "ad": "Listede olmayan kod ve eksik seçenek", "olcu": ["Pick(Match('C','A','B'),1,2)", "Pick(1+Match('C','A','B'),0,1,2)", "Pick(Match('C','A','B','C'),1,2)"], "beklenen": [[null, 0, null]], "okuma": "Varsayılan yoksa sonuç boş; 1+Match ile 0 gelir."},
+  {"id": "T38", "kural": "B5", "ad": "Ölçü metne çevrilmiş", "olcu": ["IsNum(Num(Sum(U_No),'#.##0') & ' TL')", "IsNum(Num(Sum(U_No),'#.##0'))"], "beklenen": [[0, -1]], "okuma": "0: sonuç artık sayı değil."},
+  {"id": "T39", "kural": "B6", "ad": "Concat(distinct) içinde sıralama alanı", "olcu": ["Concat(distinct U_Urun,',',U_No)", "Concat(distinct U_Urun,',')"], "beklenen": [["A,B,A", "A,B"]], "okuma": "İlk ölçüde A iki kez yazılıyorsa B6 doğru."},
+  {"id": "T40", "kural": "C5", "ad": "Ortalama: Aggr ile oran aynı mı (sipariş numarası boş kayıt)", "olcu": ["Avg(Aggr(Sum(C_Tutar),C_Siparis))", "Sum(C_Tutar)/Count(distinct C_Siparis)", "Sum(C_Tutar)/(Count(distinct C_Siparis)+If(NullCount(C_Siparis)>0,1,0))"], "beklenen": [[80, 120, 80]], "okuma": "İlk ikisi farklıysa C5'in önerisi, anahtarı boş kayıt varsa rakamı değiştirir."},
+  {"id": "T41", "kural": "C6", "ad": "Üst toplam: Aggr NODISTINCT ve TOTAL", "boyut": ["G_Bolge", "G_Sube"], "olcu": ["Sum(G_X)/Aggr(NODISTINCT Sum(G_X),G_Bolge)", "Sum(G_X)/Sum(TOTAL <G_Bolge> G_X)"], "beklenen": [["Kuzey", "a", 0.25, 0.25], ["Kuzey", "b", 0.75, 0.75], ["Güney", "c", 1, 1]], "okuma": "İki kolon aynıysa öneri rakamı değiştirmiyor."},
+  {"id": "T42", "kural": "C7", "ad": "Aggr boyutunda fonksiyon", "olcu": ["Sum(Aggr(Sum(T_X),Year(T_Tarih)))"], "beklenen": [[null]], "okuma": "Boş ise C7 doğru; 30 ise bu sürüm fonksiyonu kabul ediyor.", "kontrol": "Sum(Aggr(Sum(T_X),Year(T_Tarih)))"},
+  {"id": "T43", "kural": "C8", "ad": "Aggr içinde Above: yükleme sırası", "boyut": ["A_Ay"], "olcu": ["Sum(Aggr(RangeSum(Above(Sum(A_X),0,12)),A_Ay))", "Sum(Aggr(RangeSum(Above(Sum(A_X),0,12)),(A_Ay,(NUMERIC,ASCENDING))))"], "beklenen": [["1", 40, 10], ["2", 60, 30], ["3", 30, 60]], "okuma": "Doğru birikim 10, 30, 60. İlk kolon farklıysa C8 doğru."},
+  {"id": "T44", "kural": "C11", "ad": "Dışında toplama olmayan Aggr", "boyut": ["G_Bolge"], "toplam": 1, "olcu": ["Aggr(Sum(G_X),G_Sube)", "Sum(Aggr(Sum(G_X),G_Sube))"], "beklenen": [["Kuzey", null, 40], ["Güney", 60, 60]], "okuma": "Kuzey'de iki şube var: ilk ölçü boş gelir.", "beklenenToplam": [null, 100]},
+  {"id": "T45", "kural": "C12", "ad": "Set yalnız dışta, yalnız içte, ikisinde", "olcu": ["Avg({<Y_Yil={2026}>} Aggr(Sum(Y_X),Y_Ay))", "Avg(Aggr(Sum({<Y_Yil={2026}>} Y_X),Y_Ay))", "Avg({<Y_Yil={2026}>} Aggr(Sum({<Y_Yil={2026}>} Y_X),Y_Ay))"], "okuma": "Üç yazımın sonucu farklıysa C12 en az Uyarı olmalı."},
+  {"id": "T46", "kural": "D3", "ad": "Tarihi biçimle gruplama", "boyut": ["=Date(T_Tarih,'MM.YYYY')"], "olcu": ["Sum(T_X)"], "beklenen": [["01.2026", 10], ["01.2026", 20]], "okuma": "Aynı ay iki satır geliyorsa D3 doğru."},
+  {"id": "T47", "kural": "D3", "ad": "MonthName ile gruplama (öneri)", "boyut": ["=MonthName(T_Tarih)"], "olcu": ["Sum(T_X)"], "beklenen": [["Oca 2026", 30]], "okuma": "Tek satır ve 30 gelmeli."},
+  {"id": "T48", "kural": "D4", "ad": "Ekranda metni sayıya çevirme", "olcu": ["Sum(Num#(N_Metin))", "Count(N_No)"], "beklenen": [[100, 2]], "okuma": "'200 TL' çevrilemiyor ve hata çıkmadan toplam dışı kalıyor."},
+  {"id": "T49", "kural": "D6", "ad": "Boş değerli toplama", "olcu": ["Sum(P_A+P_B)", "Sum(RangeSum(P_A,P_B))", "Sum(P_A)+Sum(P_B)"], "beklenen": [[15, 35, 35]], "okuma": "İlk ölçüde P_B'si boş olan kaydın tamamı kayboluyor."},
+  {"id": "T50", "kural": "D10", "ad": "Oranların ortalaması", "olcu": ["Avg(P_Kar/P_Ciro)", "Sum(P_Kar)/Sum(P_Ciro)"], "beklenen": [[0.3, 0.13636363636363635]], "okuma": "Küçük kayıt büyük kayıtla eşit ağırlık alıyor."},
+  {"id": "T51", "kural": "E1", "ad": "Alanı alana eşitleme", "olcu": ["Sum({<E_Sip=E_Tes>} E_X)", "Sum({<E_Sip=P(E_Tes)>} E_X)", "Sum(If(E_Sip=E_Tes,E_X))"], "beklenen": [[70, 70, 10]], "okuma": "Kayıt kayıt eşitlik 10. İlk ölçü 10 değilse yazım satırları değil, seçili değerleri eşitliyor.", "kaydet": [0]},
+  {"id": "T52", "kural": "E1", "ad": "Alanı alana eşitleme, seçim varken", "sec": {"E_Tes": "3"}, "olcu": ["Sum({<E_Sip=E_Tes>} E_X)", "Sum({<E_Sip=E_Tes,E_Tes=>} E_X)"], "beklenen": [[0, 40]], "okuma": "Teslim = 3 seçili. 40: teslim seçimi siparişe aktarılıyor.", "kaydet": [0, 1]},
+  {"id": "T53", "kural": "E5", "ad": "Olası değerleri Concat ile yazma: kesme işareti ve boş müşteri", "olcu": ["Sum({<M_Ad={$(=Concat(distinct chr(39)&M_Ad&chr(39),','))}>} M_X)", "Sum({<M_Ad=P(M_Ad)>} M_X)", "Sum(M_X)"], "beklenen": [[null, 30, 35]], "okuma": "İlk ölçü 30 değilse addaki kesme işareti rakamı bozuyor. P() ile filtresiz toplam farklıysa E5'e boş kayıt uyarısı eklenir.", "kaydet": [0]},
+  {"id": "T54", "kural": "E6", "ad": "GetFieldSelections, 8 şubeden 7 seçili", "sec": {"S_Sube": "<=7"}, "olcu": ["Sum({<S_Sube={$(=GetFieldSelections(S_Sube))}>} S_X)", "Sum({<S_Sube=P(S_Sube)>} S_X)"], "beklenen": [[null, 70]], "okuma": "İlk ölçü 70 değilse E6 doğru.", "kaydet": [0]},
+  {"id": "T55", "kural": "E6", "ad": "GetFieldSelections, seçim yok", "olcu": ["Sum({<S_Sube={$(=GetFieldSelections(S_Sube))}>} S_X)", "Sum({<S_Sube=P(S_Sube)>} S_X)"], "beklenen": [[null, 80]], "okuma": "İlk ölçü 80 değilse E6 doğru.", "kaydet": [0]},
+  {"id": "T56", "kural": "F2", "ad": "Düz tabloda First", "boyut": ["A_Ay"], "olcu": ["First(Sum(A_X))", "Top(Sum(A_X))"], "beklenen": [["1", null, 10], ["2", null, 10], ["3", null, 10]], "okuma": "İlk kolon boşsa F2 doğru."},
+  {"id": "T57", "kural": "H2", "ad": "Koşulda toplamasız alan", "olcu": ["If(H_N>=1,Sum(H_X))", "If(Max(H_N)>=1,Sum(H_X))"], "beklenen": [[null, 30]], "okuma": "İki değer olunca alan boş sayılıyor, sonuç kayboluyor."},
+  {"id": "T58", "kural": "H5", "ad": "Aggr olmadan iç içe toplam", "olcu": ["Sum(Max(H_X))"], "beklenen": [[null]], "okuma": "Boş ise H5 doğru.", "kontrol": "Sum(Max(H_X))"},
+  {"id": "T59", "kural": "H6", "ad": "Yalnız script fonksiyonu ve eski fonksiyon", "olcu": ["ApplyMap('Harita','A')", "Peek('H_X')", "NumSum(10,5)", "RangeSum(10,5)"], "beklenen": [[null, null, 15, 15]], "okuma": "NumSum 15 veriyorsa hâlâ çalışıyor, Uyarı olarak kalır.", "kaydet": [2], "kontrol": "ApplyMap('Harita','A')"},
+  {"id": "T60", "kural": "I2", "ad": "Koşulda Count(distinct) yerine GetPossibleCount", "sec": {"S_Sube": "<=7"}, "olcu": ["Count(distinct S_Sube)", "GetPossibleCount(S_Sube)"], "beklenen": [[7, 7]], "okuma": "İkisi aynıysa öneri koşulu değiştirmiyor."}
+ ],
+ "hiz": [
+  {"id": "P14", "kural": "A2", "ad": "İki alan karşılaştırması / hazır bayrak", "v": {"If": "Sum(If(B_Kapanis>B_Hedef,1))", "Hazır bayrak": "Sum(B_Gec)"}, "ayni": 1},
+  {"id": "P15", "kural": "A4", "ad": "Boyutta iç içe If / hazır kolon", "v": {"İç içe If": ["=If(B_Yas<25+0*@n,'Genç',If(B_Yas<40,'Orta',If(B_Yas<60,'Olgun','İleri')))", "Sum(B_Tutar)"], "Hazır kolon": ["B_YasGrup", "Sum(B_Tutar)"]}, "boyutlu": 1, "ayni": 1},
+  {"id": "P16", "kural": "A7", "ad": "KPI adına göre Pick / KPI değer tablosu", "v": {"Pick+Match": ["KpiAdi", "Pick(Match(KpiAdi,'Ciro','Adet'),Sum(B_Tutar),Sum(B_Adet))"], "Değer tablosu": ["K_Ad", "Sum(K_Deger)"]}, "boyutlu": 1},
+  {"id": "P17", "kural": "A10", "ad": "Aynı hesabın If içinde tekrarı", "v": {"If ile": "If(Sum(B_Tutar)>0,Sum(B_Tutar)/Sum(B_Adet))", "Düz": "Sum(B_Tutar)/Sum(B_Adet)"}, "ayni": 1},
+  {"id": "P18", "kural": "B1", "ad": "Boyutta birleştirme / hazır kolon", "v": {"Birleştirme": ["=B_Ad&' '&B_Soyad&Left('x',0*@n)", "Sum(B_Tutar)"], "Hazır kolon": ["B_AdSoyad", "Sum(B_Tutar)"]}, "boyutlu": 1, "ayni": 1},
+  {"id": "P19", "kural": "B3", "ad": "Boyutta SubField / hazır kolon", "v": {"SubField": ["=SubField(B_Hesap,'-',2+0*@n)", "Sum(B_Tutar)"], "Hazır kolon": ["B_HesapSube", "Sum(B_Tutar)"]}, "boyutlu": 1, "ayni": 1},
+  {"id": "P20", "kural": "B3", "ad": "Toplam içinde Left / hazır kolon seti", "v": {"Left": "Sum(If(Left(B_Hesap,2)='10',B_Tutar))", "Hazır kolon seti": "Sum({<B_HesapTip*={'10'}>} B_Tutar)"}, "ayni": 1},
+  {"id": "P21", "kural": "B4", "ad": "Toplam içinde Hash / düz alan", "v": {"Hash128": "Count(distinct Hash128(B_Hesap))", "Düz alan": "Count(distinct B_Hesap)"}, "ayni": 1},
+  {"id": "P22", "kural": "C1", "ad": "Boyutta Aggr / hazır sınıf", "v": {"Aggr": ["=Aggr(If(Sum(B_Tutar)>$(vEsik),'Büyük','Küçük'),B_MusteriNo)", "Sum(B_Tutar)"], "Hazır sınıf": ["B_Sinif", "Sum(B_Tutar)"]}, "boyutlu": 1, "ayni": 1},
+  {"id": "P23", "kural": "C2", "ad": "İç içe Aggr / özet tablo", "v": {"İç içe Aggr": "Sum(Aggr(Max(Aggr(Sum(B_Tutar),B_MusteriNo,B_YilAy)),B_MusteriNo))", "Özet tablo": "Sum(Aggr(Max(O_Toplam),O_Musteri))"}, "ayni": 1},
+  {"id": "P24", "kural": "C5", "ad": "Ortalama için Aggr / oran", "v": {"Aggr": "Avg(Aggr(Sum(B_Tutar),B_SiparisNo))", "Oran": "Sum(B_Tutar)/Count(distinct B_SiparisNo)"}, "ayni": 1},
+  {"id": "P25", "kural": "C6", "ad": "Üst toplam: Aggr NODISTINCT / TOTAL", "v": {"Aggr": ["B_YilAy", "B_DurumNo", "Sum(B_Tutar)/Max(Aggr(NODISTINCT Sum(B_Tutar),B_YilAy))"], "TOTAL": ["B_YilAy", "B_DurumNo", "Sum(B_Tutar)/Sum(TOTAL <B_YilAy> B_Tutar)"]}, "boyutlu": 1},
+  {"id": "P26", "kural": "D4", "ad": "Toplam içinde Num# / sayı alanı", "v": {"Num#": "Sum(Num#(B_TutarMetin))", "Sayı alanı": "Sum(B_Tutar)"}, "ayni": 1},
+  {"id": "P27", "kural": "D5", "ad": "Aynı ifade ikinci kez: Now / Today", "v": {"Now()": "Count(If(Now()-B_Tarih>30,B_No))", "Today()": "Count(If(Today()-B_Tarih>30,B_No))"}, "tekrar": 1},
+  {"id": "P28", "kural": "D6", "ad": "Sum(A+B) / RangeSum / ayrı toplam", "v": {"A+B": "Sum(B_Tutar+B_Adet)", "RangeSum": "Sum(RangeSum(B_Tutar,B_Adet))", "Ayrı toplam": "Sum(B_Tutar)+Sum(B_Adet)"}, "ayni": 1},
+  {"id": "P29", "kural": "D7", "ad": "Boyut büyük tablodan / küçük tablodan / aynı tablodan", "v": {"Büyük tablo": ["B_SiparisKanal", "Sum(B_Tutar)"], "Küçük tablo": ["B_UrunGrup", "Sum(B_Tutar)"], "Aynı tablo": ["B_Kanal", "Sum(B_Tutar)"]}, "boyutlu": 1, "ayni": 1},
+  {"id": "P30", "kural": "E5", "ad": "Olası değerler: Concat / P() / filtresiz", "v": {"Concat": "Sum({<B_MusteriNo={$(=Concat(distinct chr(39)&B_MusteriNo&chr(39),','))}>} B_Tutar)", "P()": "Sum({<B_MusteriNo=P(B_MusteriNo)>} B_Tutar)", "Filtresiz": "Sum(B_Tutar)"}, "ayni": 1},
+  {"id": "P31", "kural": "E8", "ad": "Hesaplı arama / hazır sınıf", "v": {"Hesaplı arama": "Sum({<B_MusteriNo={\"=Sum(B_Tutar)>$(vEsik)\"}>} B_Tutar)", "Hazır sınıf": "Sum({<B_Sinif*={'Büyük'}>} B_Tutar)"}, "ayni": 1},
+  {"id": "P32", "kural": "I2", "ad": "Koşulda Count(distinct) / GetPossibleCount", "v": {"Count(distinct)": "If(Count(distinct B_MusteriNo)<1000,1,0)", "GetPossibleCount": "If(GetPossibleCount(B_MusteriNo)<1000,1,0)"}, "ayni": 1}
+ ],
+ "bellek": []
+}
+
+<<<<<<<<<< BUNDLE END: testler2.json >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: tools/bundle.js >>>>>>>>>>
 #!/usr/bin/env node
