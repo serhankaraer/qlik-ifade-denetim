@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchKanit, type KuralBilgisi } from '../api';
-import { kanitGrupla, ONEM_AD, sayiYaz, sureYaz, TUR_AD } from '../suz';
+import { baytYaz, kanitGrupla, ONEM_AD, sayiYaz, sureYaz, TUR_AD } from '../suz';
 import type { KanitDosyasi, KanitSatiri, Kural } from '../tipler';
 import { Onemli } from './Parcalar';
 
 const ROL: Record<KanitSatiri['rol'], string> = { hatali: 'Hatalı yazım', dogru: 'Önerilen yazım', referans: 'Karşılaştırma' };
 const tarihYaz = (x: string) => /^\d{4}-\d\d-\d\d/.test(x) ? x.slice(0, 10).split('-').reverse().join('.') : x;
+
+const sureNotu = (y?: KanitSatiri) => (y?.enAzMs != null && y.enCokMs != null ? `en az ${sureYaz(y.enAzMs)}, en çok ${sureYaz(y.enCokMs)}` : undefined);
 
 /** Her kuralın açıklaması, örneği ve gerçek Qlik'te ölçülen etkisi */
 export function KuralRehberi({ bilgi, ilk, onKapat }: { bilgi: KuralBilgisi; ilk: string; onKapat: () => void }) {
@@ -71,20 +73,39 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
       </p>
       {x?.aciklama && <><h4>Açıklama</h4>{x.aciklama.split(/\n{2,}/).map((p) => <p key={p}>{p}</p>)}</>}
       <h4>Örnek</h4>
-      <pre className="ifade">{k.ornek}</pre>
+      {x?.ornek?.yanlis || x?.ornek?.dogru ? (
+        <>
+          {x.ornek.yanlis && <><span className="rol hatali">{ROL.hatali}</span><pre className="ifade">{x.ornek.yanlis}</pre></>}
+          {x.ornek.dogru && <><span className="rol dogru">{ROL.dogru}</span><pre className="ifade oneri">{x.ornek.dogru}</pre></>}
+        </>
+      ) : <pre className="ifade">{k.ornek}</pre>}
       <h4>Etki</h4>
       <p>{k.etki}.</p>
       <h4>Aksiyon</h4>
       <p>{k.aksiyon}.</p>
       <h4>Test sonucu</h4>
       {!d ? <p className="muted">Yükleniyor…</p> : !testler.length ? (
-        <p className="not">{d.hata ? `Test sonuçları okunamadı (${d.hata}).` : `Bu kural gerçek Qlik’te ölçülmedi${x?.neden ? `: ${x.neden}` : '; bulgu ifadenin yapısına ve Qlik belgelerine dayanır.'}`}</p>
+        <p className="not">{d.hata ? `Test sonuçları okunamadı (${d.hata}).` : `Bu kural gerçek Qlik’te ölçülmedi. ${x?.sonuc ?? 'Bulgu ifadenin yapısına ve Qlik belgelerine dayanır.'}`}</p>
       ) : (
         <>
-          {x?.veri && <p><b>Test verisi:</b> {x.veri}</p>}
+          {x?.olcum === 'kismen' && <p className="not">Bu kuralın kendi testi yok; başka bir kuralın testi etkisini dolaylı gösteriyor.</p>}
+          {x?.sonuc && <p>{x.sonuc}</p>}
+          {(x?.veri || !!x?.tablolar?.length) && <p><b>Test verisi:</b> {x.veri}</p>}
+          {!!x?.tablolar?.length && (
+            <div className="veri">
+              {x.tablolar.map((v) => (
+                <table key={v.ad} className="tablo">
+                  <caption>{v.ad}</caption>
+                  <thead><tr>{v.kolonlar.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+                  <tbody>{v.satirlar.map((r, i) => <tr key={i}>{r.map((y, j) => <td key={j}>{y ?? <span className="muted">boş</span>}</td>)}</tr>)}</tbody>
+                </table>
+              ))}
+            </div>
+          )}
           {testler.map((t) => {
             const sure = t.satirlar.some((s) => s.deger.some((y) => y?.ms != null));
             const sonuc = t.satirlar.some((s) => s.deger.some((y) => y?.sonuc != null));
+            const kb = t.satirlar.some((s) => s.deger.some((y) => y?.kb != null));
             return (
               <div key={t.test} className="kanit">
                 <b>{t.ad}</b> <span className="kod">{t.test}</span>
@@ -92,17 +113,18 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
                 <table className="tablo">
                   <thead>
                     <tr><th>İfade</th>{t.kosular.map((c) => (
-                      <th key={c.id} colSpan={Number(sonuc) + Number(sure)} title={c.ad}>Qlik Engine {c.engine}<br />{tarihYaz(c.tarih)}{sure && c.satir ? `, ${sayiYaz(c.satir)} satır` : ''}</th>
+                      <th key={c.id} colSpan={Number(sonuc) + Number(sure) + Number(kb) || 1} title={c.ad}>Qlik Engine {c.engine}<br />{tarihYaz(c.tarih)}{(sure || kb) && c.satir ? `, ${sayiYaz(c.satir)} satır` : ''}</th>
                     ))}</tr>
-                    <tr><th />{t.kosular.flatMap((c) => [sonuc && <th key={`${c.id}s`} className="r">Sonuç</th>, sure && <th key={`${c.id}m`} className="r">Süre</th>])}</tr>
+                    <tr><th />{t.kosular.flatMap((c) => [sonuc && <th key={`${c.id}s`} className="r">Sonuç</th>, sure && <th key={`${c.id}m`} className="r">Süre</th>, kb && <th key={`${c.id}b`} className="r">Bellek</th>])}</tr>
                   </thead>
                   <tbody>
                     {t.satirlar.map((s) => (
-                      <tr key={s.ifade} className={s.rol}>
-                        <td><span className="rol">{ROL[s.rol]}</span><code>{s.ifade}</code></td>
+                      <tr key={s.anahtar} className={s.rol}>
+                        <td><span className={`rol ${s.rol}`}>{[ROL[s.rol], s.ad].filter(Boolean).join(': ')}</span><code>{s.ifade}</code>{!!s.boyutlar.length && <span className="muted small"> boyut: {s.boyutlar.join(', ')}</span>}</td>
                         {s.deger.flatMap((y, i) => [
                           sonuc && <td key={`${i}s`} className="r">{y?.sonuc ?? ''}</td>,
-                          sure && <td key={`${i}m`} className="r nw">{y?.ms == null ? '' : sureYaz(y.ms)}</td>,
+                          sure && <td key={`${i}m`} className="r nw" title={sureNotu(y)}>{y?.ms == null ? '' : sureYaz(y.ms)}{y?.ilkMs != null && <span className="muted small"><br />ilk {sureYaz(y.ilkMs)}</span>}</td>,
+                          kb && <td key={`${i}b`} className="r nw">{y?.kb == null ? '' : baytYaz(y.kb * 1024)}</td>,
                         ])}
                       </tr>
                     ))}
@@ -112,7 +134,7 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
               </div>
             );
           })}
-          <p className="muted small">Rakamlar örnek veriyle ölçüldü; süreler sunucuya ve veriye göre değişir.</p>
+          <p className="muted small">Rakamlar örnek veriyle ölçüldü. Süre, tekrarların ortancasıdır; “ilk”, önbellek boşken ölçülen süredir. Süreler sunucuya ve veriye göre değişir.</p>
         </>
       )}
     </div>

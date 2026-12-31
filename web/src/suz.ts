@@ -1,4 +1,4 @@
-import type { AppOzet, AramaDizini, AramaNesnesi, Bulgu, IfadeOzet, KanitDosyasi, Kural, ModelIsi, NesneOzet, OgeGrubu, Onem, Sonuc } from './tipler';
+import type { AppOzet, AramaDizini, AramaNesnesi, Bulgu, IfadeOzet, KanitDosyasi, KanitSatiri, Kural, ModelIsi, NesneOzet, OgeGrubu, Onem, Sonuc } from './tipler';
 
 export const ONEMLER: Onem[] = ['kritik', 'uyari', 'bilgi', 'cozulemedi'];
 export const ONEM_AD: Record<Onem, string> = { kritik: 'Kritik', uyari: 'Uyarı', bilgi: 'Bilgi', cozulemedi: 'Ayrıştırılamadı' };
@@ -323,10 +323,11 @@ export function kanitGrupla(d: KanitDosyasi | undefined, kural: string) {
     const t = l.filter((x) => x.test === test);
     const kosular = d!.kosular.filter((c) => t.some((x) => x.kosu === c.id));
     const son = t.find((x) => x.kosu === kosular.at(-1)?.id) ?? t[0];
-    const ifadeler = [...new Map(t.flatMap((x) => x.satirlar).map((s) => [s.ifade, s])).values()];
+    const kim = (s: KanitSatiri) => [s.ad, s.ifade, ...(s.boyutlar ?? [])].join('|');
+    const ifadeler = [...new Map(t.flatMap((x) => x.satirlar).map((s) => [kim(s), s])).values()];
     return {
       test, ad: son.ad, kosul: son.kosul, yorum: son.yorum, kosular,
-      satirlar: ifadeler.map((s) => ({ rol: s.rol, ifade: s.ifade, deger: kosular.map((c) => t.find((x) => x.kosu === c.id)?.satirlar.find((y) => y.ifade === s.ifade)) })),
+      satirlar: ifadeler.map((s) => ({ anahtar: kim(s), rol: s.rol, ad: s.ad, boyutlar: s.boyutlar ?? [], ifade: s.ifade, deger: kosular.map((c) => t.find((x) => x.kosu === c.id)?.satirlar.find((y) => kim(y) === kim(s))) })),
     };
   });
 }

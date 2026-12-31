@@ -342,6 +342,8 @@ export interface AppListesi {
 export interface KanitKosusu {
   id: string;
   ad?: string;
+  /** kaçıncı test seti */
+  test?: number;
   tarih: string;
   engine: string;
   /** hız testinin satır sayısı */
@@ -349,18 +351,30 @@ export interface KanitKosusu {
 }
 export interface KanitSatiri {
   rol: 'hatali' | 'dogru' | 'referans';
+  /** yazımın kısa adı */
+  ad?: string;
+  boyutlar?: string[];
   ifade: string;
   sonuc?: string | null;
   /** ortanca süre */
   ms?: number | null;
+  ilkMs?: number | null;
+  enAzMs?: number | null;
+  enCokMs?: number | null;
+  /** bellek testinde */
+  kb?: number | null;
 }
 export interface KuralKaniti {
   aciklama?: string;
+  /** kismen: başka kuralın testi dolaylı gösteriyor */
+  olcum?: 'olculdu' | 'kismen' | 'olculmedi';
+  ornek?: { yanlis?: string; dogru?: string };
+  /** ölçümün özeti; ölçülmediyse nedeni */
+  sonuc?: string;
+  tablolar?: { ad: string; kolonlar: string[]; satirlar: (string | number | null)[][] }[];
   /** örnek verinin tarifi */
   veri?: string;
-  kanit: { kosu: string; test: string; ad: string; tur?: 'dogruluk' | 'hiz'; kosul?: string; satirlar: KanitSatiri[]; yorum?: string }[];
-  /** ölçülmediyse nedeni */
-  neden?: string;
+  kanit?: { kosu: string; test: string; ad: string; tur?: 'dogruluk' | 'hiz' | 'onbellek' | 'bellek'; kosul?: string; satirlar: KanitSatiri[]; yorum?: string }[];
 }
 export interface KanitDosyasi {
   kosular: KanitKosusu[];
