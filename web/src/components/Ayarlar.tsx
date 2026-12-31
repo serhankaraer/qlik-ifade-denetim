@@ -13,7 +13,7 @@ const LIMIT_AD: Record<keyof Limitler, [string, string]> = {
   anahtarDeger: ['J3, D11', 'AutoNumber istenen metin anahtar ve Aggr boyutu olan anahtar: en az farklı değer'],
   buyukTablo: ['D7, D1', 'Büyük sayılan tablo: en az satır (D7: boyut ile ölçü arasında; D1: ölçünün dışındaki tablo, altında kalırsa Uyarı)'],
   sabitAlan: ['E7', 'Set analysis’te sabit koşul: en az alan'],
-  esitlemeDeger: ['E1', 'Alanı alana eşitleme: bundan çok farklı değer varsa'],
+  metinSatir: ['B3', 'Boyutta metin işleme: alanın tablosu bu kadar satırdan sonra Kritik'],
   aramaDeger: ['E8', 'Jokerli arama: bundan çok farklı değer varsa Uyarı olur'],
   ifKademe: ['A4', 'İç içe If ile gruplama: en az kademe'],
   derinIf: ['A14', 'Türüne göre çözüm yazılan derin If: en az kademe'],

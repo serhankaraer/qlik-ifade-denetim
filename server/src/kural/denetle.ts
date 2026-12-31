@@ -11,7 +11,7 @@ import { baglam, disIslecler, ondalikVirgul, yuzdeBicimi } from './gizli';
 import { COZULEMEDI, KURAL } from './katalog';
 import { ModelGrafi } from './model';
 
-export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, aggrNesne: 3, buyukTablo: 100_000, esitlemeDeger: 200, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
+export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, aggrNesne: 3, buyukTablo: 100_000, metinSatir: 1_000_000, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
 export const VARSAYILAN_AYAR: DenetimAyari = { kapali: ['D11'], onem: {}, limit: VARSAYILAN_LIMIT };
 
 /** Her satır için ayrı hesaplanan yerler (başlık ve koşullar bir kez hesaplanır) */
@@ -968,9 +968,9 @@ class Denetim {
     if (d.all) this.bulgu('H6', i, d, 'ALL niteleyicisi artık önerilmiyor.', { onem: 'uyari', oneri: `${d.ozgunAd}({1} TOTAL ${d.a.map((x) => this.duz(x, i)).join(', ')})` });
 
     this.hareketliDonem(d, i, c);
-    if (d.ad === 'now') this.bulgu('D5', i, d, 'Now() her hesaplamada yeni bir değer verir.', { oneri: d.a.length ? undefined : 'Today() ya da ReloadTime()' });
+    if (d.ad === 'now') this.bulgu('D5', i, d, 'Now() saati de taşır; gün farkına saat bilgisi girer.', { oneri: d.a.length ? undefined : 'Today() ya da ReloadTime()' });
     if (satirli && icAlan.length) {
-      if (F.METIN.has(d.ad)) this.bulgu('B3', i, d, `${d.ozgunAd} ${icAlan.join(', ')} üzerinde ${c.agg ? 'her kayıtta' : 'her satırda'} çalışıyor.`, { onem: kritikse, is: kolon() });
+      if (F.METIN.has(d.ad)) this.bulgu('B3', i, d, `${d.ozgunAd} ${icAlan.join(', ')} üzerinde ${c.agg ? 'her kayıtta' : 'her satırda'} çalışıyor.`, { onem: kritikse ?? (i.yer === 'Boyut' && icAlan.some((a) => this.model?.tablolar(a).some((t) => (this.model!.satirBilinen(t) ?? 0) >= this.lim.metinSatir)) ? 'kritik' : undefined), is: kolon() });
       if (F.DESEN.has(d.ad)) this.bulgu('B4', i, d, `${d.ozgunAd} ${icAlan.join(', ')} üzerinde ${c.agg ? 'her kayıtta' : 'her satırda'} çalışıyor.`, { is: kolon() });
       if (F.TARIH.has(d.ad)) this.bulgu('D2', i, d, `${icAlan.join(', ')} alanından ${d.ozgunAd} ekranda üretiliyor.`, { is: kolon('Takvim', `${icAlan[0]}_${d.ozgunAd}`) });
       if (F.TUR_CEVIRME.has(d.ad)) this.bulgu('D4', i, d, `${icAlan.join(', ')} ekranda ${d.ozgunAd} ile çevriliyor.`, { is: kolon('Kolon', icAlan[0]) });
@@ -1201,7 +1201,12 @@ class Denetim {
       if (es && !d.kume && !d.total && !d.distinct) this.gereksizAggr.add(arg);
       else if (d.ad === 'avg' && sade && ic.ad === 'sum' && arg.a.length === 2 && arg.a[1].k === 'alan') {
         const kume = ic.kume ? `${goster(i.acik.metin.slice(ic.kume.s, ic.kume.e), i.acik.yt)} ` : '';
-        this.bulgu('C5', i, d, `Ortalama için ${arg.a[1].ad} başına ara tablo kuruluyor.`, { oneri: d.kume ? undefined : `${this.duz(ic, i)}/Count(${kume}distinct ${alanYaz(arg.a[1].ad)})` });
+        const k = alanYaz(arg.a[1].ad);
+        const bos = this.model?.bos(arg.a[1].ad);
+        // Aggr boş anahtarı da bir satır sayar, Count(distinct) saymaz
+        const payda = bos ? `(Count(${kume}distinct ${k})+If(NullCount(${kume}${k})>0,1,0))` : `Count(${kume}distinct ${k})`;
+        const not = bos === undefined ? ` ${arg.a[1].ad} boş olabiliyorsa paydaya If(NullCount(${kume}${k})>0,1,0) da eklenmeli, yoksa rakam değişir.` : '';
+        this.bulgu('C5', i, d, `Ortalama için ${arg.a[1].ad} başına ara tablo kuruluyor.${d.kume ? '' : not}`, { oneri: d.kume ? undefined : `${this.duz(ic, i)}/${payda}` });
         if (!d.kume) this.gereksizAggr.add(arg);
       }
     }
@@ -1232,6 +1237,7 @@ class Denetim {
     const yazi = i.acik.metin.slice(kume.s, kume.e);
     const ayni = new Set(ic.map((x) => x.kume && kumeYaz(x.kume, { yt: i.acik.yt, bicim: 'anlam' }))).size === 1;
     this.bulgu('C12', i, d, `Set analysis yalnız ${d.kume ? 'dış' : 'iç'} toplamda; ${d.kume ? 'Aggr’ın içindeki' : 'dıştaki'} toplam seçili bütün kayıtlarla çalışıyor.`, {
+      onem: d.kume ? 'uyari' : undefined,
       oneri: ayni ? this.degistir(d, i, (d.kume ? ic : [d]).map((x) => ({ s: this.parantezSonrasi(x, i), e: this.parantezSonrasi(x, i), yeni: `${yazi} ` }))) : undefined,
     });
   }
@@ -1472,10 +1478,12 @@ class Denetim {
       const oneri = son?.k === 'alan' ? `Aggr(${[ic, ...boyutlar.slice(0, -1)].map((x) => this.duz(x, i)).join(', ')}, (${alanYaz(son.ad)},(NUMERIC,ASCENDING)))` : undefined;
       this.bulgu('C8', i, d, 'Above/Below satır sırasına bağlı ama Aggr boyutunda sıra yazılmamış.', { oneri });
     }
-    if (d.nodistinct && !c.agg && !c.aggr && ic && toplamMi(ic) && i.yer === 'Ölçü' && boyutlar.every((b) => b.k === 'alan')) {
+    // Max(Aggr(NODISTINCT …)): Sum sarmalı aynı değeri kayıt sayısı kadar toplar, onun için hazır öneri yazılmaz
+    const sar = c.agg?.a[0] === d && ['max', 'min', 'avg', 'sum'].includes(c.agg.ad) ? c.agg : undefined;
+    if (d.nodistinct && (!c.agg || sar) && !c.aggr && ic && toplamMi(ic) && i.yer === 'Ölçü' && boyutlar.every((b) => b.k === 'alan')) {
       const kume = ic.kume ? `${goster(i.acik.metin.slice(ic.kume.s, ic.kume.e), i.acik.yt)} ` : '';
-      this.bulgu('C6', i, d, `Üst toplam için ${boyutlar.map((b) => (b as Alan).ad).join(', ')} bazında ara tablo kuruluyor.`, {
-        oneri: ic.total ? undefined : `${ic.ozgunAd}(${kume}${ic.distinct ? 'distinct ' : ''}TOTAL <${boyutlar.map((b) => alanYaz((b as Alan).ad)).join(', ')}> ${ic.a.map((x) => this.duz(x, i)).join(', ')})`,
+      this.bulgu('C6', i, sar ?? d, `Üst toplam için ${boyutlar.map((b) => (b as Alan).ad).join(', ')} bazında ara tablo kuruluyor.`, {
+        oneri: ic.total || sar?.kume || sar?.total || sar?.distinct || sar?.ad === 'sum' ? undefined : `${ic.ozgunAd}(${kume}${ic.distinct ? 'distinct ' : ''}TOTAL <${boyutlar.map((b) => alanYaz((b as Alan).ad)).join(', ')}> ${ic.a.map((x) => this.duz(x, i)).join(', ')})`,
       });
     }
   }
@@ -1558,8 +1566,7 @@ class Denetim {
       }
       if (o.t === 'alan') {
         if (!o.durum && o.ad !== d.alan && this.model?.var(o.ad) !== false) {
-          const f = this.model?.farkli(o.ad);
-          if (f === undefined || f > this.lim.esitlemeDeger) this.bulgu('E1', i, d, `${alan} alanı ${o.ad} alanının değerlerine eşitleniyor${f !== undefined ? ` (${say(f)} farklı değer)` : ''}.`, { is: { tur: 'Bayrak', script: `If(${alanYaz(d.alan)}=${alanYaz(o.ad)}, 1, 0) as [Yeni_Bayrak]`, not: 'Set analysis seçili değer listesini eşitler, bayrak satır satır karşılaştırır: eski ve yeni rakamı karşılaştır.', alanlar: [d.alan, o.ad], kaynak: null } });
+          this.bulgu('E1', i, d, `${alan} alanı ${o.ad} alanının yalnız seçili değerlerini alıyor; ${o.ad} alanında seçim yoksa sonuç 0 olur.`, { is: { tur: 'Bayrak', script: `If(${alanYaz(d.alan)}=${alanYaz(o.ad)}, 1, 0) as [Yeni_Bayrak]`, not: 'Set analysis seçili değer listesini eşitler, bayrak satır satır karşılaştırır: eski ve yeni rakamı karşılaştır.', alanlar: [d.alan, o.ad], kaynak: null } });
         }
         continue;
       }
