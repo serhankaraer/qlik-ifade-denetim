@@ -4790,7 +4790,7 @@
     "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)",
     "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde"
    },
-   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P38 testleri bunun için eklendi.",
+   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P39 testleri bunun için eklendi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [

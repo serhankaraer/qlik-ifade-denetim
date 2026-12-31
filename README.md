@@ -257,7 +257,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 
-**Önbellek ve benzer ifadeler:** birebir aynı ifadenin ikinci kez önbellekten geldiği ölçüldü. `hesap1 + hesap2` yazımının, parçaları önceden hesaplanmışsa önbellekten gelip gelmediği ise belirsizdir; P35 (düz yazım), P36 (tek ifadede tekrar), P37 (aynı hesap farklı boyutla) ve P38 (master measure toplamı) bunu ölçer. Sonuç gelene kadar uygulama ifadeyi hız için parçalamayı önermez.
+**Önbellek ve benzer ifadeler:** birebir aynı ifadenin ikinci kez önbellekten geldiği ölçüldü. `hesap1 + hesap2` yazımının, parçaları önceden hesaplanmışsa önbellekten gelip gelmediği ise belirsizdir; P35 (düz yazım), P36 (tek ifadede tekrar), P37 (aynı hesap farklı boyutla), P38 (master measure toplamı) ve P39 (yanındaki ölçü ya da sayı biçimi değişince) bunu ölçer. Sonuç gelene kadar uygulama ifadeyi hız için parçalamayı önermez.
 
 **Range fonksiyonları, A15 (1.11):**
 

@@ -222,7 +222,7 @@ async function adim(ad, f) {
 "F2": {"olcum": "olculdu", "aciklama": "First ve Last pivot tablonun sütunları için tasarlanmıştır. Düz tabloda karşılığı Top ve Bottom fonksiyonlarıdır.", "yanlis": "First(Sum(X))", "dogru": "Top(Sum(X))", "sonuc": "Düz tabloda First bütün satırlarda boş, Top bütün satırlarda 10 geldi."},
 "F3": {"olcum": "olculdu", "aciklama": "Above bir önceki satırı alır, bir önceki ayı değil. Verisi olmayan ay satır olarak gelmediği için hareketli toplam daha eski bir ayı içine alır.", "yanlis": "RangeSum(Above(Sum(X),0,3))", "dogru": "As-Of tablosu ya da RangeSum(Above(Sum(X)+Sum({1} 0),0,3))", "sonuc": "Aralık 2026 için son iki ay toplamı 520 çıktı; Kasım'da veri olmadığı için Ocak da toplandı, doğrusu 170. Önerilen yazım ölçülmedi."},
 "G1": {"olcum": "olculdu", "aciklama": "Qlik önbelleği seçime, boyutlara ve ifadenin metnine bakar. Aynı hesabın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.", "yanlis": "Sum({<Durum={'Açık'}, Tip={'K'}>} X) ve Sum({<Tip={'K'}, Durum={'Açık'}>} X)", "dogru": "İki nesnede de birebir aynı metin", "sonuc": "Birebir aynı ifade önbellekten geldi; yalnız boşluğu farklı olan yeniden hesaplandı ve {P00|aynı ifade, farklı boşlukla/aynı ifade, birebir} uzun sürdü. Set sırasının etkisi ayrıca ölçülmedi."},
-"G2": {"olcum": "kismen", "aciklama": "Birebir kopyalar, seçim ve boyutlar da aynıysa önbelleği paylaşır. Farklı boyutlu nesnelerde sonuç da farklıdır; master measure kullanmak bunu değiştirmez. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.", "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)", "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde", "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P38 testleri bunun için eklendi."},
+"G2": {"olcum": "kismen", "aciklama": "Birebir kopyalar, seçim ve boyutlar da aynıysa önbelleği paylaşır. Farklı boyutlu nesnelerde sonuç da farklıdır; master measure kullanmak bunu değiştirmez. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.", "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)", "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde", "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P39 testleri bunun için eklendi."},
 "G3": {"olcum": "kismen", "aciklama": "Yalnız filtre değeri farklı olan ifadeler aynı kuralın kopyalarıdır. Parametreli değişken kuralı tek yerde tutar.", "yanlis": "Sum({<Durum={'Açık'}>} Tutar) ve Sum({<Durum={'Kapalı'}>} Tutar)", "dogru": "vTutar: Sum({<Durum={$1}>} Tutar). Kullanım: $(vTutar('Açık'))", "sonuc": "Parametreli değişkenin çalıştığı H11 testinde görüldü: tek parametreyle {T11|0}. Bakım etkisi ölçülmedi."},
 "G4": {"olcum": "olculmedi", "aciklama": "Aynı başlığı taşıyan iki ölçü farklı hesaplanıyorsa kullanıcı aynı gösterge için iki rakam görür. Hangisinin doğru olduğuna iş birimi karar vermelidir.", "yanlis": "\"Tahsilat Oranı\": bir nesnede Sum(A)/Sum(B), diğerinde Avg(A/B)", "dogru": "Tek tanım ya da farklı başlıklar", "sonuc": "Ölçülmedi: karar bir tanım sorusudur. İki farklı formülün ne kadar ayrıldığına örnek D10 testidir."},
 "H1": {"olcum": "olculdu", "aciklama": "Alan silinmiş ya da adı değişmişse ifade boş gelir. Alan set analysis içindeyse durum daha tehlikelidir: Qlik koşulu sessizce yok sayar ve filtresiz toplamı gösterir.", "yanlis": "Sum({<EskiAlan={1}>} Tutar)", "dogru": "Alan adını düzelt: Sum({<YeniAlan={1}>} Tutar)", "sonuc": "Olmayan alanla yazılan set {T32|0} verdi: filtre hiç uygulanmadı, sözdizimi denetimi de uyarmadı."},
@@ -5049,7 +5049,7 @@ async function adim(ad, f) {
     "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)",
     "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde"
    },
-   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P38 testleri bunun için eklendi.",
+   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P39 testleri bunun için eklendi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -7075,11 +7075,14 @@ async function anaOlcuKur(doc, l) {
 }
 
 async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir = 200) {
+  // 'bicim:' ile başlayan ölçü aynı hesabı başka sayı biçimiyle ister
+  const bicimli = olcu.map((m) => m.startsWith('bicim:'));
+  olcu = olcu.map((m) => m.replace(/^bicim:/, ''));
   const o = await doc.createSessionObject({
     qInfo: { qType: 'kural-testi' },
     qHyperCubeDef: {
       qDimensions: boyut.map((b) => ({ qDef: { qFieldDefs: [b], qSortCriterias: [{ qSortByNumeric: 1, qSortByAscii: 1 }] }, qNullSuppression: !!bosGizle })),
-      qMeasures: olcu.map((m, i) => ({ ...(m.startsWith('ana:') ? { qLibraryId: anaKimlik[m.slice(4)] } : {}), qDef: { ...(m.startsWith('ana:') ? {} : { qDef: m }), ...(toplamTuru ? { qAggrFunc: toplamTuru } : {}) }, ...(renk && !i ? { qAttributeExpressions: [{ qExpression: renk }] } : {}) })),
+      qMeasures: olcu.map((m, i) => ({ ...(m.startsWith('ana:') ? { qLibraryId: anaKimlik[m.slice(4)] } : {}), qDef: { ...(m.startsWith('ana:') ? {} : { qDef: m }), ...(bicimli[i] ? { qNumFormat: { qType: 'F', qnDec: 2, qUseThou: 1, qFmt: '#.##0,00', qDec: ',', qThou: '.' } } : {}), ...(toplamTuru ? { qAggrFunc: toplamTuru } : {}) }, ...(renk && !i ? { qAttributeExpressions: [{ qExpression: renk }] } : {}) })),
       qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: boyut.length + olcu.length, qHeight: satir }],
       qSuppressZero: false,
       qSuppressMissing: false,
@@ -7213,7 +7216,7 @@ async function olc(doc, v, boyutlu, ek = '') {
   // @n her ölçümde değişir: seçime bağlı olmayan hesaplı boyut da önbellekten gelmesin
   for (let i = 0; i < l.length; i++) l[i] = l[i].replace(/@n\b/g, String(sayac));
   const t = ms();
-  const h = await kup(doc, { boyut: boyutlu ? l.slice(0, -1) : [], olcu: [l[l.length - 1]] }, 50);
+  const h = await kup(doc, { boyut: boyutlu ? l.slice(0, -1) : [], olcu: l[l.length - 1].split(' || ') }, 50) /* ' || ' aynı nesnedeki ölçüleri ayırır */;
   const sure = ms() - t;
   if (h.qError) throw new Error(`Qlik hata kodu ${h.qError.qErrorCode}`);
   const son = hucre((h.qDataPages?.[0]?.qMatrix?.[0] || []).slice(-1)[0]);
@@ -15471,7 +15474,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 
-**Önbellek ve benzer ifadeler:** birebir aynı ifadenin ikinci kez önbellekten geldiği ölçüldü. `hesap1 + hesap2` yazımının, parçaları önceden hesaplanmışsa önbellekten gelip gelmediği ise belirsizdir; P35 (düz yazım), P36 (tek ifadede tekrar), P37 (aynı hesap farklı boyutla) ve P38 (master measure toplamı) bunu ölçer. Sonuç gelene kadar uygulama ifadeyi hız için parçalamayı önermez.
+**Önbellek ve benzer ifadeler:** birebir aynı ifadenin ikinci kez önbellekten geldiği ölçüldü. `hesap1 + hesap2` yazımının, parçaları önceden hesaplanmışsa önbellekten gelip gelmediği ise belirsizdir; P35 (düz yazım), P36 (tek ifadede tekrar), P37 (aynı hesap farklı boyutla), P38 (master measure toplamı) ve P39 (yanındaki ölçü ya da sayı biçimi değişince) bunu ölçer. Sonuç gelene kadar uygulama ifadeyi hız için parçalamayı önermez.
 
 **Range fonksiyonları, A15 (1.11):**
 
@@ -26117,7 +26120,7 @@ function onayla(referans) {
 /* ---------- Kanıt dosyası (uygulamanın bilgi ekranı okur) ---------- */
 /** Ölçülerin rolü, sırayla: h hatalı ya da yavaş yazım, d doğru yazım, r karşılaştırma için, - bu kuralda gösterme */
 const ROL = {
-  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', // davranış ölçümü, hatalı/doğru yazım yok
+  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', P39: 'rrrr', // davranış ölçümü, hatalı/doğru yazım yok
  
   T01: 'hd', T02: 'rh', T04: 'rhd', T05: 'dh', T06: 'hh', T10: 'hhhh', T11: 'dh', T13: 'hdr', T14: 'hdrr', T15b: 'd', T20: 'hr', T22: 'dhrr', T24: 'hdr', T26: 'hdr', T27: 'hdd', T29: 'rh', T31: 'd',
   T34: 'dh', T36: 'rhr', 'T37/A8': 'hd-', 'T37/A9': '--h', T40: 'rhd', T45: 'hrd', T47: 'd', T48: 'hr', T49: 'hdd', T51: 'hdr', T53: 'hdr', T59: 'hhhd', 'T11/G3': 'd-', 'T16/I6': 'r',
@@ -26708,7 +26711,8 @@ CONCATENATE (KpiDeger) LOAD 'Adet' as K_Ad, B_Adet as K_Deger RESIDENT Detay;
   {"id":"P35","kural":"G2","ad":"İki hesabın toplamı parçaların önbelleğini kullanıyor mu","v":{"Baştan":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) + Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))","Parçaları önce ayrı hesaplanmış":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) + Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))","Birebir aynısı ikinci kez":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) + Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))"},"once":{"Parçaları önce ayrı hesaplanmış":["Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))"],"Birebir aynısı ikinci kez":["Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) + Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))"]},"ayni":1,"okuma":"Parçaları önce hesaplanan \"baştan\" kadar uzunsa parçalar yeniden hesaplanıyor; birebir tekrara yakınsa önbellekten geliyor demektir."},
   {"id":"P36","kural":"G2","ad":"Aynı ağır hesap tek ifadede bir kez / iki kez","v":{"Bir kez":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","İki kez":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2 + Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"},"once":{},"okuma":"İki kez yazılan yaklaşık iki kat sürüyorsa Qlik ifadenin içindeki tekrarı bir kez hesaplamıyor demektir."},
   {"id":"P37","kural":"G2","ad":"Aynı master measure başka boyutla önceden hesaplanmışsa","boyutlu":1,"v":{"Baştan":["B_YilAy","ana:KT Hesap 3"],"Önce boyutsuz hesaplanmış":["B_YilAy","ana:KT Hesap 3"],"Önce başka boyutla hesaplanmış":["B_YilAy","ana:KT Hesap 3"],"Önce aynı boyutla hesaplanmış":["B_YilAy","ana:KT Hesap 3"]},"once":{"Önce boyutsuz hesaplanmış":["ana:KT Hesap 3"],"Önce başka boyutla hesaplanmış":[["B_Durum","ana:KT Hesap 3"]],"Önce aynı boyutla hesaplanmış":[["B_YilAy","ana:KT Hesap 3"]]},"ayni":1,"okuma":"Başka boyutla hesaplanmış olan \"baştan\" kadar uzunsa önbellek boyutlara bağlı demektir."},
-  {"id":"P38","kural":"G2","ad":"Master measure toplamı, parçaların önbelleğini kullanıyor mu","v":{"Baştan":"[KT Hesap 1] + [KT Hesap 2]","Parçaları önce hesaplanmış":"[KT Hesap 1] + [KT Hesap 2]"},"once":{"Parçaları önce hesaplanmış":["ana:KT Hesap 1","ana:KT Hesap 2"]},"ayni":1,"okuma":"Parçaları önce hesaplananlar \"baştan\" kadar uzunsa parçalar yeniden hesaplanıyor; birkaç milisaniyeyse önbellekten geliyor demektir."}
+  {"id":"P38","kural":"G2","ad":"Master measure toplamı, parçaların önbelleğini kullanıyor mu","v":{"Baştan":"[KT Hesap 1] + [KT Hesap 2]","Parçaları önce hesaplanmış":"[KT Hesap 1] + [KT Hesap 2]"},"once":{"Parçaları önce hesaplanmış":["ana:KT Hesap 1","ana:KT Hesap 2"]},"ayni":1,"okuma":"Parçaları önce hesaplananlar \"baştan\" kadar uzunsa parçalar yeniden hesaplanıyor; birkaç milisaniyeyse önbellekten geliyor demektir."},
+  {"id":"P39","kural":"G2","ad":"Önbellek tek ifade için mi, bütün nesne için mi tutuluyor","boyutlu":1,"v":{"Baştan":["B_YilAy","Count(distinct B_MusteriNo)"],"Önce yanında ikinci ölçüyle":["B_YilAy","Count(distinct B_MusteriNo)"],"Önce farklı sayı biçimiyle":["B_YilAy","Count(distinct B_MusteriNo)"],"Önce birebir aynı nesneyle":["B_YilAy","Count(distinct B_MusteriNo)"]},"once":{"Önce yanında ikinci ölçüyle":[["B_YilAy","Sum(B_Tutar) || Count(distinct B_MusteriNo)"]],"Önce farklı sayı biçimiyle":[["B_YilAy","bicim:Count(distinct B_MusteriNo)"]],"Önce birebir aynı nesneyle":[["B_YilAy","Count(distinct B_MusteriNo)"]]},"ayni":1,"okuma":"İkinci ölçüyle hesaplanmış olan \"baştan\" kadar uzunsa önbellek ifade ifade değil, nesnenin tamamı için tutuluyor demektir; o zaman ifadeyi parçalamak hız kazandırmaz."}
  ],
  "anaOlcu":{"KT Hesap 1":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","KT Hesap 2":"Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))","KT Hesap 3":"Count(distinct B_MusteriNo)"},
  "onbellek":{"ifade":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","bosluklu":"Max( Aggr( Sum( B_Tutar ), B_MusteriNo, B_YilAy ) )","aciklamali":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) // not"},

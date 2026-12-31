@@ -62,11 +62,14 @@ async function anaOlcuKur(doc, l) {
 }
 
 async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir = 200) {
+  // 'bicim:' ile başlayan ölçü aynı hesabı başka sayı biçimiyle ister
+  const bicimli = olcu.map((m) => m.startsWith('bicim:'));
+  olcu = olcu.map((m) => m.replace(/^bicim:/, ''));
   const o = await doc.createSessionObject({
     qInfo: { qType: 'kural-testi' },
     qHyperCubeDef: {
       qDimensions: boyut.map((b) => ({ qDef: { qFieldDefs: [b], qSortCriterias: [{ qSortByNumeric: 1, qSortByAscii: 1 }] }, qNullSuppression: !!bosGizle })),
-      qMeasures: olcu.map((m, i) => ({ ...(m.startsWith('ana:') ? { qLibraryId: anaKimlik[m.slice(4)] } : {}), qDef: { ...(m.startsWith('ana:') ? {} : { qDef: m }), ...(toplamTuru ? { qAggrFunc: toplamTuru } : {}) }, ...(renk && !i ? { qAttributeExpressions: [{ qExpression: renk }] } : {}) })),
+      qMeasures: olcu.map((m, i) => ({ ...(m.startsWith('ana:') ? { qLibraryId: anaKimlik[m.slice(4)] } : {}), qDef: { ...(m.startsWith('ana:') ? {} : { qDef: m }), ...(bicimli[i] ? { qNumFormat: { qType: 'F', qnDec: 2, qUseThou: 1, qFmt: '#.##0,00', qDec: ',', qThou: '.' } } : {}), ...(toplamTuru ? { qAggrFunc: toplamTuru } : {}) }, ...(renk && !i ? { qAttributeExpressions: [{ qExpression: renk }] } : {}) })),
       qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: boyut.length + olcu.length, qHeight: satir }],
       qSuppressZero: false,
       qSuppressMissing: false,
@@ -200,7 +203,7 @@ async function olc(doc, v, boyutlu, ek = '') {
   // @n her ölçümde değişir: seçime bağlı olmayan hesaplı boyut da önbellekten gelmesin
   for (let i = 0; i < l.length; i++) l[i] = l[i].replace(/@n\b/g, String(sayac));
   const t = ms();
-  const h = await kup(doc, { boyut: boyutlu ? l.slice(0, -1) : [], olcu: [l[l.length - 1]] }, 50);
+  const h = await kup(doc, { boyut: boyutlu ? l.slice(0, -1) : [], olcu: l[l.length - 1].split(' || ') }, 50) /* ' || ' aynı nesnedeki ölçüleri ayırır */;
   const sure = ms() - t;
   if (h.qError) throw new Error(`Qlik hata kodu ${h.qError.qErrorCode}`);
   const son = hucre((h.qDataPages?.[0]?.qMatrix?.[0] || []).slice(-1)[0]);
