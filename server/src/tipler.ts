@@ -288,8 +288,8 @@ export interface Limitler {
   aggrNesne: number;
   /** D7: boyut ile ölçü arasındaki tablo, D1: ölçünün dışındaki tablo kaç satırdan sonra büyük */
   buyukTablo: number;
-  /** E1: alanda bu kadar farklı değerden sonra */
-  esitlemeDeger: number;
+  /** B3: boyuttaki metin işlemede alanın tablosu kaç satırdan sonra Kritik */
+  metinSatir: number;
   /** E7: kaç alanda sabit koşul */
   sabitAlan: number;
   /** E8: alanda bu kadar farklı değerden sonra Bilgi yerine Uyarı */

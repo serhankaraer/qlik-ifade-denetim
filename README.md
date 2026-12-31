@@ -193,6 +193,11 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **D1:** ölçünün dışındaki bütün tablolar 100.000 satırdan küçükse Uyarı. Kayıt çoğalabiliyorsa (anahtar iki yanda da tekrar ediyorsa) ya da tablolar bağlı değilse Kritik kalır.
 - **A1:** koşulda `<>` varsa "set boş kayıtları atar, rakam değişebilir" notu eklenir. **E7:** `-=` için önerilen bayrak boş kaydı da dışarıda bırakır; set de öyle yapar.
 
+- **E1:** farklı değer sayısına bakılmaz; diğer alanda seçim yoksa sonuç 0 olduğu için Kritik. **C12:** set yalnız dıştaysa Uyarı, yalnız içteyse Bilgi. **I2:** Bilgi, Aggr varsa Kritik.
+- **B3:** toplam içindeyse, ya da boyutta 1.000.000 ve daha çok satırlı bir tablonun alanındaysa Kritik (sınır ayarlanabilir).
+- **C5:** anahtarda boş değer olduğu biliniyorsa önerinin paydasına `If(NullCount(K)>0,1,0)` eklenir; bilinmiyorsa bulgu bunu yazar. `NullCount`'un set'li hâli gerçek Qlik'te denenmedi.
+- **C6:** `Max(Aggr(NODISTINCT …))` gibi sarmalı da yakalar; `Sum` sarmalında hazır öneri yazılmaz, çünkü değeri kayıt sayısı kadar toplar.
+
 **Hata vermeden yanlış rakam üreten ifadeler (1.5):**
 
 - **Boş değer bilgisi** (A1, D15, E16, I6, J10): `/data/metadata` içindeki `total_count` tablonun satır sayısıyla karşılaştırılır. Qlik belgesi bu sayının boşları hariç tuttuğunu açıkça yazmıyor. App'te hiçbir alanda sayı satır sayısından az değilse bilgi yok sayılır: D15 ve J10 susar, E16 Bilgi olur. `baglanti-test.js` kaç alanda az olduğunu yazar.
