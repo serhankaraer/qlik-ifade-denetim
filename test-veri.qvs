@@ -1,0 +1,202 @@
+// Qlik ifade denetimi: örnek veri seti.
+// Dış kaynak istemez, bütün veri bu script içinde üretilir. Boş bir app'e yapıştırıp yükleyin.
+SET ThousandSep='.';
+SET DecimalSep=',';
+SET DateFormat='DD.MM.YYYY';
+SET TimestampFormat='DD.MM.YYYY hh:mm:ss';
+SET FirstWeekDay=0;
+SET BrokenWeeks=0;
+SET ReferenceDay=4;
+SET MonthNames='Oca;Şub;Mar;Nis;May;Haz;Tem;Ağu;Eyl;Eki;Kas;Ara';
+SET CollationLocale='tr-TR';
+
+// Hız testinin satır sayısı. Yalnız doğruluk testleri için 0 yapın.
+LET vSatir = 5000000;
+
+///$tab Dogruluk
+// Her küçük tablo tek başınadır; alan adlarının ön eki tabloyu gösterir.
+Satis:
+LOAD S_No, S_Tarih, S_Tutar, S_Musteri,
+     If(Len(Trim(S_DurumHam))>0, S_DurumHam) as S_Durum,        // 5 numaralı kaydın durumu bilerek boş (NULL)
+     Year(S_Tarih) as S_Yil,
+     Month(S_Tarih) as S_Ay,
+     Date(MonthStart(S_Tarih),'YYYY-MM') as S_YilAy;
+LOAD S_No, Date(Date#(S_TarihHam,'YYYY-MM-DD')) as S_Tarih, S_Tutar, S_DurumHam, S_Musteri INLINE [
+S_No,S_TarihHam,S_Tutar,S_DurumHam,S_Musteri
+1,2025-01-15,100,Açık,A
+2,2025-12-10,200,Kapalı,B
+3,2026-01-20,300,Açık,A
+4,2026-01-25,50,İptal,B
+5,2026-12-05,70,,A
+6,2026-12-20,100,Açık,C
+];
+
+SonDurum:
+LOAD F_Musteri, Date(Date#(F_TarihHam,'YYYY-MM-DD')) as F_Tarih, F_Durum INLINE [
+F_Musteri,F_TarihHam,F_Durum
+X,2026-01-01,Yeni
+X,2026-02-01,Aktif
+X,2026-02-01,Pasif
+Y,2026-01-01,Yeni
+];
+
+Kod:
+LOAD RowNo() as K_Sira, K_Kod, K_Tutar INLINE [
+K_Kod,K_Tutar
+01,10
+1,20
+001,30
+];
+KodMetin:
+LOAD RowNo() as KM_Sira, Text(KM_Kod) as KM_Kod, KM_Tutar INLINE [
+KM_Kod,KM_Tutar
+01,10
+1,20
+001,30
+];
+UzunNo:
+LOAD RowNo() as L_Sira, L_No INLINE [
+L_No
+1234567890123456788
+1234567890123456789
+];
+
+Saatli:
+LOAD Z_No, Date(MakeDate(2026,12,31)+Z_Saat/24) as Z_Tarih, Date(MakeDate(2026,12,31)) as Z_Gun INLINE [
+Z_No,Z_Saat
+1,9
+2,15
+];
+
+Hafta:
+LOAD *, Year(W_Tarih)&'-'&Week(W_Tarih) as W_YilHafta, WeekYear(W_Tarih)&'-'&Week(W_Tarih) as W_Dogru;
+LOAD Date(Date#(W_TarihHam,'YYYY-MM-DD')) as W_Tarih, W_Tutar INLINE [
+W_TarihHam,W_Tutar
+2025-01-02,10
+2025-12-30,20
+2026-12-31,5
+2027-01-01,7
+];
+
+// 1 numaralı müşteri iki şehirde (tekrar eden anahtar), 3 numaralı müşterinin kartı yok
+Kart:
+LOAD * INLINE [
+M_Id,M_Sehir
+1,İstanbul
+1,Ankara
+2,İzmir
+];
+Hareket:
+LOAD * INLINE [
+M_Id,M_Tutar
+1,100
+2,50
+3,30
+];
+
+// G_Id iki tabloyu bağlar: kartta 3, siparişte 4 kayıt var
+MusteriG:
+LOAD * INLINE [
+G_Id,G_Ad
+1,Ali
+2,Veli
+3,Can
+];
+SiparisG:
+LOAD * INLINE [
+G_Id,G_SiparisNo
+1,101
+1,102
+1,103
+2,104
+];
+
+Izin:
+LOAD O_Kisi, If(Len(Trim(O_Ham))>0, Num(O_Ham)) as O_Izin INLINE [
+O_Kisi,O_Ham
+Ali,10
+Veli,
+Can,5
+];
+
+Siralama:
+LOAD * INLINE [
+R_Urun,R_Tutar
+A,100
+B,90
+C,90
+D,10
+];
+
+Sehir:
+LOAD RowNo() as I_No, I_Sehir INLINE [
+I_Sehir
+İSTANBUL
+ISTANBUL
+istanbul
+İstanbul
+];
+
+Kur:
+LOAD 65/2 as KR_Kur AutoGenerate 1;     // 32,5
+
+Kurus:
+LOAD RecNo() as P_No, (1+Mod(RecNo(),3))/10 as P_Tutar, 10*(1+Mod(RecNo(),3)) as P_Kurus AutoGenerate 999999;
+
+LET vEsitli  = '=Sum(S_Tutar)';
+LET vFark    = 'Sum(S_Tutar)-100';
+LET vOran    = 1/2;
+LET vDurumlu = 'Sum({<S_Durum={' & Chr(36) & '1}>} S_Tutar)';
+LET vSecim   = 1;
+
+///$tab Hiz
+// Sayac hiçbir tabloya bağlı değildir. Her ölçümden önce başka bir değeri seçilir; amaç önbelleği devre dışı bırakmak.
+Sayac:
+LOAD RecNo() as Sayac AutoGenerate 5000;
+
+IF $(vSatir) > 0 THEN
+
+UrunB:
+LOAD RecNo()-1 as B_UrunNo,
+     If(Mod(RecNo(),10)=0,'Kredi ','Mevduat ') & RecNo() as B_UrunAd,
+     1+Mod(RecNo(),50) as B_FiyatUrun
+AutoGenerate 5000;
+
+SiparisB:
+LOAD RecNo() as B_SiparisNo, RecNo() as B_SiparisKopya
+AutoGenerate Ceil($(vSatir)/4);
+
+Detay:
+LOAD *,
+     1+Mod(B_UrunNo+1,50) as B_FiyatDetay,
+     B_Adet*(1+Mod(B_UrunNo+1,50)) as B_AdetFiyat,
+     B_KodA & '|' & B_KodB as B_KodAB,
+     AutoNumber(B_KodA & '|' & B_KodB) as B_KodABNo,
+     Pick(1+B_DurumNo,'Açık','Kapalı','Beklemede','İptal') as B_Durum,
+     If(B_DurumNo=0,1,0) as B_AcikMi,
+     Pick(1+B_DurumNo,'Aktif','Bitti','Aktif','Bitti') as B_DurumGrup,
+     Date(MonthStart(B_Tarih),'YYYY-MM') as B_YilAy,
+     Date(Num(B_Tarih)) as B_TarihTemiz,
+     Dual('Tarih: '&Num(B_Tarih), B_Tarih) as B_TarihCift,
+     Timestamp(B_Tarih+Mod(B_No*37,86400)/86400) as B_Zaman,
+     Time(Mod(B_No*37,86400)/86400) as B_Saat;
+LOAD RecNo() as B_No,
+     Ceil(RecNo()/4) as B_SiparisNo,
+     Mod(RecNo()*31,5000) as B_UrunNo,
+     Mod(RecNo()*7,10) as B_Rakam,
+     Mod(Mod(RecNo()*7,10),4) as B_DurumNo,
+     Mod(RecNo()*7919,100000)/100 as B_Tutar,
+     1+Mod(RecNo(),5) as B_Adet,
+     Mod(RecNo(),900) as B_KodA,
+     Mod(Floor(RecNo()/900),1000) as B_KodB,
+     Mod(RecNo()*104729,200000) as B_MusteriNo,
+     Date(MakeDate(2024,1,1)+Mod(RecNo()*13,1095)) as B_Tarih
+AutoGenerate $(vSatir);
+
+// Aynı veri iki kez: müşteriye göre karışık ve sıralı
+Karisik:
+LOAD B_MusteriNo as Q_Musteri, B_Tutar as Q_Tutar RESIDENT Detay;
+Sirali:
+NoConcatenate LOAD B_MusteriNo as Y_Musteri, B_Tutar as Y_Tutar RESIDENT Detay ORDER BY B_MusteriNo;
+
+END IF
