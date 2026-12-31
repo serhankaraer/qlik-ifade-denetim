@@ -175,7 +175,7 @@ async function adim(ad, f) {
 "B6": {"olcum": "olculdu", "aciklama": "Concat'in üçüncü parametresi sıralama içindir. distinct tekrarları ürün ile sıralama alanının çiftine göre eler; kayıt numarası her satırda farklı olduğu için aynı ürün yeniden yazılır.", "yanlis": "Concat(distinct Urun, ',', KayitNo)", "dogru": "Concat(distinct Urun, ',')", "sonuc": "Sıralama alanıyla \"{T39|0}\", sıralama alanı olmadan \"{T39|1}\" geldi."},
 "C1": {"olcum": "olculdu", "aciklama": "Boyuttaki Aggr, grafikten önce bellekte ara tablo kurar. Sınıf (büyük müşteri, küçük müşteri gibi) seçime göre değişmeyecekse script'te Group By ile bir kez hesaplanabilir. Seçime göre değişmesi isteniyorsa Aggr kalmalıdır.", "yanlis": "=Aggr(If(Sum(Tutar)>1000,'Büyük','Küçük'), MusteriNo)", "dogru": "Script: Group By MusteriNo ile MusteriSinifi üret. Boyut: MusteriSinifi", "sonuc": "Hazır sınıf, Aggr'dan {P22|Aggr/Hazır sınıf} hızlı çalıştı (20.000 müşteri)."},
 "C2": {"olcum": "olculdu", "aciklama": "İç içe Aggr'da önce iç ara tablo kurulur, dıştaki Aggr onun üzerinde ikinci bir ara tablo kurar. İçteki hesap seçimden bağımsızsa script'te özet tabloya alınabilir.", "yanlis": "Sum(Aggr(Max(Aggr(Sum(X), Musteri, Ay)), Musteri))", "dogru": "Script: Musteri ve Ay bazında özet tablo (AyToplam). Ekran: Sum(Aggr(Max(AyToplam), Musteri))", "sonuc": "Özet tablo, iç içe Aggr'dan {P23|İç içe Aggr/Özet tablo} hızlı çalıştı; rakam aynı."},
-"C3": {"olcum": "kismen", "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Yazım birebir aynıysa ikinci nesne sonucu önbellekten alır; bir boşluk farkı bile yeniden hesaplatır.", "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)", "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)", "sonuc": "Birden çok nesnedeki yük ölçülmedi. G1 testinde birebir kopya, farklı boşluklu kopyadan {P00|aynı ifade, farklı boşlukla/aynı ifade, birebir} hızlı geldi."},
+"C3": {"olcum": "kismen", "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Yazım, boyutlar ve seçim birebir aynıysa ikinci nesne sonucu önbellekten alır; bir boşluk farkı bile yeniden hesaplatır.", "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)", "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)", "sonuc": "Birden çok nesnedeki yük ölçülmedi. G1 testinde birebir kopya, farklı boşluklu kopyadan {P00|aynı ifade, farklı boşlukla/aynı ifade, birebir} hızlı geldi."},
 "C4": {"olcum": "olculdu", "aciklama": "Toplamların toplamı, düz toplamla aynıdır. Aggr burada yalnız boşuna ara tablo kurar. Boş (NULL) boyut değeri de Aggr'da korunduğu için kaldırınca rakam değişmez.", "yanlis": "Sum(Aggr(Sum(X), Musteri))", "dogru": "Sum(X)", "sonuc": "Düz toplam, Aggr'lıdan {P07|Aggr'lı/Düz} hızlı çalıştı. Durumu boş kayıt varken de iki yazım aynı: {T21|0} ve {T21|1}."},
 "C5": {"olcum": "olculdu", "aciklama": "Sipariş başına ortalama için Aggr, sipariş sayısı kadar satırlı bir ara tablo kurar. Toplam tutarı sipariş sayısına bölmek aynı sonucu verir. İstisna: sipariş numarası boş kayıt varsa Aggr onu da bir grup sayar, Count(distinct) saymaz; rakam değişir.", "yanlis": "Avg(Aggr(Sum(Tutar), SiparisNo))", "dogru": "Sum(Tutar)/Count(distinct SiparisNo). Numara boş olabiliyorsa payda: Count(distinct SiparisNo)+If(NullCount(SiparisNo)>0,1,0)", "sonuc": "Oran, Aggr'dan {P24|Aggr/Oran} hızlı çalıştı. Numarası boş kayıt varken Aggr {T40|0}, düz oran {T40|1}, düzeltilmiş oran {T40|2} verdi."},
 "C6": {"olcum": "olculdu", "aciklama": "Payda olarak üst toplam gerekiyorsa TOTAL bunu ara tablo kurmadan verir. Aggr'lı yazım satırlarda doğru görünür ama toplam satırında birden çok grup olduğu için bozulur.", "yanlis": "Sum(X)/Aggr(NODISTINCT Sum(X), Bolge)", "dogru": "Sum(X)/Sum(TOTAL <Bolge> X)", "sonuc": "Satırlarda iki yazım aynı sonucu verdi. Toplam satırında oran 1 olmalıyken Max(Aggr(...)) ile {P25|Aggr|sonuc} çıktı. Hız farkı ölçülemeyecek kadar küçük."},
@@ -221,8 +221,8 @@ async function adim(ad, f) {
 "F1": {"olcum": "olculmedi", "aciklama": "Above, Below ve Top satırların ekrandaki sırasına bağlıdır. Bu fonksiyonlardan biri varken Qlik tabloyu ölçüye göre sıralamaya izin vermez; önceki dönem farkı satır sırasına bağımlı kalır.", "yanlis": "Sum(X)-Above(Sum(X))", "dogru": "Sum(X)-Sum(OncekiAyX), OncekiAyX script'te kolon", "sonuc": "Ölçülmedi: etki kullanıcının ekrandaki sıralama davranışıdır, ifadenin sonucu değil."},
 "F2": {"olcum": "olculdu", "aciklama": "First ve Last pivot tablonun sütunları için tasarlanmıştır. Düz tabloda karşılığı Top ve Bottom fonksiyonlarıdır.", "yanlis": "First(Sum(X))", "dogru": "Top(Sum(X))", "sonuc": "Düz tabloda First bütün satırlarda boş, Top bütün satırlarda 10 geldi."},
 "F3": {"olcum": "olculdu", "aciklama": "Above bir önceki satırı alır, bir önceki ayı değil. Verisi olmayan ay satır olarak gelmediği için hareketli toplam daha eski bir ayı içine alır.", "yanlis": "RangeSum(Above(Sum(X),0,3))", "dogru": "As-Of tablosu ya da RangeSum(Above(Sum(X)+Sum({1} 0),0,3))", "sonuc": "Aralık 2026 için son iki ay toplamı 520 çıktı; Kasım'da veri olmadığı için Ocak da toplandı, doğrusu 170. Önerilen yazım ölçülmedi."},
-"G1": {"olcum": "olculdu", "aciklama": "Qlik önbelleği ifadenin metnine bakar. Aynı hesabın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.", "yanlis": "Sum({<Durum={'Açık'}, Tip={'K'}>} X) ve Sum({<Tip={'K'}, Durum={'Açık'}>} X)", "dogru": "İki nesnede de birebir aynı metin", "sonuc": "Birebir aynı ifade önbellekten geldi; yalnız boşluğu farklı olan yeniden hesaplandı ve {P00|aynı ifade, farklı boşlukla/aynı ifade, birebir} uzun sürdü. Set sırasının etkisi ayrıca ölçülmedi."},
-"G2": {"olcum": "kismen", "aciklama": "Birebir kopyalar önbelleği paylaşır, hız sorunu yaratmaz. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.", "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)", "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde", "sonuc": "Hız sorunu olmadığı G1 testinde görüldü: birebir kopya önbellekten geldi. Bakım etkisi ölçülmedi."},
+"G1": {"olcum": "olculdu", "aciklama": "Qlik önbelleği seçime, boyutlara ve ifadenin metnine bakar. Aynı hesabın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.", "yanlis": "Sum({<Durum={'Açık'}, Tip={'K'}>} X) ve Sum({<Tip={'K'}, Durum={'Açık'}>} X)", "dogru": "İki nesnede de birebir aynı metin", "sonuc": "Birebir aynı ifade önbellekten geldi; yalnız boşluğu farklı olan yeniden hesaplandı ve {P00|aynı ifade, farklı boşlukla/aynı ifade, birebir} uzun sürdü. Set sırasının etkisi ayrıca ölçülmedi."},
+"G2": {"olcum": "kismen", "aciklama": "Birebir kopyalar, seçim ve boyutlar da aynıysa önbelleği paylaşır. Farklı boyutlu nesnelerde sonuç da farklıdır; master measure kullanmak bunu değiştirmez. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.", "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)", "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde", "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P38 testleri bunun için eklendi."},
 "G3": {"olcum": "kismen", "aciklama": "Yalnız filtre değeri farklı olan ifadeler aynı kuralın kopyalarıdır. Parametreli değişken kuralı tek yerde tutar.", "yanlis": "Sum({<Durum={'Açık'}>} Tutar) ve Sum({<Durum={'Kapalı'}>} Tutar)", "dogru": "vTutar: Sum({<Durum={$1}>} Tutar). Kullanım: $(vTutar('Açık'))", "sonuc": "Parametreli değişkenin çalıştığı H11 testinde görüldü: tek parametreyle {T11|0}. Bakım etkisi ölçülmedi."},
 "G4": {"olcum": "olculmedi", "aciklama": "Aynı başlığı taşıyan iki ölçü farklı hesaplanıyorsa kullanıcı aynı gösterge için iki rakam görür. Hangisinin doğru olduğuna iş birimi karar vermelidir.", "yanlis": "\"Tahsilat Oranı\": bir nesnede Sum(A)/Sum(B), diğerinde Avg(A/B)", "dogru": "Tek tanım ya da farklı başlıklar", "sonuc": "Ölçülmedi: karar bir tanım sorusudur. İki farklı formülün ne kadar ayrıldığına örnek D10 testidir."},
 "H1": {"olcum": "olculdu", "aciklama": "Alan silinmiş ya da adı değişmişse ifade boş gelir. Alan set analysis içindeyse durum daha tehlikelidir: Qlik koşulu sessizce yok sayar ve filtresiz toplamı gösterir.", "yanlis": "Sum({<EskiAlan={1}>} Tutar)", "dogru": "Alan adını düzelt: Sum({<YeniAlan={1}>} Tutar)", "sonuc": "Olmayan alanla yazılan set {T32|0} verdi: filtre hiç uygulanmadı, sözdizimi denetimi de uyarmadı."},
@@ -1602,7 +1602,7 @@ async function adim(ad, f) {
   },
   "C3": {
    "olcum": "kismen",
-   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Yazım birebir aynıysa ikinci nesne sonucu önbellekten alır; bir boşluk farkı bile yeniden hesaplatır.",
+   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Yazım, boyutlar ve seçim birebir aynıysa ikinci nesne sonucu önbellekten alır; bir boşluk farkı bile yeniden hesaplatır.",
    "ornek": {
     "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)",
     "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)"
@@ -4990,7 +4990,7 @@ async function adim(ad, f) {
   },
   "G1": {
    "olcum": "olculdu",
-   "aciklama": "Qlik önbelleği ifadenin metnine bakar. Aynı hesabın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.",
+   "aciklama": "Qlik önbelleği seçime, boyutlara ve ifadenin metnine bakar. Aynı hesabın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.",
    "ornek": {
     "yanlis": "Sum({<Durum={'Açık'}, Tip={'K'}>} X) ve Sum({<Tip={'K'}, Durum={'Açık'}>} X)",
     "dogru": "İki nesnede de birebir aynı metin"
@@ -5044,12 +5044,12 @@ async function adim(ad, f) {
   },
   "G2": {
    "olcum": "kismen",
-   "aciklama": "Birebir kopyalar önbelleği paylaşır, hız sorunu yaratmaz. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.",
+   "aciklama": "Birebir kopyalar, seçim ve boyutlar da aynıysa önbelleği paylaşır. Farklı boyutlu nesnelerde sonuç da farklıdır; master measure kullanmak bunu değiştirmez. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.",
    "ornek": {
     "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)",
     "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde"
    },
-   "sonuc": "Hız sorunu olmadığı G1 testinde görüldü: birebir kopya önbellekten geldi. Bakım etkisi ölçülmedi.",
+   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P38 testleri bunun için eklendi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -7065,12 +7065,21 @@ const sureli = (p, dk, ad) => {
 /** Hücre: sayı, metin ya da null */
 const hucre = (c) => (!c || c.qIsNull ? null : typeof c.qNum === 'number' && Number.isFinite(c.qNum) ? c.qNum : c.qText === undefined || c.qText === '' || c.qText === '-' ? null : c.qText);
 
+/** testler.json anaOlcu: geçici app'te oluşturulan master measure'lar, ad -> kimlik. Ölçüde 'ana:Ad' yazılınca nesne ona bağlanır */
+const anaKimlik = {};
+async function anaOlcuKur(doc, l) {
+  for (const [ad, qDef] of Object.entries(l || {})) {
+    const o = await doc.createMeasure({ qInfo: { qType: 'measure' }, qMeasure: { qLabel: ad, qDef, qGrouping: 'N', qExpressions: [], qActiveExpression: 0 }, qMetaDef: { title: ad, description: '', tags: [] } });
+    anaKimlik[ad] = o.id;
+  }
+}
+
 async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir = 200) {
   const o = await doc.createSessionObject({
     qInfo: { qType: 'kural-testi' },
     qHyperCubeDef: {
       qDimensions: boyut.map((b) => ({ qDef: { qFieldDefs: [b], qSortCriterias: [{ qSortByNumeric: 1, qSortByAscii: 1 }] }, qNullSuppression: !!bosGizle })),
-      qMeasures: olcu.map((m, i) => ({ qDef: { qDef: m, ...(toplamTuru ? { qAggrFunc: toplamTuru } : {}) }, ...(renk && !i ? { qAttributeExpressions: [{ qExpression: renk }] } : {}) })),
+      qMeasures: olcu.map((m, i) => ({ ...(m.startsWith('ana:') ? { qLibraryId: anaKimlik[m.slice(4)] } : {}), qDef: { ...(m.startsWith('ana:') ? {} : { qDef: m }), ...(toplamTuru ? { qAggrFunc: toplamTuru } : {}) }, ...(renk && !i ? { qAttributeExpressions: [{ qExpression: renk }] } : {}) })),
       qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: boyut.length + olcu.length, qHeight: satir }],
       qSuppressZero: false,
       qSuppressMissing: false,
@@ -7221,7 +7230,9 @@ async function hiz(doc, t) {
       await yeniDurum(doc);
       // tekrar: ifade aynı seçimde ikinci kez hesaplanır, ikincisi ölçülür (önbellek kullanılabiliyor mu)
       if (t.tekrar) await olc(doc, t.v[a], t.boyutlu);
-      const r = await olc(doc, t.v[a], t.boyutlu, t.tekrar ? '' : ` /*${sayac}*/`);
+      // önce: ölçülecek ifadeden önce aynı seçimde başka nesnelerde hesaplanacak ifadeler (hangisi önbelleği dolduruyor)
+      for (const x of t.once?.[a] || []) await olc(doc, x, Array.isArray(x));
+      const r = await olc(doc, t.v[a], t.boyutlu, t.tekrar || t.once ? '' : ` /*${sayac}*/`);
       sure[a].push(r.sure);
       son[a] = r;
     }
@@ -7344,6 +7355,7 @@ async function main() {
     if (satir > 0) {
       yaz(`=== HIZ === (${TEKRAR} ölçümün ortancası; süreye ağ gecikmesi de girer)\n`);
       await doc.clearAll(true);
+      await anaOlcuKur(doc, testler.anaOlcu).catch((e) => yaz(`     Master measure oluşturulamadı, P37 ve P38 eksik kalır: ${e.message}`));
       for (const f of [...(testler.onbellek ? [() => onbellek(doc, testler.onbellek)] : []), ...testler.hiz.map((x) => () => hiz(doc, x))]) {
         try {
           await sureli(f(), 20, 'Hız testi');
@@ -15459,13 +15471,15 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 
+**Önbellek ve benzer ifadeler:** birebir aynı ifadenin ikinci kez önbellekten geldiği ölçüldü. `hesap1 + hesap2` yazımının, parçaları önceden hesaplanmışsa önbellekten gelip gelmediği ise belirsizdir; P35 (düz yazım), P36 (tek ifadede tekrar), P37 (aynı hesap farklı boyutla) ve P38 (master measure toplamı) bunu ölçer. Sonuç gelene kadar uygulama ifadeyi hız için parçalamayı önermez.
+
 **Range fonksiyonları, A15 (1.11):**
 
 - `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. Süre farkı henüz ölçülmedi; `testler.json` içindeki P33 ve P34 bunu ölçer.
 - **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
 - **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
 - **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.
-- **Pivot toplamı** (1.12): `If(Dimensionality()=0, RangeSum(F1, F2, …), detay)` ve `Pick(1+Dimensionality(), …)` ayrı incelenir, uyan öneriler birlikte yazılır:
+- **Pivot toplamı** (1.12): `If(Dimensionality()=0, RangeSum(F1, F2, …), detay)` ve `Pick(1+Dimensionality(), …)` ayrı incelenir. Ara toplam düzeyleri de (`Dimensionality()=1`, `<2`, iç içe `If`, `SecondaryDimensionality()`) aynı bulguda toplanır; hangi dalın toplam, hangisinin detay olduğu koşullar her düzey için hesaplanarak bulunur. Uyan öneriler birlikte yazılır:
   - Detay bütün satırlarda aynı hesapsa: `Sum` ve `Count` için yalnız o hesap (toplamı pivot bulur), ortalama, oran, tekil sayım için `Sum(Aggr(…))`.
   - Satırlar yalnız filtre değeriyle ayrılıyorsa: satır adını filtre değerine bağlayan script tablosu ve tek hesap; model değişmeyecekse toplamdaki hesapların birleşmiş hali.
   - Hesaplar farklı ama toplanabiliyorsa özet tablo taslağı, toplanamıyorsa nedeni.
@@ -17908,6 +17922,8 @@ const ustte = (d: Dugum, f: (x: Dugum) => boolean): boolean => f(d) || (!(d.k ==
 const ustteHesap = (d: Dugum) => ustte(d, (x) => toplamMi(x) || fnMi(x, 'aggr'));
 /** Range fonksiyonunun değerleri tek hesapta birleşince kullanılacak toplam */
 const IC_TOPLAM: Record<string, string> = { rangesum: 'sum', rangemax: 'max', rangemin: 'min' };
+type PivotDallari = { x: Dugum; duzey: Set<string> }[] & { derin?: string; ikinci?: boolean };
+const dimVar = (x: Dugum) => icerir(x, (y) => fnMi(y, 'dimensionality') || fnMi(y, 'secondarydimensionality'));
 const KIRILIM_TOPLAMI: Record<string, string> = { rangesum: 'Sum', rangemax: 'Max', rangemin: 'Min', rangeavg: 'Avg' };
 /** A15: tek hesapta birleşen değerler; alan yoksa henüz birleşen yok */
 interface RangeGrubu {
@@ -18995,51 +19011,113 @@ class Denetim {
   }
 
   /**
-   * A15: If(Dimensionality()=0, RangeSum(F1, F2, …), detay). Toplam satırı için detayların formülleri yeniden yazılmış.
-   * Öneri, formüllerin birbirinden neyle ayrıldığına göre: aynı hesap, yalnız filtre değeri, bambaşka hesaplar.
+   * Dimensionality() ve SecondaryDimensionality() koşullarının dalları ve her dalın pivotta çalıştığı düzeyler.
+   * 0 genel toplam, aradakiler ara toplam, en büyüğü detay satırıdır. Koşulda başka bir şey de varsa düzeyler undefined.
+   */
+  private pivotDallari(d: Fn, boyutSayisi: number): PivotDallari {
+    const dimli = (x: Dugum): x is Fn => (fnMi(x, 'if') || fnMi(x, 'pick')) && !!x.a[0] && dimVar(x.a[0]);
+    const yapraklar: Dugum[] = [];
+    let enCok = 1;
+    let ikinci = false;
+    const topla = (x: Dugum): void => {
+      if (!dimli(x)) return void yapraklar.push(x);
+      if (x.ad === 'pick') enCok = Math.max(enCok, x.a.length - 1);
+      icerir(x.a[0], (y) => {
+        if (y.k === 'sayi') enCok = Math.max(enCok, y.v + 1);
+        if (fnMi(y, 'secondarydimensionality')) ikinci = true;
+        return false;
+      });
+      x.a.slice(1).forEach(topla);
+    };
+    topla(d);
+    const hesapla = (x: Dugum, s: number, k: number): number => {
+      if (x.k === 'sayi') return x.v;
+      if (x.k === 'fn') return x.ad === 'dimensionality' ? s : x.ad === 'secondarydimensionality' ? k : NaN;
+      if (x.k === 'tek') {
+        const v = hesapla(x.x, s, k);
+        return Number.isNaN(v) ? v : x.op === '-' ? -v : x.op === '+' ? v : x.op.toLowerCase() === 'not' ? Number(!v) : NaN;
+      }
+      if (x.k !== 'iki') return NaN;
+      const [l, r] = [hesapla(x.l, s, k), hesapla(x.r, s, k)];
+      if (Number.isNaN(l) || Number.isNaN(r)) return NaN;
+      const sonuc: Record<string, number> = { '=': +(l === r), '<>': +(l !== r), '<': +(l < r), '<=': +(l <= r), '>': +(l > r), '>=': +(l >= r), '+': l + r, '-': l - r, and: +(!!l && !!r), or: +(!!l || !!r) };
+      return sonuc[x.op.toLowerCase()] ?? NaN;
+    };
+    const sonuc: PivotDallari = yapraklar.map((x) => ({ x, duzey: new Set<string>() }));
+    // en çok boyut sayısı kadar düzey olur; nesnesi bilinmeyen ifadede koşuldaki sayılar yeter
+    const son = Math.min(enCok, boyutSayisi || enCok);
+    if (son > 12) return sonuc;
+    for (let s = 0; s <= son; s++)
+      for (let k = 0; k <= (ikinci ? son : 0); k++) {
+        let x: Dugum | undefined = d;
+        while (x && dimli(x)) {
+          const v = hesapla(x.a[0], s, k);
+          if (Number.isNaN(v)) return yapraklar.map((y) => ({ x: y, duzey: new Set<string>() }));
+          x = x.ad === 'if' ? x.a[v ? 1 : 2] : v >= 1 ? x.a[v] : undefined;
+        }
+        const y = x && sonuc.find((z) => z.x === x);
+        if (!y) continue;
+        y.duzey.add(`${s},${k}`);
+        sonuc.derin = `${s},${k}`;
+      }
+    sonuc.ikinci = ikinci;
+    return sonuc;
+  }
+
+  /**
+   * A15: If(Dimensionality()=0, RangeSum(F1, F2, …), detay). Toplam ve ara toplam satırları için detayların formülleri
+   * yeniden yazılmış. Öneri, formüllerin birbirinden neyle ayrıldığına göre: aynı hesap, yalnız filtre değeri, bambaşka hesaplar.
    */
   private pivotToplami(d: Fn, i: Ifade): boolean {
-    const dim = (x: Dugum) => icerir(x, (y) => y.k === 'fn' && ['dimensionality', 'secondarydimensionality'].includes(y.ad));
-    if (!d.a[0] || !dim(d.a[0])) return false;
+    if (!d.a[0] || !dimVar(d.a[0])) return false;
     const range = (x: Dugum): Fn | undefined => {
       if (x.k === 'fn' && F.RANGE.has(x.ad) && this.rangeDegerleri(x).hesap.length > 1) return x;
-      if (((fnMi(x, 'if') || fnMi(x, 'pick')) && x.a[0] && dim(x.a[0])) || toplamMi(x) || fnMi(x, 'aggr')) return undefined;
+      if (((fnMi(x, 'if') || fnMi(x, 'pick')) && x.a[0] && dimVar(x.a[0])) || toplamMi(x) || fnMi(x, 'aggr')) return undefined;
       return cocuklar(x).map(range).find(Boolean);
     };
-    const dallar = d.a.slice(1);
-    const kosul = yaz(d.a[0], { yt: i.acik.yt, bicim: 'norm' }).replace(/\s/g, '').toLowerCase();
-    // toplam satırının dalı biliniyorsa Range orada olmalı
-    const toplamDali = d.ad === 'pick' ? (/^(1\+dimensionality\(\)|dimensionality\(\)\+1)$/.test(kosul) ? 0 : -1) : /^(dimensionality\(\)=0|0=dimensionality\(\)|dimensionality\(\)<1)$/.test(kosul) ? 0 : /^(dimensionality\(\)(>|<>)0|0(<|<>)dimensionality\(\)|dimensionality\(\)>=1)$/.test(kosul) ? 1 : -1;
-    const n = dallar.findIndex((x, k) => (toplamDali < 0 || toplamDali === k) && range(x));
-    if (n < 0) return false;
-    const r = range(dallar[n])!;
-    const { l, hesap } = this.rangeDegerleri(r);
-    const kalan = dallar.filter((x, k) => k !== n && ustteHesap(x));
-    const detay = kalan.length === 1 ? kalan[0] : undefined;
+    const hepsi = this.pivotDallari(d, i.nesne.boyutlar.length);
+    const cozuldu = hepsi.derin !== undefined;
+    const dallar = cozuldu ? hepsi.filter((x) => x.duzey.size) : hepsi;
+    // genel toplamda çalışan ya da en alt düzeye hiç inmeyen dal toplam dalıdır
+    const toplamlar = dallar.flatMap((x) => {
+      const r = !cozuldu || x.duzey.has('0,0') || !x.duzey.has(hepsi.derin!) ? range(x.x) : undefined;
+      return r ? [{ ...x, r, ...this.rangeDegerleri(r) }] : [];
+    });
+    if (!toplamlar.length) return false;
+    const r = toplamlar[0].r;
+    const hesap = toplamlar.flatMap((x) => x.hesap);
+    const kalan = dallar.filter((x) => !toplamlar.some((t) => t.x === x.x) && ustteHesap(x.x));
+    const detay = (kalan.length === 1 ? kalan[0] : kalan.find((x) => x.duzey.has(hepsi.derin!)))?.x;
     const sh = detay && this.satirHesaplari(detay, i);
     const satirlar = sh?.satirlar.filter((x) => ustteHesap(x.x)) ?? [];
     const boyut = [...this.boyutAlanlari(i.nesne)];
     const aggr = hesap.some((x) => icerir(x, (y) => fnMi(y, 'aggr')));
-    const g = this.rangeGruplari(r, l, i);
-    const tamToplam = toplamDali >= 0 && dallar.length === 2 && dallar[n] === r;
+    const gruplar = toplamlar.map((t) => ({ t, g: this.rangeGruplari(t.r, t.l, i) }));
+    // bütün toplam düzeyleri yalnız Range'den oluşuyor ve geriye tek detay kalıyor
+    const tamToplam = cozuldu && dallar.length === toplamlar.length + 1 && toplamlar.every((t) => t.x === t.r && t.r.ad === r.ad);
     const oneriler: Oneri[] = [];
     let is: IsTanimi | undefined;
     let neden: string | undefined;
+    const araVar = toplamlar.some((t) => [...t.duzey].some((x) => x !== '0,0'));
+    const genelVar = !cozuldu || toplamlar.some((t) => t.duzey.has('0,0'));
+    const satir = araVar ? (genelVar ? 'Genel toplam ve ara toplam satırları' : 'Ara toplam satırları') : 'Toplam satırı';
+    const konum = `${satir}ndaki`;
 
     const yalin = (x: Dugum): Dugum => (fnMi(x, 'num') && x.a[0] ? yalin(x.a[0]) : x);
     const toplamda = new Set(hesap.map((x) => this.anlam(yalin(x), i)));
     // her toplam değeri aynı hesap, yalnız pivot boyutunun değeri farklı; detay satırı o hesabı filtresiz gösteriyor
-    const kirilim = satirlar.length === 1 && !sh!.secici ? boyut.find((b) => hesap.length === l.length && hesap.every((x) => this.anlam(this.filtresiz(x, b), i) === this.anlam(satirlar[0].x, i) && this.anlam(x, i) !== this.anlam(satirlar[0].x, i))) : undefined;
+    const kirilim = satirlar.length === 1 && !sh!.secici ? boyut.find((b) => toplamlar.every((t) => t.hesap.length === t.l.length) && hesap.every((x) => this.anlam(this.filtresiz(x, b), i) === this.anlam(satirlar[0].x, i) && this.anlam(x, i) !== this.anlam(satirlar[0].x, i))) : undefined;
 
     if (kirilim) {
       const f = satirlar[0].x;
       const farkli = this.model?.farkli(kirilim);
-      const hepsi = farkli === toplamda.size;
-      const sayiYazisi = farkli === undefined ? 'model okunamadığı için alanın kaç değeri olduğu bilinmiyor' : `modelde ${say(farkli)} değer var, ifadede ${say(toplamda.size)} değer yazılmış`;
+      const yazilan = Math.min(...toplamlar.map((t) => new Set(t.hesap.map((x) => this.anlam(yalin(x), i))).size));
+      const tumDegerler = farkli === yazilan;
+      const sayiYazisi = farkli === undefined ? 'model okunamadığı için alanın kaç değeri olduğu bilinmiyor' : `modelde ${say(farkli)} değer var, ifadede ${say(yazilan)} değer yazılmış`;
       const ek = icerir(hesap[0], (x) => x.k === 'fn' && !!x.kume?.terimler.some((t) => t.d.some((y) => y.alan === kirilim && y.op === '='))) ? ` Bugünkü toplam kullanıcının ${kirilim} seçimini yok sayıyor, bu yazım seçime uyar.` : '';
       const toplanir = r.ad === 'rangesum' && toplamMi(f) && (f.ad === 'sum' || f.ad === 'count') && !f.distinct;
       if (tamToplam && toplanir) {
-        oneriler.push({ parcalar: [{ metin: this.kaynak(f, i) }], uyari: `Pivot toplam satırını kendisi hesaplar, ayrı formül gerekmez. ${hepsi ? 'İfadede alanın bütün değerleri var' : 'Varsayım: toplamda alanın bütün değerleri isteniyor'} (${sayiYazisi}).${ek}` });
+        oneriler.push({ parcalar: [{ metin: this.kaynak(f, i) }], uyari: `Pivot ${araVar ? 'genel toplamı ve ara toplamları' : 'toplam satırını'} kendisi hesaplar, ayrı formül gerekmez. ${tumDegerler ? 'İfadede alanın bütün değerleri var' : 'Varsayım: toplamda alanın bütün değerleri isteniyor'} (${sayiYazisi}).${ek}` });
       } else if (tamToplam && KIRILIM_TOPLAMI[r.ad] && i.nesne.boyutlar.every((b) => b.alanlar.length === 1 && !b.alanlar[0].startsWith('='))) {
         oneriler.push({
           parcalar: [{ metin: `${KIRILIM_TOPLAMI[r.ad]}(Aggr(${this.kaynak(f, i)}, ${boyut.map(alanYaz).join(', ')}))` }],
@@ -19047,19 +19125,23 @@ class Denetim {
         });
       }
     }
-    if (g.birlesen.length && !(kirilim && oneriler.length)) {
-      oneriler.push({ niyet: 'Model değişmeden', parcalar: [{ metin: this.degistir(d, i, [{ s: r.s, e: r.e, yeni: g.yazi }]) }], uyari: `Toplam satırındaki ${l.length} hesap ${g.gruplar.length} hesaba iner; detay hesapları yine her satırda çalışır. ${g.uzak}` });
+    const birlesen = gruplar.filter((x) => x.g.birlesen.length);
+    const uzak = gruplar.map((x) => x.g.uzak).find((x) => x !== 'Rakam aynı kalır.') ?? 'Rakam aynı kalır.';
+    if (birlesen.length && !(kirilim && oneriler.length)) {
+      const sonra = gruplar.reduce((a, x) => a + (x.g.birlesen.length ? x.g.gruplar.length : x.t.l.length), 0);
+      oneriler.push({ niyet: 'Model değişmeden', parcalar: [{ metin: this.degistir(d, i, birlesen.map((x) => ({ s: x.t.r.s, e: x.t.r.e, yeni: x.g.yazi }))) }], uyari: `${konum} ${gruplar.reduce((a, x) => a + x.t.l.length, 0)} hesap ${sonra} hesaba iner; detay hesapları yine her satırda çalışır. ${uzak}` });
     }
-    // satır adı → filtre değeri eşlemesi modele taşınınca ne Pick ne Dimensionality gerekir
-    const tek = g.gruplar.length === 1 ? g.gruplar[0] : undefined;
-    if (!kirilim && tek?.alan && sh?.secici && r.ad === 'rangesum' && dallar[n] === r) {
-      const esleme = this.satirEsleme(satirlar, sh.secici, tek, i);
+    // satır adı → filtre değeri eşlemesi modele taşınınca ne Pick ne Dimensionality gerekir; her düzey aynı satırları toplamalı
+    const tek = gruplar.every((x) => x.g.gruplar.length === 1) ? gruplar[0].g.gruplar[0] : undefined;
+    if (!kirilim && tek?.alan && sh?.secici && tamToplam && r.ad === 'rangesum') {
+      const eslemeler = new Set(gruplar.map((x) => (x.g.gruplar[0].alan === tek.alan ? this.satirEsleme(satirlar, sh.secici!, x.g.gruplar[0], i) : undefined)));
+      const esleme = eslemeler.size === 1 ? [...eslemeler][0] : undefined;
       const f = this.filtresiz(tek.x, tek.alan);
       if (esleme) {
         oneriler.unshift({
           niyet: 'Model değişebiliyorsa (en az hesap)',
           parcalar: [{ ad: 'Script', metin: esleme, duz: true }, { ad: 'Grafikte', metin: this.duz(f, i) }],
-          uyari: `Tablo, bugünkü bağımsız satır tablosunun yerine geçer; ${tek.alan} üzerinden modele bağlanır. Her satırda tek hesap çalışır, toplamı pivot kendisi bulur. Eşlemede olmayan ${tek.alan} değerleri “-” satırına düşer; boyutta boş değerleri gizleyin, toplama da girmezler.${tek.d!.op === '=' ? ` Bugünkü ifade kullanıcının ${tek.alan} seçimini yok sayıyor, yeni yazım seçime uyar.` : ''} ${g.uzak === 'Rakam aynı kalır.' ? 'Seçim yokken rakam aynı kalır.' : g.uzak}`,
+          uyari: `Tablo, bugünkü bağımsız satır tablosunun yerine geçer; ${tek.alan} üzerinden modele bağlanır. Her satırda tek hesap çalışır, ${araVar ? 'genel toplamı ve ara toplamları' : 'toplamı'} pivot kendisi bulur. Eşlemede olmayan ${tek.alan} değerleri “-” satırına düşer; boyutta boş değerleri gizleyin, toplama da girmezler.${tek.d!.op === '=' ? ` Bugünkü ifade kullanıcının ${tek.alan} seçimini yok sayıyor, yeni yazım seçime uyar.` : ''} ${uzak === 'Rakam aynı kalır.' ? 'Seçim yokken rakam aynı kalır.' : uzak}`,
         });
       }
     }
@@ -19068,19 +19150,30 @@ class Denetim {
         const y = yalin(x);
         return toplamMi(y) && (y.ad === 'sum' || y.ad === 'count') && !y.distinct && !icerir(y.a[0], (z) => fnMi(z, 'aggr'));
       };
-      if (r.ad === 'rangesum' && hesap.every(toplanir))
+      if (toplamlar.every((t) => t.r.ad === 'rangesum') && hesap.every(toplanir))
         is = { tur: 'Özet tablo', not: `Satır adı, ${boyut.filter((b) => !sh?.secici || !this.alanlar(sh.secici).some((a) => a.ad === b)).concat('tarih').join(', ')} ve değer kolonlu özet tablo kur: her formül script’te Group By ile kendi satırını yazar. Ekranda Sum(Deger) kalır, toplamı pivot kendisi bulur. Seçime bağlı filtreler ve kullanıcının seçebildiği alanlar da tabloda kolon olmalı.`, alanlar: [...new Set(hesap.flatMap((x) => this.alanlar(x)).map((a) => a.ad))], anahtar: `pivot|${[...toplamda].sort().join('|')}` };
       else if (!oneriler.length) neden = 'Hesaplar birbirinden farklı ve içlerinde oran, tekil sayım ya da Aggr gibi önceden toplanamayanlar var; tek hesaba indiren hazır bir yazım yok. Oranların payını ve paydasını ayrı satırlar olarak tutan bir KPI tablosu hesap sayısını azaltır.';
     }
 
-    const eksik = sh?.secici && satirlar.length > 1 ? satirlar.filter((x) => !toplamda.has(this.anlam(yalin(x.x), i))) : [];
+    const eksik =
+      sh?.secici && satirlar.length > 1
+        ? (toplamlar.map((t) => {
+            const var_ = new Set(t.hesap.map((x) => this.anlam(yalin(x), i)));
+            return satirlar.filter((x) => !var_.has(this.anlam(yalin(x.x), i)));
+          }).find((x) => x.length) ?? [])
+        : [];
+    // aynı toplam birden çok düzeyde yazılmışsa tek koşul yeter
+    const duzeyler = [...new Set(toplamlar.flatMap((t) => [...t.duzey].map((x) => Number(x.split(',')[0]))))].sort((x, y) => x - y);
+    const ayniToplam = toplamlar.length > 1 && new Set(toplamlar.map((t) => this.anlam(t.x, i))).size === 1;
+    const tekKosul = ayniToplam && !hepsi.ikinci && duzeyler.every((x, n) => x === n) ? ` Aynı toplam ${toplamlar.length} dalda yazılmış; Dimensionality()<${duzeyler.length} koşuluyla tek dal yeter.` : '';
     const ham = (x: Dugum) => i.acik.metin.slice(yalin(x).s, yalin(x).e).trim();
     const hamlar = new Set(hesap.map(ham));
     const farkliYazim = sh?.secici && !eksik.length && satirlar.some((x) => !hamlar.has(ham(x.x)));
     this.bulgu('A15', i, d, [
-      `Toplam satırı için ${hesap.length} hesap ${r.ozgunAd} içinde yeniden yazılmış. If ve Pick seçilmeyen hesabı da çalıştırdığı için bunlar detay satırlarında da çalışır.`,
+      `${satir} için ${hesap.length} hesap ${r.ozgunAd} içinde yeniden yazılmış. If ve Pick seçilmeyen hesabı da çalıştırdığı için bunlar detay satırlarında da çalışır.`,
       eksik.length && ` Detaydaki ${eksik.length} hesap toplamda aynı şekilde yok (${kes(this.kaynak(eksik[0].x, i))}); toplam, satırların toplamını tutmayabilir.`,
-      farkliYazim && ' Aynı hesaplar detayda ve toplamda farklı yazılmış; önbelleğin tutması için harfi harfine aynı olmalı, ikisini de aynı değişkenden alın.',
+      tekKosul,
+      farkliYazim && ' Aynı hesaplar detayda ve toplamda farklı yazılmış; ikisini de aynı değişkenden alın ki zamanla birbirinden ayrılmasınlar.',
     ].filter(Boolean).join(''), { onem: aggr ? 'kritik' : undefined, oneriler: oneriler.length ? oneriler : undefined, oneriYok: neden, is });
     return true;
   }
@@ -25182,6 +25275,48 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
     expect(x(B.replace('{<', '{ <')).aciklama).toContain('farklı yazılmış');
     expect(x(B).aciklama).not.toMatch(/farklı yazılmış|aynı şekilde yok/);
   });
+  describe('ara toplam düzeyleri', () => {
+    const R = `RangeSum(${A}, ${B})`;
+    const D = `Pick(Match(KpiAdi,'X','Y'), ${A}, ${B})`;
+    const iki = ['Grup', 'KpiAdi'];
+    it.each([
+      ['her düzey ayrı dal', `If(Dimensionality()=0, ${R}, If(Dimensionality()=1, ${R}, ${D}))`, 'Genel toplam ve ara toplam satırları için 4 hesap'],
+      ['tek koşul', `If(Dimensionality()<2, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 2 hesap'],
+      ['detay önde', `If(Dimensionality()=2, ${D}, ${R})`, 'Genel toplam ve ara toplam satırları için 2 hesap'],
+      ['Pick', `Pick(Dimensionality()+1, ${R}, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 4 hesap'],
+      ['kolon toplamı', `If(Dimensionality()=0 or SecondaryDimensionality()=0, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 2 hesap'],
+    ])('%s: detay tablosu bütün düzeylere yeter', (_, x, y) => {
+      const l = p(x, iki);
+      expect(l).toHaveLength(1);
+      expect(l[0].aciklama).toContain(y);
+      expect(m(l[0])![0]).toEqual(['SatirTanimi:\nLoad * Inline [\nKpiAdi, Durum\nX, A\nY, B\n];', 'Sum(Tutar)']);
+      expect(l[0].oneriler![0].uyari).toContain('genel toplamı ve ara toplamları pivot kendisi bulur');
+      expect(m(l[0])![1][0]).toBe(x.split(R).join("Sum({<Durum={'A','B'}>} Tutar)"));
+    });
+    it('aynı toplam ayrı dallarda ise tek koşul önerir', () => {
+      expect(p(`If(Dimensionality()=0, ${R}, If(Dimensionality()=1, ${R}, ${D}))`, iki)[0].aciklama).toContain('Dimensionality()<2 koşuluyla');
+      expect(p(`If(Dimensionality()<2, ${R}, ${D})`, iki)[0].aciklama).not.toContain('koşuluyla');
+    });
+    it('yalnız ara toplamda Range: genel toplam dalı korunur', () => {
+      const b = p(`If(Dimensionality()=0, Sum(Ciro), If(Dimensionality()=1, ${R}, ${D}))`, iki)[0];
+      expect(b.aciklama).toMatch(/^Ara toplam satırları için 2 hesap/);
+      expect(m(b)).toEqual([[`If(Dimensionality()=0, Sum(Ciro), If(Dimensionality()=1, Sum({<Durum={'A','B'}>} Tutar), ${D}))`]]);
+    });
+    it('düzeylerden birinde eksik hesap varsa söyler, satır tablosu önermez', () => {
+      const b = p(`If(Dimensionality()=0, ${R}, If(Dimensionality()=1, RangeSum(${A}, ${C}), ${D}))`, iki)[0];
+      expect(b.aciklama).toContain('Detaydaki 1 hesap toplamda aynı şekilde yok');
+      expect(b.oneriler!.map((o) => o.niyet)).toEqual(['Model değişmeden']);
+    });
+    it('detay düz toplamsa bütün düzeyler tek ifadeye iner', () => {
+      const f = (v: string) => `Sum({<Tip={${v}}>} Tutar)`;
+      const T = `RangeSum(${f('1')}, ${f('2')})`;
+      expect(m(p(`If(Dimensionality()=0, ${T}, If(Dimensionality()=1, ${T}, Sum(Tutar)))`, ['Grup', 'Tip'])[0])).toEqual([['Sum(Tutar)']]);
+    });
+    it('Range en alt düzeydeyse toplam sayılmaz; koşulda başka şey varsa ifade kaldırılmaz', () => {
+      expect(p(`If(Dimensionality()=2, ${R}, ${D})`, iki).map((b) => b.aciklama).join()).not.toMatch(/toplam satır/i);
+      expect(p(`If(Dimensionality()=0 and vX=1, ${R}, ${D})`, iki)[0].oneriler!.map((o) => o.niyet)).toEqual(['Model değişmeden']);
+    });
+  });
   it('Dimensionality olup Range olmayan ya da tek hesaplı ifade A15 değildir', () => {
     expect(p('If(Dimensionality()=0, Sum(Tutar), Avg(Tutar))')).toEqual([]);
     expect(p('If(Dimensionality()=0, RangeSum(Sum(Tutar), 0), Avg(Tutar))')).toEqual([]);
@@ -25982,6 +26117,8 @@ function onayla(referans) {
 /* ---------- Kanıt dosyası (uygulamanın bilgi ekranı okur) ---------- */
 /** Ölçülerin rolü, sırayla: h hatalı ya da yavaş yazım, d doğru yazım, r karşılaştırma için, - bu kuralda gösterme */
 const ROL = {
+  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', // davranış ölçümü, hatalı/doğru yazım yok
+ 
   T01: 'hd', T02: 'rh', T04: 'rhd', T05: 'dh', T06: 'hh', T10: 'hhhh', T11: 'dh', T13: 'hdr', T14: 'hdrr', T15b: 'd', T20: 'hr', T22: 'dhrr', T24: 'hdr', T26: 'hdr', T27: 'hdd', T29: 'rh', T31: 'd',
   T34: 'dh', T36: 'rhr', 'T37/A8': 'hd-', 'T37/A9': '--h', T40: 'rhd', T45: 'hrd', T47: 'd', T48: 'hr', T49: 'hdd', T51: 'hdr', T53: 'hdr', T59: 'hhhd', 'T11/G3': 'd-', 'T16/I6': 'r',
   P00: 'rdhr', P01: 'hdd', P03: 'hhd', P04: 'rrhhd', P09: 'hr', P13: 'dh', P28: 'hdd', P29: 'hrd', P30: 'hdr',
@@ -26567,8 +26704,13 @@ CONCATENATE (KpiDeger) LOAD 'Adet' as K_Ad, B_Adet as K_Deger RESIDENT Detay;
   {"id":"P12","kural":"mimari","ad":"Veri karışık / sıralı yüklenmiş","v":{"Karışık":"Max(Aggr(Sum(Q_Tutar), Q_Musteri))","Sıralı":"Max(Aggr(Sum(Y_Tutar), Y_Musteri))"},"ayni":1},
   {"id":"P13","kural":"yeni I7","ad":"Az boyutlu özet / satır düzeyinde liste","boyutlu":1,"v":{"2 boyut":["B_YilAy","B_DurumGrup","Sum(B_Tutar)"],"5 boyut, kayıt düzeyi":["B_MusteriNo","B_Tarih","B_UrunAd","B_Durum","B_KodAB","Sum(B_Tutar)"]}},
   {"id":"P33","kural":"A15","ad":"RangeSum içinde ayrı toplamlar / tek toplam","v":{"RangeSum, dört toplam":"RangeSum(Sum({<B_Durum*={'Açık'}>} B_Tutar), Sum({<B_Durum*={'Kapalı'}>} B_Tutar), Sum({<B_Durum*={'Beklemede'}>} B_Tutar), Sum({<B_Durum*={'İptal'}>} B_Tutar))","Tek toplam":"Sum({<B_Durum*={'Açık','Kapalı','Beklemede','İptal'}>} B_Tutar)"},"ayni":1},
-  {"id":"P34","kural":"A15","ad":"RangeOnly ile hesap seçme","v":{"Yalnız hafif":"Sum(B_Tutar)","RangeOnly, hafif seçili":"RangeOnly(If($(vSecim)=1, Sum(B_Tutar)), If($(vSecim)=2, Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))))","$(=...) ile":"$(=If(vSecim=1,'Sum(B_Tutar)','Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))'))"},"okuma":"RangeOnly süresi \"yalnız hafif\" kadar kısaysa koşulu tutmayan hesap çalışmıyor demektir."}
+  {"id":"P34","kural":"A15","ad":"RangeOnly ile hesap seçme","v":{"Yalnız hafif":"Sum(B_Tutar)","RangeOnly, hafif seçili":"RangeOnly(If($(vSecim)=1, Sum(B_Tutar)), If($(vSecim)=2, Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))))","$(=...) ile":"$(=If(vSecim=1,'Sum(B_Tutar)','Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))'))"},"okuma":"RangeOnly süresi \"yalnız hafif\" kadar kısaysa koşulu tutmayan hesap çalışmıyor demektir."},
+  {"id":"P35","kural":"G2","ad":"İki hesabın toplamı parçaların önbelleğini kullanıyor mu","v":{"Baştan":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) + Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))","Parçaları önce ayrı hesaplanmış":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) + Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))","Birebir aynısı ikinci kez":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) + Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))"},"once":{"Parçaları önce ayrı hesaplanmış":["Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))"],"Birebir aynısı ikinci kez":["Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) + Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))"]},"ayni":1,"okuma":"Parçaları önce hesaplanan \"baştan\" kadar uzunsa parçalar yeniden hesaplanıyor; birebir tekrara yakınsa önbellekten geliyor demektir."},
+  {"id":"P36","kural":"G2","ad":"Aynı ağır hesap tek ifadede bir kez / iki kez","v":{"Bir kez":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","İki kez":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2 + Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"},"once":{},"okuma":"İki kez yazılan yaklaşık iki kat sürüyorsa Qlik ifadenin içindeki tekrarı bir kez hesaplamıyor demektir."},
+  {"id":"P37","kural":"G2","ad":"Aynı master measure başka boyutla önceden hesaplanmışsa","boyutlu":1,"v":{"Baştan":["B_YilAy","ana:KT Hesap 3"],"Önce boyutsuz hesaplanmış":["B_YilAy","ana:KT Hesap 3"],"Önce başka boyutla hesaplanmış":["B_YilAy","ana:KT Hesap 3"],"Önce aynı boyutla hesaplanmış":["B_YilAy","ana:KT Hesap 3"]},"once":{"Önce boyutsuz hesaplanmış":["ana:KT Hesap 3"],"Önce başka boyutla hesaplanmış":[["B_Durum","ana:KT Hesap 3"]],"Önce aynı boyutla hesaplanmış":[["B_YilAy","ana:KT Hesap 3"]]},"ayni":1,"okuma":"Başka boyutla hesaplanmış olan \"baştan\" kadar uzunsa önbellek boyutlara bağlı demektir."},
+  {"id":"P38","kural":"G2","ad":"Master measure toplamı, parçaların önbelleğini kullanıyor mu","v":{"Baştan":"[KT Hesap 1] + [KT Hesap 2]","Parçaları önce hesaplanmış":"[KT Hesap 1] + [KT Hesap 2]"},"once":{"Parçaları önce hesaplanmış":["ana:KT Hesap 1","ana:KT Hesap 2"]},"ayni":1,"okuma":"Parçaları önce hesaplananlar \"baştan\" kadar uzunsa parçalar yeniden hesaplanıyor; birkaç milisaniyeyse önbellekten geliyor demektir."}
  ],
+ "anaOlcu":{"KT Hesap 1":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","KT Hesap 2":"Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))","KT Hesap 3":"Count(distinct B_MusteriNo)"},
  "onbellek":{"ifade":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","bosluklu":"Max( Aggr( Sum( B_Tutar ), B_MusteriNo, B_YilAy ) )","aciklamali":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) // not"},
  "bellek":[
   {"id":"M01","kural":"J1","ad":"Tarih ve saat tek alanda / iki alanda","v":{"Tek alan":["B_Zaman"],"İki alan":["B_TarihTemiz","B_Saat"]}},

@@ -114,6 +114,48 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
     expect(x(B.replace('{<', '{ <')).aciklama).toContain('farklı yazılmış');
     expect(x(B).aciklama).not.toMatch(/farklı yazılmış|aynı şekilde yok/);
   });
+  describe('ara toplam düzeyleri', () => {
+    const R = `RangeSum(${A}, ${B})`;
+    const D = `Pick(Match(KpiAdi,'X','Y'), ${A}, ${B})`;
+    const iki = ['Grup', 'KpiAdi'];
+    it.each([
+      ['her düzey ayrı dal', `If(Dimensionality()=0, ${R}, If(Dimensionality()=1, ${R}, ${D}))`, 'Genel toplam ve ara toplam satırları için 4 hesap'],
+      ['tek koşul', `If(Dimensionality()<2, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 2 hesap'],
+      ['detay önde', `If(Dimensionality()=2, ${D}, ${R})`, 'Genel toplam ve ara toplam satırları için 2 hesap'],
+      ['Pick', `Pick(Dimensionality()+1, ${R}, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 4 hesap'],
+      ['kolon toplamı', `If(Dimensionality()=0 or SecondaryDimensionality()=0, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 2 hesap'],
+    ])('%s: detay tablosu bütün düzeylere yeter', (_, x, y) => {
+      const l = p(x, iki);
+      expect(l).toHaveLength(1);
+      expect(l[0].aciklama).toContain(y);
+      expect(m(l[0])![0]).toEqual(['SatirTanimi:\nLoad * Inline [\nKpiAdi, Durum\nX, A\nY, B\n];', 'Sum(Tutar)']);
+      expect(l[0].oneriler![0].uyari).toContain('genel toplamı ve ara toplamları pivot kendisi bulur');
+      expect(m(l[0])![1][0]).toBe(x.split(R).join("Sum({<Durum={'A','B'}>} Tutar)"));
+    });
+    it('aynı toplam ayrı dallarda ise tek koşul önerir', () => {
+      expect(p(`If(Dimensionality()=0, ${R}, If(Dimensionality()=1, ${R}, ${D}))`, iki)[0].aciklama).toContain('Dimensionality()<2 koşuluyla');
+      expect(p(`If(Dimensionality()<2, ${R}, ${D})`, iki)[0].aciklama).not.toContain('koşuluyla');
+    });
+    it('yalnız ara toplamda Range: genel toplam dalı korunur', () => {
+      const b = p(`If(Dimensionality()=0, Sum(Ciro), If(Dimensionality()=1, ${R}, ${D}))`, iki)[0];
+      expect(b.aciklama).toMatch(/^Ara toplam satırları için 2 hesap/);
+      expect(m(b)).toEqual([[`If(Dimensionality()=0, Sum(Ciro), If(Dimensionality()=1, Sum({<Durum={'A','B'}>} Tutar), ${D}))`]]);
+    });
+    it('düzeylerden birinde eksik hesap varsa söyler, satır tablosu önermez', () => {
+      const b = p(`If(Dimensionality()=0, ${R}, If(Dimensionality()=1, RangeSum(${A}, ${C}), ${D}))`, iki)[0];
+      expect(b.aciklama).toContain('Detaydaki 1 hesap toplamda aynı şekilde yok');
+      expect(b.oneriler!.map((o) => o.niyet)).toEqual(['Model değişmeden']);
+    });
+    it('detay düz toplamsa bütün düzeyler tek ifadeye iner', () => {
+      const f = (v: string) => `Sum({<Tip={${v}}>} Tutar)`;
+      const T = `RangeSum(${f('1')}, ${f('2')})`;
+      expect(m(p(`If(Dimensionality()=0, ${T}, If(Dimensionality()=1, ${T}, Sum(Tutar)))`, ['Grup', 'Tip'])[0])).toEqual([['Sum(Tutar)']]);
+    });
+    it('Range en alt düzeydeyse toplam sayılmaz; koşulda başka şey varsa ifade kaldırılmaz', () => {
+      expect(p(`If(Dimensionality()=2, ${R}, ${D})`, iki).map((b) => b.aciklama).join()).not.toMatch(/toplam satır/i);
+      expect(p(`If(Dimensionality()=0 and vX=1, ${R}, ${D})`, iki)[0].oneriler!.map((o) => o.niyet)).toEqual(['Model değişmeden']);
+    });
+  });
   it('Dimensionality olup Range olmayan ya da tek hesaplı ifade A15 değildir', () => {
     expect(p('If(Dimensionality()=0, Sum(Tutar), Avg(Tutar))')).toEqual([]);
     expect(p('If(Dimensionality()=0, RangeSum(Sum(Tutar), 0), Avg(Tutar))')).toEqual([]);

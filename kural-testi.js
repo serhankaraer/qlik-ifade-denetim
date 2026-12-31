@@ -52,12 +52,21 @@ const sureli = (p, dk, ad) => {
 /** Hücre: sayı, metin ya da null */
 const hucre = (c) => (!c || c.qIsNull ? null : typeof c.qNum === 'number' && Number.isFinite(c.qNum) ? c.qNum : c.qText === undefined || c.qText === '' || c.qText === '-' ? null : c.qText);
 
+/** testler.json anaOlcu: geçici app'te oluşturulan master measure'lar, ad -> kimlik. Ölçüde 'ana:Ad' yazılınca nesne ona bağlanır */
+const anaKimlik = {};
+async function anaOlcuKur(doc, l) {
+  for (const [ad, qDef] of Object.entries(l || {})) {
+    const o = await doc.createMeasure({ qInfo: { qType: 'measure' }, qMeasure: { qLabel: ad, qDef, qGrouping: 'N', qExpressions: [], qActiveExpression: 0 }, qMetaDef: { title: ad, description: '', tags: [] } });
+    anaKimlik[ad] = o.id;
+  }
+}
+
 async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir = 200) {
   const o = await doc.createSessionObject({
     qInfo: { qType: 'kural-testi' },
     qHyperCubeDef: {
       qDimensions: boyut.map((b) => ({ qDef: { qFieldDefs: [b], qSortCriterias: [{ qSortByNumeric: 1, qSortByAscii: 1 }] }, qNullSuppression: !!bosGizle })),
-      qMeasures: olcu.map((m, i) => ({ qDef: { qDef: m, ...(toplamTuru ? { qAggrFunc: toplamTuru } : {}) }, ...(renk && !i ? { qAttributeExpressions: [{ qExpression: renk }] } : {}) })),
+      qMeasures: olcu.map((m, i) => ({ ...(m.startsWith('ana:') ? { qLibraryId: anaKimlik[m.slice(4)] } : {}), qDef: { ...(m.startsWith('ana:') ? {} : { qDef: m }), ...(toplamTuru ? { qAggrFunc: toplamTuru } : {}) }, ...(renk && !i ? { qAttributeExpressions: [{ qExpression: renk }] } : {}) })),
       qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: boyut.length + olcu.length, qHeight: satir }],
       qSuppressZero: false,
       qSuppressMissing: false,
@@ -208,7 +217,9 @@ async function hiz(doc, t) {
       await yeniDurum(doc);
       // tekrar: ifade aynı seçimde ikinci kez hesaplanır, ikincisi ölçülür (önbellek kullanılabiliyor mu)
       if (t.tekrar) await olc(doc, t.v[a], t.boyutlu);
-      const r = await olc(doc, t.v[a], t.boyutlu, t.tekrar ? '' : ` /*${sayac}*/`);
+      // önce: ölçülecek ifadeden önce aynı seçimde başka nesnelerde hesaplanacak ifadeler (hangisi önbelleği dolduruyor)
+      for (const x of t.once?.[a] || []) await olc(doc, x, Array.isArray(x));
+      const r = await olc(doc, t.v[a], t.boyutlu, t.tekrar || t.once ? '' : ` /*${sayac}*/`);
       sure[a].push(r.sure);
       son[a] = r;
     }
@@ -331,6 +342,7 @@ async function main() {
     if (satir > 0) {
       yaz(`=== HIZ === (${TEKRAR} ölçümün ortancası; süreye ağ gecikmesi de girer)\n`);
       await doc.clearAll(true);
+      await anaOlcuKur(doc, testler.anaOlcu).catch((e) => yaz(`     Master measure oluşturulamadı, P37 ve P38 eksik kalır: ${e.message}`));
       for (const f of [...(testler.onbellek ? [() => onbellek(doc, testler.onbellek)] : []), ...testler.hiz.map((x) => () => hiz(doc, x))]) {
         try {
           await sureli(f(), 20, 'Hız testi');
