@@ -2473,8 +2473,24 @@ class Denetim {
     }
     for (const l of aggr.values()) {
       const n = new Set(l.map((x) => x.i.nesne.id));
-      if (n.size < this.lim.aggrNesne) continue;
-      for (const { i, d } of l) this.bulgu('C3', i, d, `Aynı Aggr ${n.size} nesnede hesaplanıyor.`, { ilgili: [...n].filter((x) => x !== i.nesne.id), is: { tur: 'Özet tablo', not: 'Hesap seçimden bağımsız: script’te Group By ile özet tablo kur.', alanlar: this.aggrBoyutlari(d), toplam: d } });
+      // Ölçüldü (P35, P38): birebir aynı yazılan Aggr, başka bir ifadenin içinde de yeniden hesaplanmıyor. Yazım farkı bunu bozar.
+      const yazim = new Map<string, number>();
+      for (const { i, d } of l) yazim.set(this.kaynak(d, i), (yazim.get(this.kaynak(d, i)) ?? 0) + 1);
+      const farkli = yazim.size > 1 && new Set(l.map((x) => x.i.anlam)).size > 1;
+      if (n.size < this.lim.aggrNesne && !(farkli && n.size > 1)) continue;
+      const ortak = [...yazim].sort((x, y) => y[1] - x[1])[0][0];
+      const oneri = (i: Ifade, d: Fn): Oneri[] | undefined =>
+        this.degiskenden(i, d)
+          ? undefined
+          : [{
+              parcalar: [
+                { ad: 'Değişken vOrtakAggr', metin: ortak },
+                { ad: 'İfadede', metin: this.degistir({ s: 0, e: i.acik.metin.length }, i, [{ s: d.s, e: d.e, yeni: '$(vOrtakAggr)' }]).replace(/^=\s*/, '') },
+              ],
+              uyari: 'Rakam değişmez. Değişkeni başına = koymadan tanımlayın ve bu Aggr’ı kullanan bütün nesnelerde kullanın; Aggr’ın dışındaki hesap her nesnede farklı olabilir. Önbellek kazancı aynı seçimde geçerlidir ve boyutsuz nesnede ölçüldü.',
+            }];
+      const ek = farkli ? ` ${yazim.size} farklı yazımı var. Yazım birebir aynı olsaydı Qlik ara tabloyu bir kez kurup öteki nesnelerde önbellekten alabilirdi.` : '';
+      for (const { i, d } of l) this.bulgu('C3', i, d, `Aynı Aggr ${n.size} nesnede ${farkli ? 'kullanılıyor.' : 'hesaplanıyor.'}${ek}`, { oneriler: oneri(i, d), ilgili: [...n].filter((x) => x !== i.nesne.id), is: { tur: 'Özet tablo', not: 'Hesap seçimden bağımsız: script’te Group By ile özet tablo kur.', alanlar: this.aggrBoyutlari(d), toplam: d } });
     }
   }
 

@@ -166,7 +166,7 @@ async function adim(ad, f) {
 "A12": {"olcum": "olculdu", "aciklama": "or'un iki yanı da tam bir koşul olmalıdır. 'Kapalı' tek başına koşul değildir; Qlik hata vermez, o yanı yanlış sayar.", "yanlis": "Count(If(Durum='Açık' or 'Kapalı', No))", "dogru": "Count(If(Match(Durum,'Açık','Kapalı'), No))", "sonuc": "Yalın değerli yazım {T07|0}, iki koşul da tam yazılınca {T07|1} kayıt sayıldı."},
 "A13": {"olcum": "olculdu", "aciklama": "Match doğru ya da yanlış değil, eşleşen değerin sıra numarasını döndürür: ilk değer 1, ikinci değer 2. =1 ile karşılaştırınca yalnız ilk değer tutar.", "yanlis": "If(Match(Durum,'Açık','Kapalı')=1, …)", "dogru": "If(Match(Durum,'Açık','Kapalı')>0, …)", "sonuc": "=1 ile {T08|0}, >0 ile {T08|1} kayıt sayıldı."},
 "A14": {"olcum": "kismen", "aciklama": "Üç ve daha çok kademeli If hem zor okunur hem de dallarında hesap varsa görünmeyen dalları da çalıştırır. Çözüm koşulun neye baktığına bağlıdır: kullanıcı seçimi, satırdaki değer, kod çevirme ya da bir hesabın eşiği.", "yanlis": "If(vKpi='Adet', Count(No), If(vDonem='YTD', Sum(X), If(vDonem='AY', Sum(Y), Sum(Z))))", "dogru": "vSecim kod döndürür (Adet, YTD, AY), her kod için bir değişken: $(vOlcu_$(vSecim))", "sonuc": "Kademe sayısının etkisi ölçülmedi. Seçilmeyen dalın da çalıştığı A6 testinde görüldü: $(=...) ile yazınca {P04|If, hafif seçili/$(=...) ile} hızlandı."},
-"A15": {"olcum": "olculmedi", "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; formüller hem toplamda hem detayda çalışır. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.", "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))", "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)", "sonuc": "Range içindeki hesapların süresi ölçülmedi; ölçüm için P33 ve P34 testleri eklendi. Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü."},
+"A15": {"olcum": "olculmedi", "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; formüller hem toplamda hem detayda çalışır. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.", "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))", "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)", "sonuc": "İlk ölçümde RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Yalnız filtresi farklı dört düz toplamda fark ölçülemeyecek kadar küçüktü (P33). Tamamen farklı hesaplar ve pivot kalıbı henüz ölçülmedi (P40-P42). Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü."},
 "B1": {"olcum": "olculdu", "aciklama": "Boyutta alanları birleştirince motor birleşik değeri ölçüden önce her kayıt için üretir. Birleşik ad seçime göre değişmediği için script'te bir kez üretilmesi yeter.", "yanlis": "=Ad & ' ' & Soyad", "dogru": "Script: Ad & ' ' & Soyad as AdSoyad. Boyut: AdSoyad", "sonuc": "Hazır kolon, birleştirmeden {P18|Birleştirme/Hazır kolon} hızlı çalıştı (100.000 farklı ad)."},
 "B2": {"olcum": "olculdu", "aciklama": "Birleşik anahtar toplam içinde her kayıtta metin olarak üretilir. Araya ayraç konmazsa farklı çiftler aynı metne dönüşür: 1 ile 23 ve 12 ile 3, ikisi de 123 olur ve adet eksik çıkar.", "yanlis": "Count(distinct SubeKod & MusteriNo)", "dogru": "Script: AutoNumber(SubeKod & '|' & MusteriNo) as SubeMusteriNo. Ekran: Count(distinct SubeMusteriNo)", "sonuc": "Hazır kolon, birleştirmeden {P06|Birleştirme/Hazır kolon} hızlı çalıştı; adet aynı. Ayraçsız yazımın eksik sayması ölçülmedi."},
 "B3": {"olcum": "olculdu", "aciklama": "SubField, Left, Mid, Replace gibi fonksiyonlar metni parçalar. Boyutta ya da toplam içinde kullanılınca iş her kayıtta yinelenir; sonuç seçime göre değişmediği için script'e aittir.", "yanlis": "=SubField(Hesap,'-',2)", "dogru": "Script: SubField(Hesap,'-',2) as HesapSube. Boyut: HesapSube", "sonuc": "Boyutta hazır kolon, SubField'dan {P19|SubField/Hazır kolon} hızlı çalıştı. Toplam içinde hazır kolonlu set, Left'ten {P20|Left/Hazır kolon seti} hızlı çalıştı."},
@@ -175,7 +175,7 @@ async function adim(ad, f) {
 "B6": {"olcum": "olculdu", "aciklama": "Concat'in üçüncü parametresi sıralama içindir. distinct tekrarları ürün ile sıralama alanının çiftine göre eler; kayıt numarası her satırda farklı olduğu için aynı ürün yeniden yazılır.", "yanlis": "Concat(distinct Urun, ',', KayitNo)", "dogru": "Concat(distinct Urun, ',')", "sonuc": "Sıralama alanıyla \"{T39|0}\", sıralama alanı olmadan \"{T39|1}\" geldi."},
 "C1": {"olcum": "olculdu", "aciklama": "Boyuttaki Aggr, grafikten önce bellekte ara tablo kurar. Sınıf (büyük müşteri, küçük müşteri gibi) seçime göre değişmeyecekse script'te Group By ile bir kez hesaplanabilir. Seçime göre değişmesi isteniyorsa Aggr kalmalıdır.", "yanlis": "=Aggr(If(Sum(Tutar)>1000,'Büyük','Küçük'), MusteriNo)", "dogru": "Script: Group By MusteriNo ile MusteriSinifi üret. Boyut: MusteriSinifi", "sonuc": "Hazır sınıf, Aggr'dan {P22|Aggr/Hazır sınıf} hızlı çalıştı (20.000 müşteri)."},
 "C2": {"olcum": "olculdu", "aciklama": "İç içe Aggr'da önce iç ara tablo kurulur, dıştaki Aggr onun üzerinde ikinci bir ara tablo kurar. İçteki hesap seçimden bağımsızsa script'te özet tabloya alınabilir.", "yanlis": "Sum(Aggr(Max(Aggr(Sum(X), Musteri, Ay)), Musteri))", "dogru": "Script: Musteri ve Ay bazında özet tablo (AyToplam). Ekran: Sum(Aggr(Max(AyToplam), Musteri))", "sonuc": "Özet tablo, iç içe Aggr'dan {P23|İç içe Aggr/Özet tablo} hızlı çalıştı; rakam aynı."},
-"C3": {"olcum": "kismen", "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Yazım, boyutlar ve seçim birebir aynıysa ikinci nesne sonucu önbellekten alır; bir boşluk farkı bile yeniden hesaplatır.", "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)", "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)", "sonuc": "Birden çok nesnedeki yük ölçülmedi. G1 testinde birebir kopya, farklı boşluklu kopyadan {P00|aynı ifade, farklı boşlukla/aynı ifade, birebir} hızlı geldi."},
+"C3": {"olcum": "kismen", "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Aggr birebir aynı yazılmışsa Qlik ara tabloyu aynı seçimde bir kez kurar; dışındaki hesap farklı olsa da öteki ifade onu önbellekten alır. Bir boşluk farkı bile yeniden hesaplatır.", "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)", "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)", "sonuc": "İki ağır Aggr'ın toplamı, parçaları önce ayrı nesnelerde hesaplanmışsa yaklaşık 40 kat hızlı geldi (P35). Parçaları master measure yapmak aynı sonucu verdi (P38); kazanç master measure'dan değil, aynı yazımdan geliyor. Aynı Aggr tek ifadede iki kez yazılınca süre artmadı (P36). Ölçüm boyutsuz nesnede yapıldı. G1 testinde birebir kopya, farklı boşluklu kopyadan {P00|aynı ifade, farklı boşlukla/aynı ifade, birebir} hızlı geldi."},
 "C4": {"olcum": "olculdu", "aciklama": "Toplamların toplamı, düz toplamla aynıdır. Aggr burada yalnız boşuna ara tablo kurar. Boş (NULL) boyut değeri de Aggr'da korunduğu için kaldırınca rakam değişmez.", "yanlis": "Sum(Aggr(Sum(X), Musteri))", "dogru": "Sum(X)", "sonuc": "Düz toplam, Aggr'lıdan {P07|Aggr'lı/Düz} hızlı çalıştı. Durumu boş kayıt varken de iki yazım aynı: {T21|0} ve {T21|1}."},
 "C5": {"olcum": "olculdu", "aciklama": "Sipariş başına ortalama için Aggr, sipariş sayısı kadar satırlı bir ara tablo kurar. Toplam tutarı sipariş sayısına bölmek aynı sonucu verir. İstisna: sipariş numarası boş kayıt varsa Aggr onu da bir grup sayar, Count(distinct) saymaz; rakam değişir.", "yanlis": "Avg(Aggr(Sum(Tutar), SiparisNo))", "dogru": "Sum(Tutar)/Count(distinct SiparisNo). Numara boş olabiliyorsa payda: Count(distinct SiparisNo)+If(NullCount(SiparisNo)>0,1,0)", "sonuc": "Oran, Aggr'dan {P24|Aggr/Oran} hızlı çalıştı. Numarası boş kayıt varken Aggr {T40|0}, düz oran {T40|1}, düzeltilmiş oran {T40|2} verdi."},
 "C6": {"olcum": "olculdu", "aciklama": "Payda olarak üst toplam gerekiyorsa TOTAL bunu ara tablo kurmadan verir. Aggr'lı yazım satırlarda doğru görünür ama toplam satırında birden çok grup olduğu için bozulur.", "yanlis": "Sum(X)/Aggr(NODISTINCT Sum(X), Bolge)", "dogru": "Sum(X)/Sum(TOTAL <Bolge> X)", "sonuc": "Satırlarda iki yazım aynı sonucu verdi. Toplam satırında oran 1 olmalıyken Max(Aggr(...)) ile {P25|Aggr|sonuc} çıktı. Hız farkı ölçülemeyecek kadar küçük."},
@@ -222,7 +222,7 @@ async function adim(ad, f) {
 "F2": {"olcum": "olculdu", "aciklama": "First ve Last pivot tablonun sütunları için tasarlanmıştır. Düz tabloda karşılığı Top ve Bottom fonksiyonlarıdır.", "yanlis": "First(Sum(X))", "dogru": "Top(Sum(X))", "sonuc": "Düz tabloda First bütün satırlarda boş, Top bütün satırlarda 10 geldi."},
 "F3": {"olcum": "olculdu", "aciklama": "Above bir önceki satırı alır, bir önceki ayı değil. Verisi olmayan ay satır olarak gelmediği için hareketli toplam daha eski bir ayı içine alır.", "yanlis": "RangeSum(Above(Sum(X),0,3))", "dogru": "As-Of tablosu ya da RangeSum(Above(Sum(X)+Sum({1} 0),0,3))", "sonuc": "Aralık 2026 için son iki ay toplamı 520 çıktı; Kasım'da veri olmadığı için Ocak da toplandı, doğrusu 170. Önerilen yazım ölçülmedi."},
 "G1": {"olcum": "olculdu", "aciklama": "Qlik önbelleği seçime, boyutlara ve ifadenin metnine bakar. Aynı hesabın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.", "yanlis": "Sum({<Durum={'Açık'}, Tip={'K'}>} X) ve Sum({<Tip={'K'}, Durum={'Açık'}>} X)", "dogru": "İki nesnede de birebir aynı metin", "sonuc": "Birebir aynı ifade önbellekten geldi; yalnız boşluğu farklı olan yeniden hesaplandı ve {P00|aynı ifade, farklı boşlukla/aynı ifade, birebir} uzun sürdü. Set sırasının etkisi ayrıca ölçülmedi."},
-"G2": {"olcum": "kismen", "aciklama": "Birebir kopyalar, seçim ve boyutlar da aynıysa önbelleği paylaşır. Farklı boyutlu nesnelerde sonuç da farklıdır; master measure kullanmak bunu değiştirmez. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.", "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)", "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde", "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P39 testleri bunun için eklendi."},
+"G2": {"olcum": "kismen", "aciklama": "Birebir kopyalar, seçim ve boyutlar da aynıysa önbelleği paylaşır. Farklı boyutlu nesnelerde sonuç da farklıdır; master measure kullanmak bunu değiştirmez. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.", "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)", "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde", "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Aggr'sız hesapta önbellek yalnız nesnenin tamamı aynıysa tuttu: boyut, yandaki ölçü ya da sayı biçimi değişince yeniden hesaplandı (P37, P39)."},
 "G3": {"olcum": "kismen", "aciklama": "Yalnız filtre değeri farklı olan ifadeler aynı kuralın kopyalarıdır. Parametreli değişken kuralı tek yerde tutar.", "yanlis": "Sum({<Durum={'Açık'}>} Tutar) ve Sum({<Durum={'Kapalı'}>} Tutar)", "dogru": "vTutar: Sum({<Durum={$1}>} Tutar). Kullanım: $(vTutar('Açık'))", "sonuc": "Parametreli değişkenin çalıştığı H11 testinde görüldü: tek parametreyle {T11|0}. Bakım etkisi ölçülmedi."},
 "G4": {"olcum": "olculmedi", "aciklama": "Aynı başlığı taşıyan iki ölçü farklı hesaplanıyorsa kullanıcı aynı gösterge için iki rakam görür. Hangisinin doğru olduğuna iş birimi karar vermelidir.", "yanlis": "\"Tahsilat Oranı\": bir nesnede Sum(A)/Sum(B), diğerinde Avg(A/B)", "dogru": "Tek tanım ya da farklı başlıklar", "sonuc": "Ölçülmedi: karar bir tanım sorusudur. İki farklı formülün ne kadar ayrıldığına örnek D10 testidir."},
 "H1": {"olcum": "olculdu", "aciklama": "Alan silinmiş ya da adı değişmişse ifade boş gelir. Alan set analysis içindeyse durum daha tehlikelidir: Qlik koşulu sessizce yok sayar ve filtresiz toplamı gösterir.", "yanlis": "Sum({<EskiAlan={1}>} Tutar)", "dogru": "Alan adını düzelt: Sum({<YeniAlan={1}>} Tutar)", "sonuc": "Olmayan alanla yazılan set {T32|0} verdi: filtre hiç uygulanmadı, sözdizimi denetimi de uyarmadı."},
@@ -1170,7 +1170,7 @@ async function adim(ad, f) {
     "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
     "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
    },
-   "sonuc": "Range içindeki hesapların süresi ölçülmedi; ölçüm için P33 ve P34 testleri eklendi. Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü.",
+   "sonuc": "İlk ölçümde RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Yalnız filtresi farklı dört düz toplamda fark ölçülemeyecek kadar küçüktü (P33). Tamamen farklı hesaplar ve pivot kalıbı henüz ölçülmedi (P40-P42). Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü.",
    "veri": "",
    "tablolar": [],
    "kanit": []
@@ -1602,12 +1602,12 @@ async function adim(ad, f) {
   },
   "C3": {
    "olcum": "kismen",
-   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Yazım, boyutlar ve seçim birebir aynıysa ikinci nesne sonucu önbellekten alır; bir boşluk farkı bile yeniden hesaplatır.",
+   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Aggr birebir aynı yazılmışsa Qlik ara tabloyu aynı seçimde bir kez kurar; dışındaki hesap farklı olsa da öteki ifade onu önbellekten alır. Bir boşluk farkı bile yeniden hesaplatır.",
    "ornek": {
     "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)",
     "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)"
    },
-   "sonuc": "Birden çok nesnedeki yük ölçülmedi. G1 testinde birebir kopya, farklı boşluklu kopyadan 1.774 kat hızlı geldi.",
+   "sonuc": "İki ağır Aggr'ın toplamı, parçaları önce ayrı nesnelerde hesaplanmışsa yaklaşık 40 kat hızlı geldi (P35). Parçaları master measure yapmak aynı sonucu verdi (P38); kazanç master measure'dan değil, aynı yazımdan geliyor. Aynı Aggr tek ifadede iki kez yazılınca süre artmadı (P36). Ölçüm boyutsuz nesnede yapıldı. G1 testinde birebir kopya, farklı boşluklu kopyadan 1.774 kat hızlı geldi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -5049,7 +5049,7 @@ async function adim(ad, f) {
     "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)",
     "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde"
    },
-   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P39 testleri bunun için eklendi.",
+   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Aggr'sız hesapta önbellek yalnız nesnenin tamamı aynıysa tuttu: boyut, yandaki ölçü ya da sayı biçimi değişince yeniden hesaplandı (P37, P39).",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -7097,7 +7097,7 @@ async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir 
 
 /** Script'in oluşturması gereken tablolar ve satır sayıları */
 const KUCUK = { Satis: 6, SonDurum: 4, Kod: 3, KodMetin: 3, UzunNo: 2, Saatli: 2, Hafta: 4, Kart: 3, Hareket: 3, MusteriG: 3, SiparisG: 4, Izin: 3, Siralama: 4, Sehir: 4, Kur: 1, Kurus: 999999 };
-const buyuk = (n) => ({ Sayac: 5000, UrunB: 5000, SiparisB: Math.ceil(n / 4), Detay: n, Karisik: n, Sirali: n });
+const buyuk = (n) => ({ Sayac: 5000, UrunB: 5000, Kategori: 2500, Bolum: 1250, SiparisB: Math.ceil(n / 4), Detay: n, Karisik: n, Sirali: n });
 /** testler2.json tabloları kendisi tarif eder; ilk testinki yukarıdadır. 'N' satır sayısı, '>0' dolu olsun yeter */
 const satirCoz = (o, n) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { N: n, 'N/4': Math.ceil(n / 4), 'N*2': 2 * n }[v] ?? v]));
 const beklenenTablolar = (t, n, hizVar) => ({ ...(t.tablolar ? t.tablolar.dogruluk : KUCUK), ...(hizVar ? (t.tablolar ? satirCoz(t.tablolar.hiz, n) : buyuk(n)) : {}) });
@@ -7226,17 +7226,28 @@ async function hiz(doc, t) {
   const adlar = Object.keys(t.v);
   const sure = Object.fromEntries(adlar.map((a) => [a, []]));
   const son = {};
+  let secimNo = 0;
   for (let i = 0; i < TEKRAR; i++) {
     // sıra her turda döner: hep ilk ölçülenin dezavantajlı olmaması için
     for (let k = 0; k < adlar.length; k++) {
       const a = adlar[(k + i) % adlar.length];
       await yeniDurum(doc);
+      // seçim: kayıtları gerçekten daraltan, her seferinde bir değer farklı bir seçim. dahil: seçimin süresi de sayılır
+      const z = t.secim?.[a];
+      const alan = z && (await doc.getField(z.alan));
+      let secimSuresi = 0;
+      if (z) {
+        const t0 = ms();
+        if (!(await alan.select(`<=${(z.sinir === 'N/8' ? Math.floor(yapi.satir / 8) : z.sinir) + ++secimNo}`))) throw new Error(`${z.alan} alanında seçim yapılamadı`);
+        if (z.dahil) secimSuresi = ms() - t0;
+      }
       // tekrar: ifade aynı seçimde ikinci kez hesaplanır, ikincisi ölçülür (önbellek kullanılabiliyor mu)
       if (t.tekrar) await olc(doc, t.v[a], t.boyutlu);
       // önce: ölçülecek ifadeden önce aynı seçimde başka nesnelerde hesaplanacak ifadeler (hangisi önbelleği dolduruyor)
       for (const x of t.once?.[a] || []) await olc(doc, x, Array.isArray(x));
       const r = await olc(doc, t.v[a], t.boyutlu, t.tekrar || t.once ? '' : ` /*${sayac}*/`);
-      sure[a].push(r.sure);
+      sure[a].push(r.sure + secimSuresi);
+      if (z) await alan.clear();
       son[a] = r;
     }
   }
@@ -7286,6 +7297,12 @@ async function main() {
   const ek = testNo === '2' ? '2' : '';
   const veriDosyasi = `test-veri${ek}.qvs`;
   sonucDosyasi = ek ? 'kural-testi-2-sonuc.txt' : 'kural-testi-sonuc.txt';
+  // --yalniz P33,P40-P44: yalnız bu hız testleri; sonuç ayrı dosyaya yazılır, tam koşunun sonucu bozulmaz
+  const yi = arg.indexOf('--yalniz');
+  const yalniz = yi >= 0 ? arg.splice(yi, 2)[1] : undefined;
+  if (yi >= 0 && !/^P\d+(-P\d+)?(,P\d+(-P\d+)?)*$/.test(yalniz || '')) throw new Error("--yalniz'dan sonra test numaralarını yazın. Örnek: --yalniz P40-P44");
+  const secili = (id) => !yalniz || yalniz.split(',').some((x) => { const [a, b = a] = x.split('-').map((y) => Number(y.slice(1))); const n = Number(/^P(\d+)/.exec(id)?.[1]); return n >= a && n <= b; });
+  if (yalniz) sonucDosyasi = `kural-testi-secili${ek ? '-2' : ''}-sonuc.txt`;
   const [ortamId, satirArg] = arg;
   const cfg = loadConfig();
   const ortam = ortamId ? cfg.ortamlar.find((o) => o.id === ortamId) : undefined;
@@ -7295,6 +7312,12 @@ async function main() {
   let satir = satirArg === undefined ? 5000000 : Number(satirArg);
   if (!Number.isInteger(satir) || satir < 0) throw new Error(`Satır sayısı geçersiz: ${satirArg}`);
   const testler = JSON.parse(fs.readFileSync(path.join(__dirname, `testler${ek}.json`), 'utf8'));
+  if (yalniz) {
+    testler.hiz = testler.hiz.filter((x) => secili(x.id));
+    if (!testler.hiz.length) throw new Error(`${yalniz} için hız testi yok.`);
+    Object.assign(testler, { dogruluk: [], bellek: [], onbellek: undefined });
+  }
+  if (yalniz && !satir) throw new Error('--yalniz hız testleri içindir, satır sayısı 0 olamaz.');
   if (satir > 0 && satir < (testler.enAzSatir || 0)) throw new Error(`Bu test için satır sayısı en az ${bin(testler.enAzSatir)} olmalı (ya da 0).`);
   let script = '';
   if (!appId) {
@@ -7381,6 +7404,10 @@ async function main() {
           yaz(`${x.id}  HATA: ${e.message}`);
         }
       }
+    }
+    if (Object.keys(yapi.hiz || {}).length) {
+      yaz('\n=== KISA ÖZET === (ortanca süre, ms)\n');
+      for (const [id, v] of Object.entries(yapi.hiz)) for (const [a, o] of Object.entries(v)) yaz(`${id}  ${String(o.ms).padStart(6)}  ${a}`);
     }
     yapi.bitti = true;
   } catch (e) {
@@ -7560,13 +7587,13 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package-lock.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "qlik-ifade-denetim",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "license": "UNLICENSED",
       "workspaces": [
         "web",
@@ -14388,7 +14415,7 @@ function askHidden(q) {
     },
     "server": {
       "name": "qid-server",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "dependencies": {
         "@nestjs/common": "^11.2.12",
         "@nestjs/core": "^11.2.12",
@@ -14436,7 +14463,7 @@ function askHidden(q) {
     },
     "web": {
       "name": "qid-web",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "dependencies": {
         "react": "^19.3.1",
         "react-dom": "^19.3.1"
@@ -15195,7 +15222,7 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "private": true,
   "description": "Qlik Sense app'lerindeki ifadeleri veri yüklemeden okur, ayrıştırır ve 100 kuralla denetler",
   "license": "UNLICENSED",
@@ -15290,6 +15317,7 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 npm run build
 node kural-testi.js test            # ortam id'si
 node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
+node kural-testi.js test 10000000 --yalniz P40-P45   # yalnız seçilen hız testleri
 node kural-testi.js test 5000000 --test 2   # ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
 ```
 
@@ -15474,11 +15502,17 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 
-**Önbellek ve benzer ifadeler:** birebir aynı ifadenin ikinci kez önbellekten geldiği ölçüldü. `hesap1 + hesap2` yazımının, parçaları önceden hesaplanmışsa önbellekten gelip gelmediği ise belirsizdir; P35 (düz yazım), P36 (tek ifadede tekrar), P37 (aynı hesap farklı boyutla), P38 (master measure toplamı) ve P39 (yanındaki ölçü ya da sayı biçimi değişince) bunu ölçer. Sonuç gelene kadar uygulama ifadeyi hız için parçalamayı önermez.
+**Önbellek ve benzer ifadeler (10M satır, Engine 12.2386.21, ilk ölçüm):**
+
+- Aggr'ın ara tablosu, birebir aynı yazılmışsa başka bir ifadenin içinde de önbellekten gelir (P35). Parçaları master measure yapmanın ayrı bir etkisi yok, kazanç aynı yazımdan geliyor (P38). Bu yüzden C3, ortak Aggr'ı tek değişkene almayı önerir; yazımı farklıysa iki nesne yeter, aynıysa ayardaki sınır geçerlidir.
+- Aggr'sız ölçüde önbellek yalnız nesnenin tamamı aynıysa tuttu: başka boyut, yandaki ölçü ya da sayı biçimi yeniden hesaplattı (P37, P39). Bu yüzden Aggr'sız ifadeyi hız için parçalamak önerilmez.
+- Açık olanlar: Aggr'sız ağır parçaların toplamı (P43) ve boyutlu grafikte ortak Aggr (P44).
+- P45, kayıtları yarıya indiren bir seçimden sonra kayıt bulma süresini hesaptan ayırır: aynı tablodaki alan, bağlı büyük tablo ve üç tablo öteden seçim.
+
 
 **Range fonksiyonları, A15 (1.11):**
 
-- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. Süre farkı henüz ölçülmedi; `testler.json` içindeki P33 ve P34 bunu ölçer.
+- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. RangeOnly'de seçilmeyen ağır hesabın da çalıştığı ölçüldü (P34); yalnız filtresi farklı düz toplamlarda belirgin fark görülmedi (P33). Henüz ölçülmeyenler: P40 (tamamen farklı hesaplar), P41 ve P42 (pivot kalıbı). Pivot testleri genel toplam satırını ölçer, ara toplamı ölçmez.
 - **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
 - **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
 - **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.
@@ -15606,7 +15640,7 @@ QMC > Certificates > Export (Platform-independent PEM, şifresiz) ile alınan `r
 <<<<<<<<<< BUNDLE FILE: server/package.json >>>>>>>>>>
 {
   "name": "qid-server",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "private": true,
   "description": "qlik-ifade-denetim backend: app'leri veri yüklemeden okur, ifadeleri denetler, arayüzü sunar (NestJS)",
   "scripts": {
@@ -20298,8 +20332,24 @@ class Denetim {
     }
     for (const l of aggr.values()) {
       const n = new Set(l.map((x) => x.i.nesne.id));
-      if (n.size < this.lim.aggrNesne) continue;
-      for (const { i, d } of l) this.bulgu('C3', i, d, `Aynı Aggr ${n.size} nesnede hesaplanıyor.`, { ilgili: [...n].filter((x) => x !== i.nesne.id), is: { tur: 'Özet tablo', not: 'Hesap seçimden bağımsız: script’te Group By ile özet tablo kur.', alanlar: this.aggrBoyutlari(d), toplam: d } });
+      // Ölçüldü (P35, P38): birebir aynı yazılan Aggr, başka bir ifadenin içinde de yeniden hesaplanmıyor. Yazım farkı bunu bozar.
+      const yazim = new Map<string, number>();
+      for (const { i, d } of l) yazim.set(this.kaynak(d, i), (yazim.get(this.kaynak(d, i)) ?? 0) + 1);
+      const farkli = yazim.size > 1 && new Set(l.map((x) => x.i.anlam)).size > 1;
+      if (n.size < this.lim.aggrNesne && !(farkli && n.size > 1)) continue;
+      const ortak = [...yazim].sort((x, y) => y[1] - x[1])[0][0];
+      const oneri = (i: Ifade, d: Fn): Oneri[] | undefined =>
+        this.degiskenden(i, d)
+          ? undefined
+          : [{
+              parcalar: [
+                { ad: 'Değişken vOrtakAggr', metin: ortak },
+                { ad: 'İfadede', metin: this.degistir({ s: 0, e: i.acik.metin.length }, i, [{ s: d.s, e: d.e, yeni: '$(vOrtakAggr)' }]).replace(/^=\s*/, '') },
+              ],
+              uyari: 'Rakam değişmez. Değişkeni başına = koymadan tanımlayın ve bu Aggr’ı kullanan bütün nesnelerde kullanın; Aggr’ın dışındaki hesap her nesnede farklı olabilir. Önbellek kazancı aynı seçimde geçerlidir ve boyutsuz nesnede ölçüldü.',
+            }];
+      const ek = farkli ? ` ${yazim.size} farklı yazımı var. Yazım birebir aynı olsaydı Qlik ara tabloyu bir kez kurup öteki nesnelerde önbellekten alabilirdi.` : '';
+      for (const { i, d } of l) this.bulgu('C3', i, d, `Aynı Aggr ${n.size} nesnede ${farkli ? 'kullanılıyor.' : 'hesaplanıyor.'}${ek}`, { oneriler: oneri(i, d), ilgili: [...n].filter((x) => x !== i.nesne.id), is: { tur: 'Özet tablo', not: 'Hesap seçimden bağımsız: script’te Group By ile özet tablo kur.', alanlar: this.aggrBoyutlari(d), toplam: d } });
     }
   }
 
@@ -20909,7 +20959,7 @@ export const KURALLAR: Kural[] = [
   {"id": "B6", "grup": "Metin ve alan birleştirme", "ad": "Concat(distinct) içinde gereksiz sıralama alanı", "onem": "uyari", "tur": "dogruluk", "ornek": "Concat(distinct Urun, ',', KayitNo)", "etki": "Tekrarlar ürün ve kayıt no çiftine göre elenir; aynı ürün defalarca yazılır", "aksiyon": "Sıralama alanını kaldır ya da her değer için tek olan bir sıra alanı kullan"},
   {"id": "C1", "grup": "Aggr", "ad": "Boyutta Aggr", "onem": "uyari", "tur": "hiz", "ornek": "=Aggr(Rank(Sum(X)), Sube)", "etki": "Boyut için bellekte ara tablo kurulur", "aksiyon": "Sınıf seçime göre değişmiyorsa script’te Group By ile kolon yap; değişiyorsa kalabilir"},
   {"id": "C2", "grup": "Aggr", "ad": "İç içe Aggr", "onem": "kritik", "tur": "hiz", "ornek": "Sum(Aggr(Max(Aggr(Sum(X),A,B)),A))", "etki": "Ara tablo içinde ara tablo kurulur; bellek ve süre hızla artar", "aksiyon": "İç hesabı script’te özet tabloya al"},
-  {"id": "C3", "grup": "Aggr", "ad": "Aynı Aggr birçok nesnede", "onem": "uyari", "tur": "hiz", "ornek": "aynı Aggr(Sum(X), Musteri)", "etki": "Ağır hesap bütün sayfaya yayılır; değişiklik her nesnede yapılır", "aksiyon": "Seçimden bağımsızsa özet tablo kur; değilse tek değişkenden, birebir aynı yazımla kullan"},
+  {"id": "C3", "grup": "Aggr", "ad": "Aynı Aggr birçok nesnede", "onem": "uyari", "tur": "hiz", "ornek": "aynı Aggr(Sum(X), Musteri)", "etki": "Ağır hesap bütün sayfaya yayılır; değişiklik her nesnede yapılır", "aksiyon": "Seçimden bağımsızsa özet tablo kur; değilse Aggr parçasını tek değişkene al, bütün nesnelerde birebir aynı kullan"},
   {"id": "C4", "grup": "Aggr", "ad": "Gereksiz Aggr", "onem": "uyari", "tur": "hiz", "ornek": "Sum(Aggr(Sum(X), Musteri))", "etki": "Boşuna ara tablo kurulur", "aksiyon": "Aggr’ı kaldır: Sum(X)"},
   {"id": "C5", "grup": "Aggr", "ad": "Ortalama için Aggr", "onem": "uyari", "tur": "hiz", "ornek": "Avg(Aggr(Sum(Tutar), SiparisNo))", "etki": "Sipariş sayısı kadar satırlı ara tablo kurulur", "aksiyon": "Oran yaz: Sum(Tutar)/Count(distinct SiparisNo). Anahtar alan boş olabiliyorsa rakam değişir: Aggr boş anahtarı da sayar; paydayı (Count(distinct SiparisNo)+If(NullCount(SiparisNo)>0,1,0)) yaz"},
   {"id": "C6", "grup": "Aggr", "ad": "Genel toplam için Aggr", "onem": "uyari", "tur": "dogruluk", "ornek": "Sum(X)/Aggr(NODISTINCT Sum(X), Bolge)", "etki": "Toplam satırı yanlış ya da boş gelir; üst toplam için ara tablo da kurulur", "aksiyon": "TOTAL kullan: Sum(X)/Sum(TOTAL <Bolge> X)"},
@@ -24790,6 +24840,16 @@ describe('nesneler arası', () => {
   });
   it('G3 kalıp', () => expect(kurallar([n('a', "Sum({<Durum={'Açık'}>} X)", 'a'), n('b', "Sum({<Durum={'Kapalı'}>} X)", 'b')])).toEqual(['G3']));
   it('G4 aynı başlık', () => expect(kurallar([n('a', 'Sum(X)/Sum(Y)'), n('b', 'Sum(X)/Sum(A)', 'ORAN')])).toEqual(['G4']));
+  it('C3: ortak Aggr değişkene alınır; farklı yazılmışsa iki nesne yeter', () => {
+    const c3 = (...x: string[]) => denetle(ic(x.map((y, k) => n('n' + k, y, 't' + k)))).bulgular.filter((b) => b.kural === 'C3');
+    const l = c3('Max(Aggr(Sum(X), Sube))', 'Min(Aggr( Sum(X), Sube )) / 2');
+    expect(l).toHaveLength(2);
+    expect(l[1].aciklama).toContain('2 farklı yazımı var');
+    expect(l[1].oneriler![0].parcalar.map((p) => p.metin)).toEqual(['Aggr(Sum(X), Sube)', 'Min($(vOrtakAggr)) / 2']);
+    // aynı yazılmış iki nesne ve bütünü aynı olan ifadeler (G1) bulgu değil
+    expect(c3('Max(Aggr(Sum(X), Sube))', 'Min(Aggr(Sum(X), Sube)) / 2')).toEqual([]);
+    expect(c3('Max(Aggr(Sum(X), Sube))', 'Max(Aggr( Sum(X), Sube ))')).toEqual([]);
+  });
   it('C3 aynı Aggr', () => {
     const l = ['a', 'b', 'c'].map((i) => n(i, `Max(Aggr(Sum(X), Sube))+${i.charCodeAt(0)}`, i));
     expect(kurallar(l)).toEqual(['C3']);
@@ -26120,7 +26180,7 @@ function onayla(referans) {
 /* ---------- Kanıt dosyası (uygulamanın bilgi ekranı okur) ---------- */
 /** Ölçülerin rolü, sırayla: h hatalı ya da yavaş yazım, d doğru yazım, r karşılaştırma için, - bu kuralda gösterme */
 const ROL = {
-  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', P39: 'rrrr', // davranış ölçümü, hatalı/doğru yazım yok
+  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', P39: 'rrrr', P40: 'rrrrr', P41: 'hr', P43: 'rrr', P44: 'rrrrr', P45: 'rrrrrrr', // davranış ölçümü, hatalı/doğru yazım yok
  
   T01: 'hd', T02: 'rh', T04: 'rhd', T05: 'dh', T06: 'hh', T10: 'hhhh', T11: 'dh', T13: 'hdr', T14: 'hdrr', T15b: 'd', T20: 'hr', T22: 'dhrr', T24: 'hdr', T26: 'hdr', T27: 'hdd', T29: 'rh', T31: 'd',
   T34: 'dh', T36: 'rhr', 'T37/A8': 'hd-', 'T37/A9': '--h', T40: 'rhd', T45: 'hrd', T47: 'd', T48: 'hr', T49: 'hdd', T51: 'hdr', T53: 'hdr', T59: 'hhhd', 'T11/G3': 'd-', 'T16/I6': 'r',
@@ -26445,8 +26505,15 @@ LOAD RecNo() as Sayac AutoGenerate 5000;
 UrunB:
 LOAD RecNo()-1 as B_UrunNo,
      If(Mod(RecNo(),10)=0,'Kredi ','Mevduat ') & RecNo() as B_UrunAd,
-     1+Mod(RecNo(),50) as B_FiyatUrun
+     1+Mod(RecNo(),50) as B_FiyatUrun,
+     Mod(RecNo(),2500) as B_KategoriNo
 AutoGenerate 5000;
+
+// Detay tablosuna üç bağlantı uzakta: Detay > UrunB > Kategori > Bolum (P45)
+Kategori:
+LOAD RecNo()-1 as B_KategoriNo, Mod(RecNo(),1250) as B_BolumNo AutoGenerate 2500;
+Bolum:
+LOAD RecNo()-1 as B_BolumNo, RecNo() as B_BolumSira AutoGenerate 1250;
 
 SiparisB:
 LOAD RecNo() as B_SiparisNo, RecNo() as B_SiparisKopya
@@ -26712,7 +26779,13 @@ CONCATENATE (KpiDeger) LOAD 'Adet' as K_Ad, B_Adet as K_Deger RESIDENT Detay;
   {"id":"P36","kural":"G2","ad":"Aynı ağır hesap tek ifadede bir kez / iki kez","v":{"Bir kez":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","İki kez":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2 + Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"},"once":{},"okuma":"İki kez yazılan yaklaşık iki kat sürüyorsa Qlik ifadenin içindeki tekrarı bir kez hesaplamıyor demektir."},
   {"id":"P37","kural":"G2","ad":"Aynı master measure başka boyutla önceden hesaplanmışsa","boyutlu":1,"v":{"Baştan":["B_YilAy","ana:KT Hesap 3"],"Önce boyutsuz hesaplanmış":["B_YilAy","ana:KT Hesap 3"],"Önce başka boyutla hesaplanmış":["B_YilAy","ana:KT Hesap 3"],"Önce aynı boyutla hesaplanmış":["B_YilAy","ana:KT Hesap 3"]},"once":{"Önce boyutsuz hesaplanmış":["ana:KT Hesap 3"],"Önce başka boyutla hesaplanmış":[["B_Durum","ana:KT Hesap 3"]],"Önce aynı boyutla hesaplanmış":[["B_YilAy","ana:KT Hesap 3"]]},"ayni":1,"okuma":"Başka boyutla hesaplanmış olan \"baştan\" kadar uzunsa önbellek boyutlara bağlı demektir."},
   {"id":"P38","kural":"G2","ad":"Master measure toplamı, parçaların önbelleğini kullanıyor mu","v":{"Baştan":"[KT Hesap 1] + [KT Hesap 2]","Parçaları önce hesaplanmış":"[KT Hesap 1] + [KT Hesap 2]"},"once":{"Parçaları önce hesaplanmış":["ana:KT Hesap 1","ana:KT Hesap 2"]},"ayni":1,"okuma":"Parçaları önce hesaplananlar \"baştan\" kadar uzunsa parçalar yeniden hesaplanıyor; birkaç milisaniyeyse önbellekten geliyor demektir."},
-  {"id":"P39","kural":"G2","ad":"Önbellek tek ifade için mi, bütün nesne için mi tutuluyor","boyutlu":1,"v":{"Baştan":["B_YilAy","Count(distinct B_MusteriNo)"],"Önce yanında ikinci ölçüyle":["B_YilAy","Count(distinct B_MusteriNo)"],"Önce farklı sayı biçimiyle":["B_YilAy","Count(distinct B_MusteriNo)"],"Önce birebir aynı nesneyle":["B_YilAy","Count(distinct B_MusteriNo)"]},"once":{"Önce yanında ikinci ölçüyle":[["B_YilAy","Sum(B_Tutar) || Count(distinct B_MusteriNo)"]],"Önce farklı sayı biçimiyle":[["B_YilAy","bicim:Count(distinct B_MusteriNo)"]],"Önce birebir aynı nesneyle":[["B_YilAy","Count(distinct B_MusteriNo)"]]},"ayni":1,"okuma":"İkinci ölçüyle hesaplanmış olan \"baştan\" kadar uzunsa önbellek ifade ifade değil, nesnenin tamamı için tutuluyor demektir; o zaman ifadeyi parçalamak hız kazandırmaz."}
+  {"id":"P39","kural":"G2","ad":"Önbellek tek ifade için mi, bütün nesne için mi tutuluyor","boyutlu":1,"v":{"Baştan":["B_YilAy","Count(distinct B_MusteriNo)"],"Önce yanında ikinci ölçüyle":["B_YilAy","Count(distinct B_MusteriNo)"],"Önce farklı sayı biçimiyle":["B_YilAy","Count(distinct B_MusteriNo)"],"Önce birebir aynı nesneyle":["B_YilAy","Count(distinct B_MusteriNo)"]},"once":{"Önce yanında ikinci ölçüyle":[["B_YilAy","Sum(B_Tutar) || Count(distinct B_MusteriNo)"]],"Önce farklı sayı biçimiyle":[["B_YilAy","bicim:Count(distinct B_MusteriNo)"]],"Önce birebir aynı nesneyle":[["B_YilAy","Count(distinct B_MusteriNo)"]]},"ayni":1,"okuma":"İkinci ölçüyle hesaplanmış olan \"baştan\" kadar uzunsa önbellek ifade ifade değil, nesnenin tamamı için tutuluyor demektir; o zaman ifadeyi parçalamak hız kazandırmaz."},
+  {"id":"P40","kural":"A15","ad":"RangeSum içinde birbirinden tamamen farklı üç hesap","v":{"Yalnız 1. hesap":"Max(Aggr(Sum(B_Tutar), B_MusteriNo))","Yalnız 2. hesap":"Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy))","Yalnız 3. hesap":"Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)","RangeSum(1, 2, 3)":"RangeSum(Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo))","1 + 2 + 3":"Max(Aggr(Sum(B_Tutar), B_MusteriNo)) + Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)) + Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)"},"okuma":"RangeSum süresi üç hesabın tek tek sürelerinin toplamına yakınsa üçü de sırayla, en ağır olanınkine yakınsa üçü birden aynı anda çalışıyor demektir. \"1 + 2 + 3\" ile aynıysa RangeSum'ın kendisi ek yük getirmiyor."},
+  {"id":"P41","kural":"A15","ad":"Pivot kalıbı: satırlar tamamen farklı hesaplar","boyutlu":1,"v":{"Toplam satırında RangeSum":["=ValueList('A','B','C')","If(Dimensionality()=0, RangeSum(Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)), Pick(Match(ValueList('A','B','C'),'A','B','C'), Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)))"],"Yalnız detay":["=ValueList('A','B','C')","Pick(Match(ValueList('A','B','C'),'A','B','C'), Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo))"]},"okuma":"Aradaki fark, toplam satırı için formülleri yeniden yazmanın bedelidir. Fark yoksa Qlik aynı hesabı ikinci kez çalıştırmıyor demektir. Yalnız detayda toplam boştur, sonuçlar bu yüzden farklı görünür."},
+  {"id":"P42","kural":"A15","ad":"Pivot kalıbı: satırlar yalnız filtreyle ayrılıyor","boyutlu":1,"v":{"Toplam satırında RangeSum":["B_Durum","If(Dimensionality()=0, RangeSum(Sum({<B_Durum*={'Açık'}>} B_Tutar), Sum({<B_Durum*={'Kapalı'}>} B_Tutar), Sum({<B_Durum*={'Beklemede'}>} B_Tutar), Sum({<B_Durum*={'İptal'}>} B_Tutar)), Sum(B_Tutar))"],"Düz toplam":["B_Durum","Sum(B_Tutar)"]},"ayni":1},
+  {"id":"P43","kural":"G2","ad":"Aggr'sız iki ağır hesabın toplamı parçaların önbelleğini kullanıyor mu","v":{"Baştan":"Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))","Parçaları önce ayrı hesaplanmış":"Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))","Birebir aynısı ikinci kez":"Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))"},"once":{"Parçaları önce ayrı hesaplanmış":["Count(distinct B_KodA&'|'&B_KodB)","Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))"],"Birebir aynısı ikinci kez":["Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))"]},"ayni":1,"okuma":"P35'te Aggr'lı parçalar yeniden hesaplanmadı. Burada parçaları önce hesaplanan \"baştan\" kadar uzunsa kazanç yalnız Aggr'a özgüdür."},
+  {"id":"P44","kural":"C3","ad":"Boyutlu grafikte aynı Aggr başka bir ifadenin içinde","boyutlu":1,"v":{"Baştan":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce aynı boyutla hesaplanmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce boyutsuz hesaplanmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce başka boyutla hesaplanmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"],"Parça önce farklı boşlukla yazılmış":["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2"]},"once":{"Parça önce aynı boyutla hesaplanmış":[["B_YilAy","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"]],"Parça önce boyutsuz hesaplanmış":["Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"],"Parça önce başka boyutla hesaplanmış":[["B_DurumGrup","Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))"]],"Parça önce farklı boşlukla yazılmış":[["B_YilAy","Max( Aggr( Sum( B_Tutar ), B_MusteriNo, B_YilAy ) )"]]},"ayni":1,"okuma":"\"Baştan\"a göre çok kısa olanlarda Aggr'ın ara tablosu önbellekten geliyor demektir."},
+  {"id":"P45","kural":"mimari","ad":"Seçimden sonra kayıt bulma süresi","boyutlu":1,"oynak":1,"v":{"Seçim yok":["B_YilAy","Sum(B_Tutar)"],"Aynı tablo: seçim + ilk grafik":["B_YilAy","Sum(B_Tutar)"],"Aynı tablo: aynı seçimde sonraki grafik":["B_YilAy","Sum(B_Tutar)"],"Bağlı büyük tablo: seçim + ilk grafik":["B_YilAy","Sum(B_Tutar)"],"Bağlı büyük tablo: aynı seçimde sonraki grafik":["B_YilAy","Sum(B_Tutar)"],"Üç tablo öteden: seçim + ilk grafik":["B_YilAy","Sum(B_Tutar)"],"Üç tablo öteden: aynı seçimde sonraki grafik":["B_YilAy","Sum(B_Tutar)"]},"secim":{"Aynı tablo: seçim + ilk grafik":{"alan":"B_MusteriNo","sinir":100000,"dahil":1},"Aynı tablo: aynı seçimde sonraki grafik":{"alan":"B_MusteriNo","sinir":100000},"Bağlı büyük tablo: seçim + ilk grafik":{"alan":"B_SiparisKopya","sinir":"N/8","dahil":1},"Bağlı büyük tablo: aynı seçimde sonraki grafik":{"alan":"B_SiparisKopya","sinir":"N/8"},"Üç tablo öteden: seçim + ilk grafik":{"alan":"B_BolumSira","sinir":625,"dahil":1},"Üç tablo öteden: aynı seçimde sonraki grafik":{"alan":"B_BolumSira","sinir":625}},"once":{"Aynı tablo: aynı seçimde sonraki grafik":[["B_DurumGrup","Sum(B_Adet)"]],"Bağlı büyük tablo: aynı seçimde sonraki grafik":[["B_DurumGrup","Sum(B_Adet)"]],"Üç tablo öteden: aynı seçimde sonraki grafik":[["B_DurumGrup","Sum(B_Adet)"]]},"okuma":"Aynı seçimin iki satırı arasındaki fark, kayıtları bulmanın süresidir. Seçimler kayıtların yaklaşık yarısını bırakır; grafik aynı, önbellekten gelmez."}
  ],
  "anaOlcu":{"KT Hesap 1":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","KT Hesap 2":"Min(Aggr(Avg(B_Tutar), B_MusteriNo, B_YilAy))","KT Hesap 3":"Count(distinct B_MusteriNo)"},
  "onbellek":{"ifade":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","bosluklu":"Max( Aggr( Sum( B_Tutar ), B_MusteriNo, B_YilAy ) )","aciklamali":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) // not"},
@@ -26988,7 +27061,7 @@ if (written + skipped === 0) {
 <<<<<<<<<< BUNDLE FILE: web/package.json >>>>>>>>>>
 {
   "name": "qid-web",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "private": true,
   "type": "module",
   "scripts": {
