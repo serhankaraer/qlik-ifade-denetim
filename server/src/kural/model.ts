@@ -1,4 +1,4 @@
-import type { Model } from '../tipler';
+import type { Model, ModelAlani } from '../tipler';
 
 export interface Adim {
   a: string;
@@ -9,7 +9,7 @@ export interface Adim {
 
 /** Veri modeli: alan → tablo, tablolar arası bağlar */
 export class ModelGrafi {
-  private readonly alan = new Map<string, { tablolar: string[]; farkli: number }>();
+  private readonly alan = new Map<string, ModelAlani>();
   /** seçimden bağımsız toplam script'e ancak section access yoksa taşınır; bilinmiyorsa var sayılır */
   readonly yetkisiz: boolean;
   private readonly satir = new Map<string, number>();
@@ -18,9 +18,9 @@ export class ModelGrafi {
 
   constructor(m: Model) {
     this.yetkisiz = m.sectionAccess === false;
-    for (const t of m.tablolar) this.satir.set(t.ad, t.satir);
+    for (const t of m.tablolar) t.satir !== undefined && this.satir.set(t.ad, t.satir);
     for (const f of m.alanlar) {
-      this.alan.set(f.ad, { tablolar: f.tablolar, farkli: f.farkli });
+      this.alan.set(f.ad, f);
       this.kucuk.set(f.ad.toLocaleLowerCase('tr'), f.ad);
       for (const a of f.tablolar)
         for (const b of f.tablolar) {
@@ -45,6 +45,16 @@ export class ModelGrafi {
   }
   farkli(ad: string): number | undefined {
     return this.alan.get(ad)?.farkli;
+  }
+  sayisal(ad: string): boolean | undefined {
+    return this.alan.get(ad)?.sayisal;
+  }
+  tarihTuru(ad: string): ModelAlani['tarih'] {
+    return this.alan.get(ad)?.tarih;
+  }
+  /** satır sayısı bilinmiyorsa boş sayılmaz */
+  bosTablo(t: string): boolean {
+    return this.satir.get(t) === 0;
   }
   satirSayisi(t: string): number {
     return this.satir.get(t) ?? 0;

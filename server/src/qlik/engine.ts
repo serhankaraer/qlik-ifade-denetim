@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import WebSocket from 'ws';
 import type { QlikConfig } from '../config';
 import { ac } from '../ifade/ac';
-import type { AppIcerik, HamDegisken, HamNesne, HamYerImi, Model } from '../tipler';
+import type { AppIcerik, HamDegisken, HamNesne, HamYerImi, Model, ModelAlani } from '../tipler';
 import { gecenMetinler, nesneleriCikar, yerImiCevir, type Kutuphane, type NesneAgaci } from './cikar';
 import { getirici, kullaniciBasligi, sertifikaOku, type Sertifika, type Yanit } from './istek';
 import type { AppKaydi, Kaynak } from './kaynak';
@@ -23,30 +23,34 @@ export async function sinirli<T, R>(l: T[], n: number, f: (x: T) => Promise<R>):
   return out;
 }
 
+const satirOku = (x: any) => (x === undefined || x === null || x === '' || !Number.isFinite(Number(x)) ? undefined : Number(x));
+/** Alan etiketleri: günler hem $date hem $timestamp, saatli değerler yalnız $timestamp taşır */
+const tarihOku = (t: any): ModelAlani['tarih'] => (!Array.isArray(t) || !t.length ? undefined : t.includes('$date') ? 'tarih' : t.includes('$timestamp') ? 'zaman' : 'degil');
+
 /** /data/metadata yanıtı → model. Sentetik ($Syn) ve sistem tabloları atılır. */
 export function modelCevir(d: any): Model {
   if (!Array.isArray(d?.fields) || !Array.isArray(d?.tables)) throw new Error('beklenmeyen yanıt (fields/tables yok)');
   const sistem = (t: any) => !!t.is_system || /^\$/.test(t.name);
-  const tablolar = d.tables.filter((t: any) => !sistem(t)).map((t: any) => ({ ad: String(t.name), satir: Number(t.no_of_rows) || 0 }));
+  const tablolar = d.tables.filter((t: any) => !sistem(t)).map((t: any) => ({ ad: String(t.name), satir: satirOku(t.no_of_rows) }));
   const var_ = new Set(tablolar.map((t: { ad: string }) => t.ad));
   return {
     tablolar,
-    alanlar: d.fields.map((f: any) => ({ ad: String(f.name), tablolar: (f.src_tables ?? []).map(String).filter((t: string) => var_.has(t)), farkli: Number(f.cardinal) || 0, sistem: f.is_system || undefined, bayt: typeof f.byte_size === 'number' ? f.byte_size : undefined, sayisal: typeof f.is_numeric === 'boolean' ? f.is_numeric : undefined })),
+    alanlar: d.fields.map((f: any) => ({ ad: String(f.name), tablolar: (f.src_tables ?? []).map(String).filter((t: string) => var_.has(t)), farkli: Number(f.cardinal) || 0, sistem: f.is_system || undefined, bayt: typeof f.byte_size === 'number' ? f.byte_size : undefined, sayisal: typeof f.is_numeric === 'boolean' ? f.is_numeric : undefined, tarih: tarihOku(f.tags) })),
     sectionAccess: typeof d.has_section_access === 'boolean' ? d.has_section_access : undefined,
   };
 }
 
 /** GetTablesAndKeys → model (yalnız modelOkuma=veriyle) */
 export function tablolardanModel(qtr: any[]): Model {
-  const alan = new Map<string, { ad: string; tablolar: string[]; farkli: number }>();
+  const alan = new Map<string, ModelAlani>();
   const tablolar = qtr.filter((t) => !t.qIsSynthetic && !String(t.qName).startsWith('$')).map((t) => {
     for (const f of t.qFields ?? []) {
-      const a = alan.get(f.qName) ?? { ad: String(f.qName), tablolar: [], farkli: 0 };
+      const a = alan.get(f.qName) ?? { ad: String(f.qName), tablolar: [], farkli: 0, tarih: tarihOku(f.qTags) };
       a.tablolar.push(String(t.qName));
       a.farkli = Math.max(a.farkli, Number(f.qnTotalDistinctValues) || 0);
       alan.set(f.qName, a);
     }
-    return { ad: String(t.qName), satir: Number(t.qNoOfRows) || 0 };
+    return { ad: String(t.qName), satir: satirOku(t.qNoOfRows) };
   });
   return { tablolar, alanlar: [...alan.values()] };
 }

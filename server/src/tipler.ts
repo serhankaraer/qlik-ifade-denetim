@@ -81,10 +81,13 @@ export interface ModelAlani {
   /** alanın değerlerinin bellekte kapladığı yer (byte_size) */
   bayt?: number;
   sayisal?: boolean;
+  /** $date / $timestamp etiketi; etiket okunamadıysa boş */
+  tarih?: 'tarih' | 'zaman' | 'degil';
 }
 export interface ModelTablosu {
   ad: string;
-  satir: number;
+  /** okunamadıysa boş */
+  satir?: number;
 }
 export interface Model {
   alanlar: ModelAlani[];
@@ -200,7 +203,7 @@ export interface Sonuc {
   bulgular: Bulgu[];
   modelIsleri: ModelIsi[];
   sayilar: Sayilar;
-  /** model okunamadıysa neden; D1, D7, D8, E1 ve H1'in alan kısmı atlanır */
+  /** model okunamadıysa neden; modele bakan kurallar atlanır */
   modelHata?: string;
   modelOzet?: { tablo: number; alan: number };
   cozulemeyen: number;
@@ -254,9 +257,9 @@ export interface Limitler {
   tabloKolon: number;
   /** I1: tablonun boyutunda bu kadar farklı değerden sonra */
   tabloDeger: number;
-  /** J1: alanda bu kadar farklı değerden sonra */
+  /** J1, J4: alanda bu kadar farklı değerden sonra */
   ayrintiDeger: number;
-  /** J3: anahtarda bu kadar farklı değerden sonra */
+  /** J3, D11: anahtarda bu kadar farklı değerden sonra */
   anahtarDeger: number;
 }
 export interface DenetimAyari {

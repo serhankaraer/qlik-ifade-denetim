@@ -18,12 +18,12 @@ export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Son
       <dl className="nerede">
         <dt>{n?.alan ? 'Tür' : 'Nesne'}</dt>
         <dd>
-          {n?.alan ? 'veri modeli alanı' : n?.tip} {n && (!n.grup || n.grup === 'anaNesne') && <code className="muted">{n.id}</code>}
+          {n?.alan ? `veri modeli ${n.tip === 'tablo' ? 'tablosu' : 'alanı'}` : n?.tip} {n && (!n.grup || n.grup === 'anaNesne') && <code className="muted">{n.id}</code>}
           {hubUrl && n && (!n.grup || n.grup === 'anaNesne') && n.id !== n.sayfaId && (
             <> <a href={nesneAdresi(hubUrl, s.app.id, n.id)} target="_blank" rel="noreferrer" title="Yalnız bu nesneyi Qlik'te açar">Nesneyi aç</a></>
           )}
         </dd>
-        {n?.alan ? (
+        {n?.alan && n.tip === 'tablo' ? null : n?.alan ? (
           <>
             <dt>{n.alan.tablolar.length > 1 ? 'Tablolar' : 'Tablo'}</dt>
             <dd>{n.alan.tablolar.join(', ')}</dd>
@@ -83,7 +83,7 @@ export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Son
       )}
       {!!b.ilgili?.length && (
         <>
-          <h4>{n?.alan ? 'Kullanıldığı nesneler' : 'Aynı durumdaki nesneler'} ({b.ilgili.length})</h4>
+          <h4>{n?.alan ? (n.tip === 'tablo' ? 'Alanlarını kullanan nesneler' : 'Kullanıldığı nesneler') : 'Aynı durumdaki nesneler'} ({b.ilgili.length})</h4>
           <ul>
             {b.ilgili.slice(0, 50).map((x) => (
               <li key={x}><button className="link" onClick={() => onNesne(x)}>{ad.get(x)?.baslik ?? x}</button> <span className="muted">{ad.get(x)?.sayfa}</span></li>

@@ -1,8 +1,8 @@
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
-  "description": "Qlik Sense app'lerindeki ifadeleri veri yüklemeden okur, ayrıştırır ve 53 kuralla denetler",
+  "description": "Qlik Sense app'lerindeki ifadeleri veri yüklemeden okur, ayrıştırır ve 74 kuralla denetler",
   "license": "UNLICENSED",
   "workspaces": ["web", "server"],
   "scripts": {

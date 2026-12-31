@@ -69,7 +69,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
       </div>
       {s.modelHata && (
         <div className="banner" title={s.modelHata}>
-          Veri modeli okunamadı. Modele bakan kurallar (D1, D7, D8, E1, E9, J1-J3 ve H1'in alan kontrolü) bu app'te çalışmadı ya da eksik çalıştı. Neden: {s.modelHata}
+          Veri modeli okunamadı. Modele bakan kurallar (D1, D7-D9, D11, B6, C9, E1, E9, J1-J5 ve H1'in alan kontrolü) bu app'te çalışmadı ya da eksik çalıştı. Neden: {s.modelHata}
         </div>
       )}
       {a.hata && <div className="banner">Son okuma hata verdi, eski sonuç gösteriliyor: {a.hata}</div>}
@@ -176,7 +176,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
               key={g.kural.id}
               sinif="sayfa"
               acik
-              bas={<><span className="kod">{g.kural.id}</span><b>{g.kural.ad}</b><span className="muted">{sayiYaz(g.l.length)} alan</span></>}
+              bas={<><span className="kod">{g.kural.id}</span><b>{g.kural.ad}</b><span className="muted">{sayiYaz(g.l.length)} {g.l[0].n.tip}</span></>}
               son={<span className="nw">{g.bayt > 0 && baytYaz(g.bayt)}</span>}
             >
               {() => (
@@ -189,10 +189,10 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
                         <li key={b.id} className={`bulgu ${b.id === secili ? 'on' : ''} ${b.bilincli ? 'bilincli' : ''}`} onClick={() => onSec(b)}>
                           <Onemli o={b.onem} kisa />
                           <div className="b-ic">
-                            <div className="b-ad"><b>{n.baslik}</b> <span className="muted">{n.alan?.tablolar.join(', ')}</span>{b.bilincli && <span className="rozet">bilinçli</span>}</div>
+                            <div className="b-ad"><b>{n.baslik}</b> {n.tip !== 'tablo' && <span className="muted">{n.alan?.tablolar.join(', ')}</span>}{b.bilincli && <span className="rozet">bilinçli</span>}</div>
                             {b.parca !== n.baslik && <code className="tek">{b.parca}</code>}
                           </div>
-                          <span className="muted small yer nw">{[`${sayiYaz(n.alan?.farkli)} farklı değer`, baytYaz(n.alan?.bayt)].filter(Boolean).join(' · ')}</span>
+                          <span className="muted small yer nw">{[n.tip === 'tablo' ? 'kayıt yok' : `${sayiYaz(n.alan?.farkli)} farklı değer`, baytYaz(n.alan?.bayt)].filter(Boolean).join(' · ')}</span>
                         </li>
                       )}
                     />
@@ -210,7 +210,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
                 <>
                   <span className="kod">{g.kural.id}</span>
                   <b>{kisaAd(g.kural)}</b>
-                  <span className="muted">{TUR_AD[g.kural.tur]} · {sayiYaz(g.nesne)} {g.bulgular[0]?.nesneId.startsWith('alan:') ? 'alan' : 'nesne'}</span>
+                  <span className="muted">{TUR_AD[g.kural.tur]} · {sayiYaz(g.nesne)} {g.bulgular[0]?.nesneId.startsWith('alan:tablo:') ? 'tablo' : g.bulgular[0]?.nesneId.startsWith('alan:') ? 'alan' : 'nesne'}</span>
                 </>
               }
               son={<Sayilar s={g.sayi} />}

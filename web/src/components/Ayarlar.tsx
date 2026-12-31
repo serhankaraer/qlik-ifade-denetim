@@ -6,8 +6,8 @@ import type { DenetimAyari, Limitler, Onem } from '../tipler';
 const LIMIT_AD: Record<keyof Limitler, [string, string]> = {
   tabloKolon: ['I1', 'Hesaplama koşulu istenen tablo: en az kolon'],
   tabloDeger: ['I1', 'Hesaplama koşulu istenen tablo: boyutunda en az farklı değer'],
-  ayrintiDeger: ['J1', 'Gerektiğinden ayrıntılı alan: en az farklı değer'],
-  anahtarDeger: ['J3', 'AutoNumber istenen metin anahtar: en az farklı değer'],
+  ayrintiDeger: ['J1, J4', 'Gerektiğinden ayrıntılı ya da geniş saklanan alan: en az farklı değer'],
+  anahtarDeger: ['J3, D11', 'AutoNumber istenen metin anahtar ve Aggr boyutu olan anahtar: en az farklı değer'],
   buyukTablo: ['D7', 'Boyut ile ölçü arasında büyük sayılan tablo: en az satır'],
   sabitAlan: ['E7', 'Set analysis’te sabit koşul: en az alan'],
   esitlemeDeger: ['E1', 'Alanı alana eşitleme: bundan çok farklı değer varsa'],
