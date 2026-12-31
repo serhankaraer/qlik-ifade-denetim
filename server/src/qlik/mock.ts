@@ -80,7 +80,7 @@ const OLAY: Model = {
 const APPLER: MockApp[] = [
   {
     id: '1c0a7f52-0001-4d3e-9a10-000000000001', ad: 'Tahsilat Panosu', stream: 'Operasyon', sahip: 'Ekip A', degistiren: 'ayse.y', dakikaOnce: 95, boyut: 812_000_000, model: TAHSILAT,
-    degiskenler: { vOlcu: 'Tutar', vTutar: "Sum({<DosyaDurum={'$1'}>} TahsilatTutari)", vToplam: '=Sum(TahsilatTutari)', vOran: '$(vTutar(Açık))/$(vToplam)', vYil: '2026', vRenk: "If(Sum(TahsilatTutari)>1000,Green(),Red())" },
+    degiskenler: { vOlcu: 'Tutar', vDonem: 'YTD', vTutar: "Sum({<DosyaDurum={'$1'}>} TahsilatTutari)", vToplam: '=Sum(TahsilatTutari)', vOran: '$(vTutar(Açık))/$(vToplam)', vYil: '2026', vRenk: "If(Sum(TahsilatTutari)>1000,Green(),Red())" },
     anaOlculer: [
       { id: 'mo1', ad: 'Borç', ifade: 'Sum(BorcTutari)' },
       { id: 'mo2', ad: 'Açık borç', ifade: "Sum(If(DosyaDurum='Açık', BorcTutari))" },
@@ -111,6 +111,7 @@ const APPLER: MockApp[] = [
           },
           { id: 'thTab2', tip: 'table', ad: 'KPI karnesi', boyut: ['KpiAdi'], olcu: [['Değer', "Pick(Match(KpiAdi,'Tahsilat','Borç','Dosya'), Sum(TahsilatTutari), Sum(BorcTutari), Count(distinct DosyaNo))"]], kosul: 'Count(distinct DosyaNo)<50000' },
           { id: 'thBar3', tip: 'barchart', ad: 'Kanala göre borç', boyut: ['Kanal'], olcu: [['Borç', 'ana:mo1']] },
+          { id: 'thBar6', tip: 'barchart', ad: 'Seçilen gösterge', boyut: ['SubeAd'], olcu: [['Seçilen gösterge', "If('$(vOlcu)'='Adet', Count(distinct DosyaNo),\n  If(vDonem='YTD', Sum({<Yil={2026}>} TahsilatTutari),\n    If(vDonem='AY', Sum({<Ay={12}>} TahsilatTutari),\n      Sum(TahsilatTutari))))"]] },
           { id: 'thBar4', tip: 'barchart', ad: 'Seçilen ölçü', boyut: ['SubeAd'], olcu: [['Seçilen ölçü', "Pick(Match('$(vOlcu)','Tutar','Masraf','Net'), Sum(TahsilatTutari), Sum(Masraf), Sum(Aggr(Sum(TahsilatTutari-Masraf), DosyaNo)))"]] },
         ],
       },
@@ -118,9 +119,10 @@ const APPLER: MockApp[] = [
         id: 'th-hukuk', ad: 'Hukuk takibi', durum: 'topluluk', grafikler: [
           { id: 'thKpi4', tip: 'kpi', ad: 'Tahsilat oranı', olcu: [['Tahsilat Oranı', "Sum({<DosyaTipi={'Hukuk'}>} TahsilatTutari)/Sum({<DosyaTipi={'Hukuk'}>} BorcTutari)"]] },
           { id: 'thBar5', tip: 'barchart', ad: 'Avukat sıralaması', boyut: ['Avukat'], olcu: [['Tahsilat', "Sum({<DosyaTipi={'Hukuk'}, DosyaDurum={'Açık','İcra'}, Kanal-={'Test'}>} TahsilatTutari)"], ['Genel toplam', '$(vToplam)']] },
-          { id: 'thTab3', tip: 'pivot-table', ad: 'Avukat ve ay', boyut: ['Avukat', 'Ay'], olcu: [['Ortalama tahsilat', 'Avg(Aggr(Sum(TahsilatTutari), DosyaNo))'], ['Kredi dosyası', "Sum({<DosyaTipi={'*Kredi*'}>} TahsilatTutari)"], ['Durum oranı', '$(vOran)']] },
+          { id: 'thTab3', tip: 'pivot-table', ad: 'Avukat ve ay', boyut: ['Avukat', 'Ay'], olcu: [['Ortalama tahsilat', 'Avg(Aggr(Sum(TahsilatTutari), DosyaNo))'], ['Kredi dosyası', "/* eski: Sum(If(DosyaTipi='Kredi', $(vEskiTutar))) */\nSum({<DosyaTipi={'*Kredi*'}>} TahsilatTutari) // Sum(Max(TahsilatTutari))"], ['Durum oranı', '$(vOran)']] },
           { id: 'thLine2', tip: 'linechart', ad: 'Üç aylık tahsilat', boyut: ['Ay'], olcu: [['3 aylık', 'RangeSum(Above(Sum(TahsilatTutari),0,3))'], ['Önceki ay', 'Sum({<Ay={$(=Max(Ay)-1)}>} TahsilatTutari)'], ['Yıl payı', 'Max(Aggr(Sum(TahsilatTutari), Bolge))']] },
           { id: 'thKpi7', tip: 'kpi', ad: 'Son vade', olcu: [['Son vade', 'Sum({<VadeTarihi={$(=Max(VadeTarihi))}>} TahsilatTutari)'], ['Dolar', 'Sum(TahsilatTutari/DolarKuru)'], ['Bu yıl', 'Sum(TahsilatTutari*BuYilMi)'], ['Masraf oranı', 'Avg(MasrafOrani)'], ['Dosya', 'Count(DosyaNo)']] },
+          { id: 'thKpi8', tip: 'kpi', ad: 'Yarım kalan', olcu: [['Yarım kalan', "Sum({<DosyaTipi={'Hukuk'}>} TahsilatTutari"], ['Açık ve icra oranı', "Sum({<DosyaDurum={'Açık','İcra'}, Kanal={'Web'}>} TahsilatTutari)/Sum({<Kanal={'Web'}, DosyaDurum={'İcra','Açık'}>} BorcTutari)"]] },
           { id: 'thKpi5', tip: 'kpi', ad: 'İcra tutarı', olcu: [['İcra tutarı', 'Sum(IcraTutari)']] },
         ],
       },
@@ -165,7 +167,7 @@ export class MockKaynak implements Kaynak {
     return {
       appler: APPLER.map((a): AppKaydi => {
         const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
-        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock4|${a.id}` };
+        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock5|${a.id}` };
       }),
     };
   }

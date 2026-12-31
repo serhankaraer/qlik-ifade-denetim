@@ -1,4 +1,4 @@
-import type { AppListesi, DenetimAyari, Kural, Sonuc } from './tipler';
+import type { AppListesi, AramaDizini, DenetimAyari, Kural, Sonuc } from './tipler';
 
 export interface Me {
   auth: 'none' | 'ldap' | 'mock';
@@ -34,7 +34,8 @@ export const login = (kullanici: string, sifre: string) => call<{ ok: boolean }>
 export const logout = () => call<{ ok: boolean }>('POST', 'api/logout', {});
 export const fetchSurum = (ortam: string) => call<{ surum: string }>('GET', `api/surum?${q({ ortam })}`);
 export const fetchAppler = (ortam: string) => call<AppListesi>('GET', `api/appler?${q({ ortam })}`);
+export const fetchArama = (ortam: string) => call<AramaDizini>('GET', `api/arama?${q({ ortam })}`);
 export const fetchDenetim = (ortam: string, app: string) => call<Sonuc>('GET', `api/denetim?${q({ ortam, app })}`);
 export const fetchKurallar = () => call<KuralBilgisi>('GET', 'api/kurallar');
 export const ayarKaydet = (a: DenetimAyari) => call<{ ayar: DenetimAyari }>('POST', 'api/ayar', a);
-export const kararVer = (x: { ortam: string; app: string; bulgu: string; kapsam?: 'nesne' | 'app'; not?: string; kaldir?: boolean }) => call<{ ok: boolean }>('POST', 'api/karar', x);
+export const kararVer = (x: { ortam: string; app: string; bulgu: string; islem: 'isaretle' | 'kaldir' | 'onayla' | 'reddet'; kapsam?: 'nesne' | 'app'; not?: string }) => call<{ ok: boolean }>('POST', 'api/karar', x);

@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import type { AuthConfig } from '../config';
+import type { AppYetkisi } from '../tipler';
 
 /** yetki.json'daki bir satır: bir AD grubuna ya da kullanıcıya verilen görünürlük */
 export interface YetkiKurali {
@@ -10,6 +11,10 @@ export interface YetkiKurali {
   haricStreamler?: string[];
   haricAppler?: string[];
   yonetici?: boolean;
+  /** bu satırın gösterdiği app'lerde bulguyu bilinçli işaretler */
+  gelistirici?: boolean;
+  /** bu satırın gösterdiği app'lerde işaretleri onaylar ya da reddeder */
+  onaylayan?: boolean;
 }
 export interface Access {
   /** Kurallardan herhangi biri görünürlük veriyorsa app görünür; kurallar birbirine karışmaz */
@@ -63,11 +68,19 @@ export class AccessPolicy {
 
 export const ortamGorur = (a: Access, ortam: string) => a.kurallar.some((r) => var_(r.ortamlar, ortam));
 
-export function appGorur(a: Access, ortam: string, app: { id: string; ad: string; stream?: string }): boolean {
-  return a.kurallar.some(
+type App = { id: string; ad: string; stream?: string };
+/** app'i gösteren satırlar */
+const gosteren = (a: Access, ortam: string, app: App) =>
+  a.kurallar.filter(
     (r) =>
       var_(r.ortamlar, ortam) &&
       !var_(r.haricAppler, app.id, app.ad) &&
       (var_(r.appler, app.id, app.ad) || (var_(r.streamler, app.stream) && !var_(r.haricStreamler, app.stream))),
   );
+export const appGorur = (a: Access, ortam: string, app: App) => gosteren(a, ortam, app).length > 0;
+
+/** Rol, onu veren satırın gösterdiği app'lerde geçer; yönetici gördüğü her app'te iki rolü de taşır */
+export function appRolu(a: Access, ortam: string, app: App): AppYetkisi {
+  const l = gosteren(a, ortam, app);
+  return { isaretler: l.length > 0 && (a.yonetici || l.some((r) => r.gelistirici === true)), onaylar: l.length > 0 && (a.yonetici || l.some((r) => r.onaylayan === true)) };
 }

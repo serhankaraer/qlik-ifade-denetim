@@ -13,6 +13,7 @@ export const KURALLAR: Kural[] = [
   {"id": "A9", "grup": "If, Pick ve Match", "ad": "Pick ile Match sayısı uyuşmuyor", "onem": "kritik", "tur": "dogruluk", "ornek": "Pick(Match(Kod,'A','B','C'), 1, 2)", "etki": "Bir değer boş kalır ya da bir sonuç hiç kullanılmaz; rakam yanlış olabilir", "aksiyon": "Değer ve sonuç sayısını eşitle"},
   {"id": "A10", "grup": "If, Pick ve Match", "ad": "Aynı hesabın If içinde tekrarı", "onem": "bilgi", "tur": "bakim", "ornek": "If(Sum(X)>0, Sum(X)/Sum(Y))", "etki": "İfade uzar; bir kopya değişip öbürü kalabilir", "aksiyon": "Koşul gereksizse kaldır; gerekliyse ortak hesabı değişkene al"},
   {"id": "A11", "grup": "If, Pick ve Match", "ad": "Bayrakla çarparak filtreleme", "onem": "uyari", "tur": "hiz", "ornek": "Sum(Tutar*BuYilMi)", "etki": "Set analysis’ten yavaştır; aynı kalıp Count ve Avg’de yanlış sonuç verir", "aksiyon": "Koşulu set analysis’e al: Sum({<BuYilMi*={1}>} Tutar)"},
+  {"id": "A12", "grup": "If, Pick ve Match", "ad": "Derin iç içe If (3 kademe ve üstü, sınır ayarlanabilir)", "onem": "uyari", "tur": "hiz", "ornek": "If(vKpi='Adet', Count(No), If(vDonem='YTD', Sum(X), If(vDonem='AY', Sum(Y), Sum(Z))))", "etki": "Qlik If'in iki tarafını da hesaplar; dallarda hesap varsa görünmeyenler de çalışır. Beş on kademelik If okunamaz, bir dalı değiştirirken öbürü bozulur", "aksiyon": "Koşulun neye baktığına göre: kullanıcı seçimiyse kod döndüren tek değişken ve hesap başına bir değişken; satırdaki değerse KPI ve değer kolonlu tablo; kod çevirmeyse script’te hazır kolon; bir hesabın eşiğiyse If kalabilir, eşikler değişkene alınır"},
   {"id": "B1", "grup": "Metin ve alan birleştirme", "ad": "Boyutta birleştirme", "onem": "uyari", "tur": "hiz", "ornek": "=Ad & ' ' & Soyad", "etki": "Boyut değerleri ölçüden önce ekranda üretilir; birden çok alan maliyeti artırır", "aksiyon": "Script’te birleşik kolon üret"},
   {"id": "B2", "grup": "Metin ve alan birleştirme", "ad": "Toplam içinde birleştirme", "onem": "kritik", "tur": "dogruluk", "ornek": "Count(distinct SubeKod & MusteriNo)", "etki": "Anahtar her kayıtta üretilir; ayraç yoksa 1+23 ile 12+3 aynı sayılır ve adet eksik çıkar", "aksiyon": "Script’te ayraçlı anahtar kolonu üret (AutoNumber ile)"},
   {"id": "B3", "grup": "Metin ve alan birleştirme", "ad": "Metin işleme (toplam içindeyse Kritik)", "onem": "uyari", "tur": "hiz", "ornek": "=SubField(Hesap,'-',2)", "etki": "SubField, Left, Mid, Replace her hesapta yeniden çalışır", "aksiyon": "Sonucu script’te kolon yap"},
@@ -77,4 +78,11 @@ export const KURALLAR: Kural[] = [
   {"id": "J4", "grup": "Veri modeli", "ad": "Sayı ya da tarih alanı gereğinden geniş saklanıyor", "onem": "bilgi", "tur": "hiz", "ornek": "farklı değer başına 8 bayttan fazla yer tutan tarih alanı", "etki": "Alan hem metin hem sayı olarak saklanır, bellek büyür; çok farklı değeri olan alanlarda önemlidir", "aksiyon": "Script’te yeniden biçimle: Date(Num(Tarih)) as Tarih"},
   {"id": "J5", "grup": "Veri modeli", "ad": "Kayıtsız tablo", "onem": "bilgi", "tur": "bakim", "ornek": "0 satırlı tablo", "etki": "Analize katkısı yoktur; genelde yüklemedeki bir hatanın işaretidir", "aksiyon": "Neden boş olduğunu bul; hiç dolmayacaksa alanlarını kullanan ifadelerle birlikte kaldır"},
 ];
-export const KURAL = new Map(KURALLAR.map((k) => [k.id, k]));
+/** Kural değil, ayrı bir önem kategorisi: ifade okunamadığı için hiçbir kuraldan geçmedi. Kapatılamaz, önemi değişmez */
+export const COZULEMEDI = 'X1';
+const X1: Kural = {
+  id: COZULEMEDI, grup: 'Ayrıştırılamayan ifade', ad: 'İfade ayrıştırılamadı', onem: 'cozulemedi', tur: 'dogruluk', ornek: 'kapanmayan parantez, tanınmayan yazım',
+  etki: 'İfade kurallardan geçmedi, içindeki hatalar bilinmiyor. Qlik sözdizimi hatası bildirmedi ya da kontrol edilemedi',
+  aksiyon: 'Nesne Qlik’te çalışıyorsa bu uygulamanın eksiğidir, ifadeyi bildir. Çalışmıyorsa yazımı düzelt',
+};
+export const KURAL = new Map([...KURALLAR, X1].map((k) => [k.id, k]));

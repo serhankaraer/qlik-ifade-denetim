@@ -2,13 +2,13 @@ import { Body, Controller, Get, HttpException, HttpStatus, Inject, Post, Query, 
 import { createHash } from 'crypto';
 import type { Request, Response } from 'express';
 import { gzipSync } from 'zlib';
-import { AccessPolicy, appGorur, ortamGorur, type Access } from '../auth/access';
+import { AccessPolicy, appGorur, appRolu, ortamGorur, type Access } from '../auth/access';
 import { LdapAuthenticator, LoginThrottle, MockAuthenticator, type DirectoryAuthenticator } from '../auth/directory';
 import { AuthError } from '../auth/errors';
 import { parseCookies, SessionSigner } from '../auth/session';
 import type { AppConfig } from '../config';
 import { VARSAYILAN_AYAR } from '../kural/denetle';
-import { KURALLAR } from '../kural/katalog';
+import { COZULEMEDI, KURAL, KURALLAR } from '../kural/katalog';
 import { APP_CONFIG, TaramaService } from '../tarama/tarama.service';
 import type { Sonuc } from '../tipler';
 
@@ -111,11 +111,18 @@ export class DenetimController {
     return this.gonder(req, res, this.tarama.appler(o, (a) => appGorur(k.access, o, a)));
   }
 
+  @Get('arama')
+  arama(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam?: string) {
+    const k = this.kim(req);
+    const o = this.ortam(k, ortam);
+    return this.gonder(req, res, this.tarama.arama(o, (a) => appGorur(k.access, o, a)));
+  }
+
   private sonuc(k: Kim, ortam: string | undefined, app: string): Sonuc {
     const o = this.ortam(k, ortam);
     const s = this.tarama.sonuc(o, this.appId(k, o, app));
     if (!s) throw new HttpException({ error: 'Bu app henüz okunmadı.' }, HttpStatus.NOT_FOUND);
-    return s;
+    return { ...s, yetki: appRolu(k.access, o, s.app) };
   }
 
   @Get('denetim')
@@ -123,20 +130,42 @@ export class DenetimController {
     return this.gonder(req, res, this.sonuc(this.kim(req), ortam, app));
   }
 
+  /** isaretle, kaldir: geliştirici · onayla, reddet: onaylayan. Onaylanana kadar bulgu hata sayılır */
   @Post('karar')
-  karar(@Req() req: Request, @Body() b: { ortam?: string; app?: string; bulgu?: string; kapsam?: string; not?: string; kaldir?: boolean }) {
+  karar(@Req() req: Request, @Body() b: { ortam?: string; app?: string; bulgu?: string; islem?: string; kapsam?: string; not?: string }) {
     const k = this.kim(req);
     const o = this.ortam(k, b?.ortam);
+    const id = this.appId(k, o, b?.app);
+    const rol = appRolu(k.access, o, this.tarama.app(o, id)!);
+    const dur = (error: string, s = HttpStatus.FORBIDDEN) => {
+      throw new HttpException({ error }, s);
+    };
+    const islem = b?.islem ?? '';
+    const bulgu = String(b?.bulgu ?? '');
     const not = String(b?.not ?? '').trim().slice(0, 500);
-    const s = this.tarama.karar(o, this.appId(k, o, b?.app), String(b?.bulgu ?? ''), b?.kaldir ? null : { kapsam: b?.kapsam === 'app' ? 'app' : 'nesne', not, kim: k.user, zaman: new Date().toISOString() });
-    if (!s) throw new HttpException({ error: 'Bulgu bulunamadı; app yeniden okunmuş olabilir, sayfayı yenileyin.' }, HttpStatus.NOT_FOUND);
+    const zaman = new Date().toISOString();
+    let s: Sonuc | undefined;
+    if (islem === 'onayla' || islem === 'reddet') {
+      if (!rol.onaylar) dur('İşaretleri yalnız onaylayan rolündekiler onaylar ya da reddeder.');
+      const eski = this.tarama.sonuc(o, id)?.bulgular.find((x) => x.id === bulgu)?.bilincli;
+      if (islem === 'onayla' && k.user && eski?.kim === k.user) dur('Kendi işaretlediğiniz bulguyu onaylayamazsınız; başka bir onaylayan onaylamalı.');
+      s = this.tarama.onayla(o, id, bulgu, islem === 'onayla' ? 'onayli' : 'red', { kim: k.user, zaman, not });
+    } else if (islem === 'isaretle') {
+      if (!rol.isaretler) dur('Bulguyu yalnız geliştirici rolündekiler bilinçli işaretleyebilir.');
+      if (!not) dur('Onaylayanın karar verebilmesi için nedenini yazın.', HttpStatus.BAD_REQUEST);
+      s = this.tarama.karar(o, id, bulgu, { kapsam: b.kapsam === 'app' ? 'app' : 'nesne', not, kim: k.user, zaman, durum: 'bekliyor' });
+    } else if (islem === 'kaldir') {
+      if (!rol.isaretler && !rol.onaylar) dur('İşareti kaldırma yetkiniz yok.');
+      s = this.tarama.karar(o, id, bulgu, null);
+    } else dur('Bilinmeyen işlem.', HttpStatus.BAD_REQUEST);
+    if (!s) dur('Bulgu ya da onay bekleyen işaret bulunamadı; app yeniden okunmuş olabilir, sayfayı yenileyin.', HttpStatus.NOT_FOUND);
     return { ok: true };
   }
 
   @Get('kurallar')
   kurallar(@Req() req: Request) {
     const k = this.kim(req);
-    return { kurallar: KURALLAR, ayar: this.tarama.kuralAyari, varsayilan: VARSAYILAN_AYAR, yonetici: k.access.yonetici };
+    return { kurallar: [...KURALLAR, KURAL.get(COZULEMEDI)!], ayar: this.tarama.kuralAyari, varsayilan: VARSAYILAN_AYAR, yonetici: k.access.yonetici };
   }
 
   @Post('ayar')

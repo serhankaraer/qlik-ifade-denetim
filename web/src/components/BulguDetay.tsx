@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { kararVer } from '../api';
-import { baytYaz, nesneAdresi, sayiYaz, TUR_AD, zaman } from '../suz';
+import { baytYaz, bekliyor, ISARET_AD, nesneAdresi, onayli, say, sayiYaz, TUR_AD, zaman } from '../suz';
 import type { Bulgu, IfadeOzet, Kural, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
-import { Kopyala, Onemli } from './Parcalar';
+import { Kopyala, Onemli, Sayilar } from './Parcalar';
 
-export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; hubUrl?: string; onNesne: (id: string) => void; onDegisti: () => void }) {
+export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti }: { s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; kim: string; hubUrl?: string; /** orta panelde bulguya gider */ onGit: (b: Bulgu) => void; onNesne: (id: string) => void; onDegisti: () => void }) {
   if (!b) return <div className="details muted">Ayrıntısını görmek için listeden bir bulgu seçin.</div>;
   const k = kural.get(b.kural);
   const n = s.nesneler.find((x) => x.id === b.nesneId);
@@ -55,6 +55,8 @@ export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Son
         </>
       )}
 
+      {i && <Otekiler s={s} b={b} kural={kural} onGit={onGit} />}
+
       <h4>Bulgu</h4>
       <p><Onemli o={b.onem} /> <b>{kisaAd(k)}</b> <span className="kod">{b.kural}</span> <span className="muted">{k && TUR_AD[k.tur]}</span></p>
       <p>{b.aciklama}</p>
@@ -91,13 +93,13 @@ export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Son
           </ul>
         </>
       )}
-      <KararKutusu key={b.id} s={s} b={b} onDegisti={onDegisti} />
+      <KararKutusu key={b.id} s={s} b={b} kim={kim} onDegisti={onDegisti} />
     </div>
   );
 }
 
 /** İfadenin nesne içinde yazıldığı yer: "Ölçü 2: Tahsilat", "Ölçü 2: Tahsilat › Sıralama", "Başlık/metin (title)" */
-function BolumYazi({ i }: { i: IfadeOzet }) {
+export function BolumYazi({ i }: { i: IfadeOzet }) {
   const k = i.konum;
   const satir = !!k && /^(Ölçü|Boyut|Liste alanı)( \d+)?(:|$)/.test(k);
   return (
@@ -121,7 +123,37 @@ function Ifade({ metin, bas, son }: { metin: string; bas?: number; son?: number 
   );
 }
 
-function KararKutusu({ s, b, onDegisti }: { s: Sonuc; b: Bulgu; onDegisti: () => void }) {
+/** Aynı ifadedeki bütün bulgular: özet hep görünür, liste istenince açılır */
+function Otekiler({ s, b, kural, onGit }: { s: Sonuc; b: Bulgu; kural: Map<string, Kural>; onGit: (b: Bulgu) => void }) {
+  const [acik, setAcik] = useState(false);
+  const l = s.bulgular.filter((x) => x.ifade === b.ifade).sort((x, y) => Number(onayli(x)) - Number(onayli(y)) || (x.bas ?? 0) - (y.bas ?? 0));
+  if (l.length < 2) return <p className="muted small">Bu ifadede başka bulgu yok.</p>;
+  return (
+    <div className="otekiler">
+      <div className="otekiler-bas">
+        <b>Bu ifadedeki bütün bulgular</b> <Sayilar s={say(l)} top />
+        <button className="link" aria-expanded={acik} onClick={() => setAcik(!acik)}>{acik ? 'Gizle' : 'Göster'}</button>
+      </div>
+      {acik && (
+        <ul>
+          {l.map((x) => (
+            <li key={x.id} className={x.id === b.id ? 'on' : ''}>
+              <Onemli o={x.onem} kisa />
+              <div>
+                {x.id === b.id ? <b>{kisaAd(kural.get(x.kural))}</b> : <button className="link" title="Orta panelde bu bulguya git" onClick={() => onGit(x)}>{kisaAd(kural.get(x.kural))}</button>} <span className="kod">{x.kural}</span>
+                {onayli(x) && <span className="rozet">onaylı bilinçli</span>}
+                <code className="tek" title={x.parca}>{x.parca}</code>
+                <span className="muted small">{x.aciklama}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function KararKutusu({ s, b, kim, onDegisti }: { s: Sonuc; b: Bulgu; kim: string; onDegisti: () => void }) {
   const [acik, setAcik] = useState(false);
   const [not, setNot] = useState('');
   const [kapsam, setKapsam] = useState<'nesne' | 'app'>('nesne');
@@ -129,11 +161,15 @@ function KararKutusu({ s, b, onDegisti }: { s: Sonuc; b: Bulgu; onDegisti: () =>
   const [mesgul, setMesgul] = useState(false);
   useEffect(() => setHata(undefined), [acik]);
   const ayni = s.bulgular.filter((x) => x.kural === b.kural && x.anahtar === b.anahtar).length;
-  const yap = async (x: { kaldir?: boolean }) => {
+  const yetki = s.yetki ?? { isaretler: false, onaylar: false };
+  const k = b.bilincli;
+  const yap = async (islem: 'isaretle' | 'kaldir' | 'onayla' | 'reddet') => {
     setMesgul(true);
+    setHata(undefined);
     try {
-      await kararVer({ ortam: s.ortam, app: s.app.id, bulgu: b.id, kapsam, not, ...x });
+      await kararVer({ ortam: s.ortam, app: s.app.id, bulgu: b.id, islem, kapsam, not });
       setAcik(false);
+      setNot('');
       onDegisti();
     } catch (e) {
       setHata((e as Error).message);
@@ -141,29 +177,38 @@ function KararKutusu({ s, b, onDegisti }: { s: Sonuc; b: Bulgu; onDegisti: () =>
       setMesgul(false);
     }
   };
+  const kendi = !!kim && k?.kim === kim;
+  const isaretlenir = (!k || k.durum === 'red') && yetki.isaretler;
   return (
     <div className="karar">
-      {b.bilincli ? (
+      {k && (
+        <p>
+          <b>{ISARET_AD[k.durum ?? 'bekliyor']}</b>{k.kapsam === 'app' ? " (app'teki bütün aynı parçalar)" : ''}: {k.not || 'neden yazılmamış'}
+          <br />
+          <span className="muted small">İşaretleyen: {[k.kim, zaman(k.zaman)].filter(Boolean).join(', ')}</span>
+          {k.onay && <><br /><span className="muted small">{k.durum === 'red' ? 'Reddeden' : 'Onaylayan'}: {[k.onay.kim, zaman(k.onay.zaman), k.onay.not].filter(Boolean).join(', ')}</span></>}
+        </p>
+      )}
+      {bekliyor(b) && yetki.onaylar && kendi && <p className="muted small">Kendi işaretiniz; başka bir onaylayan onaylamalı.</p>}
+      {bekliyor(b) && yetki.onaylar && !kendi && (
         <>
-          <p>
-            Bilinçli işaretlendi{b.bilincli.kapsam === 'app' ? " (app'teki bütün aynı parçalar)" : ''}: {b.bilincli.not || 'not yazılmamış'}
-            <br />
-            <span className="muted small">{[b.bilincli.kim, zaman(b.bilincli.zaman)].filter(Boolean).join(', ')}</span>
-          </p>
-          <button disabled={mesgul} onClick={() => yap({ kaldir: true })}>İşareti kaldır</button>
+          <label>Onay ya da ret notu (isteğe bağlı)<textarea rows={2} value={not} onChange={(e) => setNot(e.target.value)} /></label>
+          <div className="row"><button className="primary" disabled={mesgul} onClick={() => yap('onayla')}>Onayla</button><button disabled={mesgul} onClick={() => yap('reddet')}>Reddet</button></div>
         </>
-      ) : !acik ? (
-        <button onClick={() => setAcik(true)} title="Bu bulgu bilerek böyle bırakıldıysa listeden düşer">Bilinçli olarak işaretle</button>
-      ) : (
+      )}
+      {k && (yetki.isaretler || yetki.onaylar) && <button className="link" disabled={mesgul} onClick={() => yap('kaldir')}>İşareti kaldır</button>}
+      {isaretlenir && !acik && <div><button onClick={() => setAcik(true)} title="Bu bulgu bilerek böyle bırakıldıysa işaretleyin; onaylayan karar verir">{k ? 'Yeniden bilinçli işaretle' : 'Bilinçli olarak işaretle'}</button></div>}
+      {isaretlenir && acik && (
         <>
           <label>Neden böyle bırakıldı?<textarea rows={2} value={not} onChange={(e) => setNot(e.target.value)} autoFocus /></label>
           {ayni > 1 && (
             <label className="chk"><input type="checkbox" checked={kapsam === 'app'} onChange={(e) => setKapsam(e.target.checked ? 'app' : 'nesne')} /> App'teki {ayni} aynı parçanın hepsini işaretle</label>
           )}
-          <div className="row"><button className="primary" disabled={mesgul} onClick={() => yap({})}>İşaretle</button><button onClick={() => setAcik(false)}>Vazgeç</button></div>
-          <p className="muted small">Bulgu listeden ve sayılardan düşer. İfadenin bu parçası değişirse yeniden görünür.</p>
+          <div className="row"><button className="primary" disabled={mesgul || !not.trim()} onClick={() => yap('isaretle')}>Onaya gönder</button><button onClick={() => setAcik(false)}>Vazgeç</button></div>
+          <p className="muted small">Onaylanana kadar hata sayılır. Onaylanınca sayılardan düşer, kendi kategorisinde etiketiyle ve Bilinçliler sekmesinde görünür. İfadenin bu parçası değişirse işaret düşer.</p>
         </>
       )}
+      {!k && !yetki.isaretler && <p className="muted small">Bulguyu bilinçli işaretlemek için geliştirici rolü gerekir.</p>}
       {hata && <p className="red">{hata}</p>}
     </div>
   );

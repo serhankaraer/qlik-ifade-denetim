@@ -1,15 +1,17 @@
-import { useState } from 'react';
-import { ONEM_AD, ONEMLER, sayiYaz } from '../suz';
+import { useEffect, useState } from 'react';
+import { ONEM_AD, ONEMLER, sayiYaz, toplam, type OnemSayisi } from '../suz';
 import type { Onem } from '../tipler';
 
 export const Onemli = ({ o, kisa }: { o: Onem; kisa?: boolean }) => <span className={`onem ${o}`}>{kisa ? '' : ONEM_AD[o]}</span>;
 
-export function Sayilar({ s }: { s?: Record<Onem, number> }) {
+/** top: birden çok önem varsa toplam da yazılır */
+export function Sayilar({ s, top }: { s?: OnemSayisi; top?: boolean }) {
   if (!s) return null;
   const v = ONEMLER.filter((o) => s[o]);
-  if (!v.length) return <span className="muted small">bulgu yok</span>;
+  if (!v.length) return <span className="muted small">hata yok</span>;
   return (
     <span className="sayilar">
+      {top && <span className="toplam" title="Toplam hata">{sayiYaz(toplam(s))} hata</span>}
       {v.map((o) => (
         <span key={o} className={`say ${o}`} title={`${s[o]} ${ONEM_AD[o]}`}>
           {sayiYaz(s[o])}
@@ -50,9 +52,10 @@ export function Kopyala({ metin }: { metin: string }) {
   );
 }
 
-/** Uzun listeler parça parça çizilir */
-export function Liste<T>({ l, cizim, adim = 200 }: { l: T[]; cizim: (x: T) => React.ReactNode; adim?: number }) {
+/** Uzun listeler parça parça çizilir. gor: bu sıradaki kayıt mutlaka çizilir */
+export function Liste<T>({ l, cizim, adim = 200, gor = -1 }: { l: T[]; cizim: (x: T) => React.ReactNode; adim?: number; gor?: number }) {
   const [n, setN] = useState(adim);
+  useEffect(() => setN((x) => Math.max(x, gor + 1)), [gor]);
   return (
     <>
       {l.slice(0, n).map(cizim)}

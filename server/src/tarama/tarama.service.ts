@@ -2,11 +2,11 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nest
 import * as path from 'path';
 import type { AppConfig, OrtamConfig, TaramaConfig } from '../config';
 import { denetle, karariAnahtari, VARSAYILAN_AYAR, VARSAYILAN_LIMIT } from '../kural/denetle';
-import { KURAL } from '../kural/katalog';
+import { COZULEMEDI, KURAL } from '../kural/katalog';
 import { QlikKaynagi } from '../qlik/engine';
 import type { AppKaydi, Kaynak } from '../qlik/kaynak';
 import { MockKaynak } from '../qlik/mock';
-import type { AppListesi, AppOzet, DenetimAyari, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
+import type { AppListesi, AppOzet, AramaDizini, AramaNesnesi, DenetimAyari, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
 import { ayarOku, ayarYaz, Depo, KAYIT_SURUMU, type Kararlar, type Kayit } from './depo';
 
 export const APP_CONFIG = 'APP_CONFIG';
@@ -31,6 +31,7 @@ interface AppDurumu {
   yukleme?: string;
   okundu?: string;
   ozet?: Pick<AppOzet, 'sayilar' | 'nesne' | 'ifade' | 'modelIsi' | 'modelHata'>;
+  arama?: AramaNesnesi[];
   hata?: string;
   hataAni?: number;
   hataImza?: string;
@@ -204,7 +205,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   private sonucKur(o: OrtamDurumu, d: AppDurumu, k: Kayit): Sonuc {
     const c = denetle(k.icerik, this.ayar);
     const s: Sonuc = {
-      ortam: o.cfg.id, app: this.appOzeti(d), ...c, sayilar: { kritik: 0, uyari: 0, bilgi: 0, bilincli: 0 },
+      ortam: o.cfg.id, app: this.appOzeti(d), ...c, sayilar: bosSayi(),
       modelHata: k.icerik.model ? undefined : k.icerik.modelHata, modelOzet: k.icerik.model && { tablo: k.icerik.model.tablolar.length, alan: k.icerik.model.alanlar.length }, okunamayan: k.icerik.okunamayan,
     };
     this.kararIsle(o, d, s);
@@ -216,15 +217,17 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
 
   private kararIsle(o: OrtamDurumu, d: AppDurumu, s: Sonuc) {
     const k = o.kararlar[d.kayit.id] ?? {};
-    const say: Sayilar = { kritik: 0, uyari: 0, bilgi: 0, bilincli: 0 };
+    const say = bosSayi();
     for (const b of s.bulgular) {
       b.bilincli = k[karariAnahtari(b.nesneId, b)] ?? k[karariAnahtari(null, b)];
-      if (b.bilincli) say.bilincli++;
+      if (onayli(b)) say.bilincli++;
       else say[b.onem]++;
+      if (bekliyor(b)) say.bekleyen++;
     }
     s.sayilar = say;
-    const acik = new Set(s.bulgular.filter((b) => !b.bilincli).map((b) => b.id));
+    const acik = new Set(s.bulgular.filter((b) => !onayli(b)).map((b) => b.id));
     d.ozet = { sayilar: say, nesne: s.nesneler.filter((n) => !n.grup).length, ifade: s.ifadeler.length, modelIsi: s.modelIsleri.filter((m) => m.bulgular.some((x) => acik.has(x))).length, modelHata: s.modelHata };
+    d.arama = aramaNesneleri(s);
     s.app = this.appOzeti(d);
   }
 
@@ -258,6 +261,12 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
       },
     };
   }
+  /** Bütün app'lerde arama için bulgusu olan nesneler */
+  arama(ortam: string, gorur: (a: AppOzet) => boolean): AramaDizini {
+    const appler: AramaDizini['appler'] = {};
+    for (const d of this.st(ortam).appler.values()) if (d.arama?.length && gorur(this.appOzeti(d))) appler[d.kayit.id] = d.arama;
+    return { appler };
+  }
   app(ortam: string, id: string): AppOzet | undefined {
     const d = this.st(ortam).appler.get(id);
     return d && this.appOzeti(d);
@@ -272,6 +281,12 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     return k && this.sonucKur(o, d, k);
   }
 
+  /** İşareti onaylar ya da reddeder. undefined: bulgu ya da onay bekleyen işaret yok */
+  onayla(ortam: string, appId: string, bulguId: string, sonuc: 'onayli' | 'red', onay: NonNullable<Karar['onay']>): Sonuc | undefined {
+    const b = this.sonuc(ortam, appId)?.bulgular.find((x) => x.id === bulguId);
+    return b?.bilincli && bekliyor(b) ? this.karar(ortam, appId, bulguId, { ...b.bilincli, durum: sonuc, onay }) : undefined;
+  }
+
   /** Bulguyu bilinçli işaretler (karar) ya da işareti kaldırır (null) */
   karar(ortam: string, appId: string, bulguId: string, karar: Karar | null): Sonuc | undefined {
     const o = this.st(ortam);
@@ -279,6 +294,8 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     const b = s?.bulgular.find((x) => x.id === bulguId);
     if (!s || !b) return undefined;
     const k = { ...(o.kararlar[appId] ?? {}) };
+    // aynı bulgunun öbür kapsamdaki eski işareti yenisini gölgelemesin
+    if (karar?.kapsam === 'app') delete k[karariAnahtari(b.nesneId, b)];
     if (karar) k[karariAnahtari(karar.kapsam === 'app' ? null : b.nesneId, b)] = karar;
     else {
       delete k[karariAnahtari(b.nesneId, b)];
@@ -315,6 +332,24 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
+const bosSayi = (): Sayilar => ({ kritik: 0, uyari: 0, bilgi: 0, cozulemedi: 0, bilincli: 0, bekleyen: 0 });
+export const onayli = (b: { bilincli?: Karar }) => b.bilincli?.durum === 'onayli';
+export const bekliyor = (b: { bilincli?: Karar }) => !!b.bilincli && (b.bilincli.durum ?? 'bekliyor') === 'bekliyor';
+
+function aramaNesneleri(s: Sonuc): AramaNesnesi[] {
+  const n = new Map(s.nesneler.map((x) => [x.id, x]));
+  const m = new Map<string, Map<string, AramaNesnesi['b'][number]>>();
+  for (const b of s.bulgular) {
+    if (onayli(b)) continue;
+    const l = m.get(b.nesneId) ?? new Map<string, AramaNesnesi['b'][number]>();
+    const x = l.get(`${b.kural}|${b.onem}`) ?? [b.kural, b.onem, 0, 0];
+    x[2]++;
+    if (bekliyor(b)) x[3]++;
+    m.set(b.nesneId, l.set(`${b.kural}|${b.onem}`, x));
+  }
+  return [...m].map(([id, l]) => ({ id, baslik: n.get(id)?.baslik ?? id, tip: n.get(id)?.tip ?? '', sayfa: n.get(id)?.sayfa, sayfaDurum: n.get(id)?.sayfaDurum, b: [...l.values()] }));
+}
+
 const tarih = (x?: string) => (x && !x.startsWith('1753') ? x : undefined);
 const surumu = (a: AppKaydi) => `${a.imza}|${a.lastReloadTime ?? ''}`;
 
@@ -340,6 +375,6 @@ export function ayarDuzelt(x: unknown): DenetimAyari {
     if (Number.isFinite(v) && v >= 1) limit[k] = Math.floor(v);
   }
   const onem: DenetimAyari['onem'] = {};
-  for (const [k, v] of Object.entries(g.onem ?? {})) if (KURAL.has(k) && ['kritik', 'uyari', 'bilgi'].includes(v)) onem[k] = v;
-  return { ...VARSAYILAN_AYAR, kapali: (Array.isArray(g.kapali) ? g.kapali : []).filter((k) => KURAL.has(k)), onem, limit };
+  for (const [k, v] of Object.entries(g.onem ?? {})) if (KURAL.has(k) && k !== COZULEMEDI && ['kritik', 'uyari', 'bilgi'].includes(v)) onem[k] = v;
+  return { ...VARSAYILAN_AYAR, kapali: (Array.isArray(g.kapali) ? g.kapali : []).filter((k) => KURAL.has(k) && k !== COZULEMEDI), onem, limit };
 }

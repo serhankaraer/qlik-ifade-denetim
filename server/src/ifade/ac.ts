@@ -15,13 +15,15 @@ export interface Parca {
   /** açılmış metindeki aralık */
   s: number;
   e: number;
-  /** özgün metindeki aralık (değişkense $(...) yazımının tamamı) */
+  /** özgün metinde (açıklamalar atılmış) aralık; değişkense $(...) yazımının tamamı */
   os: number;
   oe: number;
   degisken?: string;
 }
 
 export interface Acilmis {
+  /** yazıldığı gibi, açıklamalar atılmış */
+  ozgun: string;
   metin: string;
   yt: YerTutucu[];
   parcalar: Parca[];
@@ -69,10 +71,23 @@ function bol(x: string): string[] {
   return out;
 }
 
-/** Değişkenleri ($(v), $(v(a,b))) metin olarak açar; hesaplanan genişletmelerin yerine yer tutucu koyar. */
+const PARCALAR = /'(?:[^']|'')*'|"(?:[^"]|"")*"|\[(?:[^\]]|\]\])*\]|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+/** Değişken tanımında http://… açıklama sayılmaz: tanım tırnak içinde açılıyor olabilir */
+const TANIM_PARCALARI = new RegExp(PARCALAR.source.replace(/\\\/\\\/\[\^\\n\]\*$/, '(?<!:)$&'), 'g');
+
+/** Açıklamaları (yorum) çıkarır, bıraktıkları boşluğu kapatır; tırnak ve köşeli parantez içine dokunmaz. Açıklama yoksa metin aynen döner. */
+export function yorumsuz(x: string, desen = PARCALAR): string {
+  if (!/\/[/*]/.test(x)) return x;
+  let var_ = false;
+  const y = x.replace(desen, (m) => (m[0] === '/' ? ((var_ = true), ' ') : m));
+  if (!var_) return x;
+  return y.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|\[(?:[^\]]|\]\])*\]|\s{2,}|\s+$/g, (m) => (/^\s/.test(m) ? (m.includes('\n') ? '\n' : ' ') : m)).trim();
+}
+
+/** Değişkenleri ($(v), $(v(a,b))) metin olarak açar; hesaplanan genişletmelerin yerine yer tutucu koyar. Açıklamalar atılır. */
 export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
   const kucuk = new Map([...tanimlar.keys()].map((k) => [k.toLowerCase(), k]));
-  const r: Acilmis = { metin: '', yt: [], parcalar: [], degiskenler: [], tanimsiz: [] };
+  const r: Acilmis = { ozgun: yorumsuz(ozgun), metin: '', yt: [], parcalar: [], degiskenler: [], tanimsiz: [] };
   const koy = (y: YerTutucu) => `${YT_BAS}${r.yt.push(y) - 1}${YT_SON}`;
 
   const cevir = (x: string, yol: string[], parca?: (metin: string, s: number, e: number, degisken?: string) => void): string => {
@@ -114,7 +129,7 @@ export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
       if (!r.degiskenler.includes(gercek)) r.degiskenler.push(gercek);
       const yeniYol = [...yol, gercek];
       if (yeniYol.length > 1 && yeniYol.length > (r.zincir?.length ?? 1)) r.zincir = yeniYol;
-      let tanim = tanimlar.get(gercek) ?? '';
+      let tanim = yorumsuz(tanimlar.get(gercek) ?? '', TANIM_PARCALARI);
       if (yol.includes(gercek) || yeniYol.length > EN_DERIN) {
         ekle(koy({ tur: 'bilinmeyen', ad: gercek, ham }), k, i, gercek);
         continue;
@@ -127,12 +142,25 @@ export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
     }
     return out;
   };
-  r.metin = cevir(ozgun, [], (m, os, oe, degisken) => {
+  r.metin = cevir(r.ozgun, [], (m, os, oe, degisken) => {
     if (!m && !degisken) return;
     const s = r.parcalar.length ? r.parcalar[r.parcalar.length - 1].e : 0;
     r.parcalar.push({ s, e: s + m.length, os, oe, degisken });
   });
   return r;
+}
+
+/** Açılmış metindeki aralığın değişkenler açılmadan önceki yazımı; aralık bir değişkenin ortasından geçiyorsa undefined */
+export function ozgunYazim(a: Acilmis, s: number, e: number): string | undefined {
+  let out = '';
+  for (const p of a.parcalar) {
+    if (p.e <= s || p.s >= e) continue;
+    if (p.degisken !== undefined || p.oe - p.os !== p.e - p.s) {
+      if (p.s < s || p.e > e) return undefined;
+      out += a.ozgun.slice(p.os, p.oe);
+    } else out += a.ozgun.slice(p.os + Math.max(0, s - p.s), p.oe - Math.max(0, p.e - e));
+  }
+  return out.trim();
 }
 
 /** Yer tutucuları özgün yazımıyla gösterir */

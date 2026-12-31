@@ -31,7 +31,7 @@ const olcu = (x: string, v?: Record<string, string>) => bul(nesne('n', { olcu: x
 const boyut = (x: string) => bul(nesne('n', { boyutlar: [{ alanlar: [`=${x}`] }], ifadeler: [{ yer: 'Boyut', metin: `=${x}` }] }));
 const oneri = (x: string, kural: string, v?: Record<string, string>) => olcu(x, v).find((b) => b.kural === kural)?.oneri;
 
-it('katalogda 74 kural var', () => expect(KURALLAR.length).toBe(74));
+it('katalogda 75 kural var', () => expect(KURALLAR.length).toBe(75));
 
 describe('ölçü kuralları', () => {
   it.each<[string, string]>([
@@ -244,9 +244,9 @@ describe('çıktı', () => {
     expect(m).toHaveLength(1);
     expect(m[0]).toMatchObject({ tur: 'Bayrak', script: 'If(Kapanis>Hedef, 1, 0) as [Yeni_Bayrak]', nesneler: ['a', 'b'] });
   });
-  it('çözülemeyen ifade bulgu değil, sayaçtır; Engine doğrularsa H1', () => {
+  it('çözülemeyen ifade ayrı önemdedir; Engine hata bildirdiyse H1', () => {
     const x = ic([nesne('n', { olcu: 'Sum(X' })]);
-    expect(denetle(x)).toMatchObject({ bulgular: [], cozulemeyen: 1 });
+    expect(denetle(x)).toMatchObject({ bulgular: [{ kural: 'X1', onem: 'cozulemedi' }], cozulemeyen: 1 });
     expect(denetle({ ...x, sozdizimi: { 'Sum(X': 'Error in expression' } })).toMatchObject({ cozulemeyen: 0, bulgular: [{ kural: 'H1' }] });
   });
 });

@@ -105,21 +105,54 @@ it('hata veren app her turda yeniden denenmez, değişince denenir', async () =>
   expect(await oku()).toEqual(['tam a1']);
 });
 
-it('bilinçli işareti sayıdan düşer, yeniden okumada kalır, kaldırılabilir', async () => {
+it('bilinçli işareti: onaya kadar hata sayılır, onaylanınca düşer, yeniden okumada kalır; ret ve kaldırma geri getirir', async () => {
   await kur();
   const s: Sonuc = await get('/api/denetim?ortam=prod&app=a1');
   const b = s.bulgular[0];
-  const post = (x: object) => request(app.getHttpServer()).post('/api/karar').send({ ortam: 'prod', app: 'a1', bulgu: b.id, ...x });
-  expect((await post({ kapsam: 'nesne', not: 'böyle istendi' })).status).toBe(201);
+  const post = (islem: string, x: object = {}) => request(app.getHttpServer()).post('/api/karar').send({ ortam: 'prod', app: 'a1', bulgu: b.id, islem, ...x });
   const sayi = async () => (await get('/api/appler')).appler.find((a: { id: string }) => a.id === 'a1').sayilar;
-  expect(await sayi()).toMatchObject({ kritik: 0, bilincli: 1 });
+  const dizin = async () => (await get('/api/arama?ortam=prod')).appler.a1;
+  expect((await post('isaretle')).status).toBe(400);
+  expect((await post('isaretle', { kapsam: 'nesne', not: 'böyle istendi' })).status).toBe(201);
+  expect(await sayi()).toMatchObject({ kritik: 1, bilincli: 0, bekleyen: 1 });
+  expect(await dizin()).toMatchObject([{ id: 'n1', tip: 'barchart', b: [['A1', 'kritik', 1, 1]] }]);
+  await post('reddet', { not: 'olmaz' });
+  expect(await sayi()).toMatchObject({ kritik: 1, bekleyen: 0 });
+  expect((await post('onayla')).status).toBe(404);
+  await post('isaretle', { kapsam: 'app', not: 'böyle istendi' });
+  expect((await post('onayla')).status).toBe(201);
+  expect(await sayi()).toMatchObject({ kritik: 0, bilincli: 1, bekleyen: 0 });
+  expect(await dizin()).toBeUndefined();
   k.appler[0].imza = 'i2';
   await oku();
   expect(await sayi()).toMatchObject({ kritik: 0, bilincli: 1 });
-  expect((await get('/api/denetim?ortam=prod&app=a1')).bulgular[0].bilincli.not).toBe('böyle istendi');
-  await post({ kaldir: true });
+  expect((await get('/api/denetim?ortam=prod&app=a1')).bulgular[0].bilincli).toMatchObject({ not: 'böyle istendi', durum: 'onayli' });
+  await post('kaldir');
   expect(await sayi()).toMatchObject({ kritik: 1, bilincli: 0 });
-  expect((await post({ bulgu: 'yok' })).status).toBe(404);
+  expect((await post('kaldir', { bulgu: 'yok' })).status).toBe(404);
+});
+
+it('roller: geliştirici işaretler, başka bir onaylayan onaylar', async () => {
+  const yetki = path.join(dir, 'yetki.json');
+  const satir = { ortamlar: ['*'], streamler: ['*'] };
+  fs.writeFileSync(yetki, JSON.stringify({ kullanicilar: { gel: { ...satir, gelistirici: true }, onay: { ...satir, gelistirici: true, onaylayan: true }, onay2: { ...satir, onaylayan: true }, bakan: satir } }));
+  const cfg = loadConfig({ server: { dataDir: dir }, ortamlar: [{ id: 'prod', ad: 'Prod' }], tarama: { dakika: 0 }, auth: { mode: 'mock', yetkiFile: yetki, mockUsers: Object.fromEntries(['gel', 'onay', 'onay2', 'bakan'].map((u) => [`SIRKET\\${u}`, { sifre: 'x' }])), session: { secretFile: path.join(dir, 'k') } } });
+  const m = await Test.createTestingModule({ imports: [AppModule.forConfig(cfg, () => k)] }).compile();
+  app = m.createNestApplication({ logger: false });
+  await app.init();
+  await bekle();
+  const bulgu = servis().sonuc('prod', 'a1')!.bulgular[0].id;
+  const yap = async (u: string, islem: string) => {
+    const g = await request(app.getHttpServer()).post('/api/login').send({ kullanici: u, sifre: 'x' });
+    return (await request(app.getHttpServer()).post('/api/karar').set('Cookie', g.headers['set-cookie']).send({ ortam: 'prod', app: 'a1', bulgu, islem, not: 'neden' })).status;
+  };
+  expect(await yap('bakan', 'isaretle')).toBe(403);
+  expect(await yap('onay2', 'isaretle')).toBe(403);
+  expect(await yap('onay', 'isaretle')).toBe(201);
+  expect(await yap('gel', 'onayla')).toBe(403);
+  expect(await yap('onay', 'onayla')).toBe(403);
+  expect(await yap('onay2', 'onayla')).toBe(201);
+  expect(await yap('bakan', 'kaldir')).toBe(403);
 });
 
 it('ayar değişince Qlik okunmadan yeniden denetlenir', async () => {

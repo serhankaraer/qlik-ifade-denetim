@@ -2,7 +2,7 @@ import type { AppIcerik } from '../tipler';
 import type { QrsApp } from './qrs-tipleri';
 
 export interface AppKaydi extends QrsApp {
-  /** ifadeleri taşıyan nesnelerin (sayfa, ana öğe, değişken) sürümü; değişmediyse app yeniden okunmaz */
+  /** ifadeleri taşıyan nesnelerin (sayfa, ana öğe, değişken) QRS'teki değişiklik zamanlarının özeti; değişmediyse app yeniden okunmaz */
   imza: string;
   /** son değişikliği yapan kişi (servis hesapları sayılmaz) */
   degistiren?: string;
@@ -11,7 +11,7 @@ export interface AppKaydi extends QrsApp {
 /** Qlik'ten okuma; hiçbir yöntemi Qlik'te değişiklik yapmaz */
 export interface Kaynak {
   readonly tur: 'qlik' | 'mock';
-  /** app listesi ve sürümleri */
+  /** app listesi ve değişiklik zamanları */
   liste(): Promise<{ appler: AppKaydi[]; uyari?: string }>;
   /** app veri yüklenmeden açılır; bütün nesneler ve model okunur */
   tam(app: AppKaydi): Promise<AppIcerik>;

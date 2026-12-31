@@ -1,5 +1,6 @@
 /** Sunucu ile arayüzün ortak tipleri (tek kaynak) */
-export type Onem = 'kritik' | 'uyari' | 'bilgi';
+/** cozulemedi: ayrıştırılamayan ifade, kurallardan geçmedi */
+export type Onem = 'kritik' | 'uyari' | 'bilgi' | 'cozulemedi';
 /** kuralın neyi koruduğu */
 export type KuralTuru = 'hiz' | 'dogruluk' | 'bakim';
 
@@ -193,7 +194,31 @@ export interface Sayilar {
   kritik: number;
   uyari: number;
   bilgi: number;
+  cozulemedi: number;
+  /** onaylanmış bilinçli işaretler; yukarıdaki sayılara girmez */
   bilincli: number;
+  /** onay bekleyen işaretler; yukarıdaki sayılara da girer */
+  bekleyen: number;
+}
+/** Kullanıcının bu app'teki rolü */
+export interface AppYetkisi {
+  /** bulguyu bilinçli işaretleyebilir */
+  isaretler: boolean;
+  /** işareti onaylar ya da reddeder */
+  onaylar: boolean;
+}
+/** Bütün app'lerde arama: bulgusu olan nesneler. Onaylı bilinçli bulgular yok */
+export interface AramaNesnesi {
+  id: string;
+  baslik: string;
+  tip: string;
+  sayfa?: string;
+  sayfaDurum?: NesneOzet['sayfaDurum'];
+  /** [kural, önem, bulgu sayısı, onay bekleyen] */
+  b: [string, Onem, number, number][];
+}
+export interface AramaDizini {
+  appler: Record<string, AramaNesnesi[]>;
 }
 export interface Sonuc {
   ortam: string;
@@ -207,6 +232,8 @@ export interface Sonuc {
   modelHata?: string;
   modelOzet?: { tablo: number; alan: number };
   cozulemeyen: number;
+  /** ekrandaki kullanıcının rolü */
+  yetki?: AppYetkisi;
   okunamayan?: AppIcerik['okunamayan'];
 }
 export interface AppOzet {
@@ -237,10 +264,16 @@ export interface Karar {
   not: string;
   kim: string;
   zaman: string;
+  /** bekliyor: onaya kadar hata sayılır · onayli: sayılardan düşer · red: hata olarak kalır. Boşsa (eski kayıt) bekliyor */
+  durum?: 'bekliyor' | 'onayli' | 'red';
+  /** onaylayan ya da reddeden */
+  onay?: { kim: string; zaman: string; not: string };
 }
 export interface Limitler {
   /** A4: kaç kademe iç içe If gruplama sayılır */
   ifKademe: number;
+  /** A12: kaç kademeden sonra derin sayılır */
+  derinIf: number;
   /** C3: aynı Aggr kaç nesnede olunca bulgu */
   aggrNesne: number;
   /** D7: boyut ile ölçü arasındaki tablo kaç satırdan sonra büyük */

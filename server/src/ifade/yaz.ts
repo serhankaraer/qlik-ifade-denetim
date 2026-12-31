@@ -4,7 +4,7 @@ import type { YerTutucu } from './ac';
 
 export interface YazSecenek {
   yt: YerTutucu[];
-  /** norm: karşılaştırma için tek biçim (fonksiyon adı küçük, boşluksuz ayrıntı) · kalip: norm + set değerleri yerine ? · anlam: norm + set içinde sonucu değiştirmeyen sıra ve tırnak farkları giderilmiş */
+  /** norm: karşılaştırma için tek biçim (fonksiyon adı küçük, boşluksuz ayrıntı) · kalip: anlam + set değerleri yerine ? · anlam: norm + set içinde sonucu değiştirmeyen sıra ve tırnak farkları giderilmiş */
   bicim?: 'norm' | 'kalip' | 'anlam';
 }
 
@@ -15,17 +15,20 @@ export const metinYaz = (v: string) => `'${v.replace(/'/g, "''")}'`;
 const yt = (i: number, o: YazSecenek) => (o.yt[i]?.ham ?? '$(?)').replace(/\s+/g, o.bicim ? '' : ' ');
 const metin = (v: string, o: YazSecenek) => v.replace(/\uE000(\d+)\uE001/g, (_, n) => yt(Number(n), o));
 
+/** set içinde sıra, tırnak ve $ farkı sonucu değiştirmez */
+const esnek = (o: YazSecenek) => o.bicim === 'anlam' || o.bicim === 'kalip';
+
 function oge(x: KumeOge, o: YazSecenek): string {
   if (x.t === 'yt') return yt(x.i, o);
   if (x.t === 'alan') return (x.durum ? `${x.durum}::` : '') + alanYaz(x.ad);
   if (x.t === 'pe') return `${x.fn.toUpperCase()}(${x.kume ? `${kumeYaz(x.kume, o)} ` : ''}${x.alan ? alanYaz(x.alan) : ''})`;
   const v = metin(x.v, o);
-  if (o.bicim === 'anlam' && (x.q === 'ciplak' || x.q === 'koseli') && !/[*?]/.test(v)) return metinYaz(v);
+  if (esnek(o) && (x.q === 'ciplak' || x.q === 'koseli') && !/[*?]/.test(v)) return metinYaz(v);
   return x.q === 'metin' ? metinYaz(v) : x.q === 'cift' ? `"${v.replace(/"/g, '""')}"` : x.q === 'koseli' ? `[${v}]` : v;
 }
 
 export function kumeYaz(k: Kume, o: YazSecenek): string {
-  const sirala = (l: string[]) => (o.bicim === 'anlam' ? [...l].sort() : l);
+  const sirala = (l: string[]) => (esnek(o) ? [...l].sort() : l);
   const t = k.terimler.map((t) => {
     const d = t.d.map((d) => {
       const alan = d.alanYt !== undefined ? yt(d.alanYt, o) : alanYaz(d.alan);
@@ -34,10 +37,13 @@ export function kumeYaz(k: Kume, o: YazSecenek): string {
       const duz = d.ogeler.every((x) => x.t === 'deger' || x.t === 'yt');
       return `${alan}${d.op}${!d.ogeler.length ? '' : duz ? `{${sirala(d.ogeler.map((x) => oge(x, o))).join(',')}}` : d.ogeler.map((x) => oge(x, o)).join('+')}`;
     });
-    const kimlik = o.bicim === 'anlam' && t.kimlik === '$' && t.d.length ? '' : metin(t.kimlik ?? '', o);
-    return `${t.op ?? ''}${kimlik}${t.d.length || t.kimlik === undefined ? `<${sirala(d).join(', ')}>` : ''}`;
+    const kimlik = esnek(o) && t.kimlik === '$' && t.d.length ? '' : metin(t.kimlik ?? '', o);
+    return `${kimlik}${t.d.length || t.kimlik === undefined ? `<${sirala(d).join(', ')}>` : ''}`;
   });
-  return `{${t.join('')}}`;
+  // A+B ile B+A, A*B ile B*A aynı kümedir; fark (-) ve karışık işlemlerde sıra korunur
+  const op = k.terimler.slice(1).map((x) => x.op);
+  if (esnek(o) && !k.terimler[0]?.op && op.length && op.every((x) => x === op[0]) && (op[0] === '+' || op[0] === '*')) return `{${sirala(t).join(op[0])}}`;
+  return `{${t.map((x, i) => `${k.terimler[i].op ?? ''}${x}`).join('')}}`;
 }
 
 export function yaz(d: Dugum, o: YazSecenek): string {
