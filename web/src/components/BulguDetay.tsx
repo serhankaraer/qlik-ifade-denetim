@@ -5,7 +5,7 @@ import type { Bulgu, IfadeOzet, Kural, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
 import { Kopyala, Onemli, Sayilar } from './Parcalar';
 
-export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti }: { s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; kim: string; hubUrl?: string; /** orta panelde bulguya gider */ onGit: (b: Bulgu) => void; onNesne: (id: string) => void; onDegisti: () => void }) {
+export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti, onKural }: { /** kural rehberini açar */ onKural: (id: string) => void; s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; kim: string; hubUrl?: string; /** orta panelde bulguya gider */ onGit: (b: Bulgu) => void; onNesne: (id: string) => void; onDegisti: () => void }) {
   if (!b) return <div className="details muted">Ayrıntısını görmek için listeden bir bulgu seçin.</div>;
   const k = kural.get(b.kural);
   const n = s.nesneler.find((x) => x.id === b.nesneId);
@@ -59,6 +59,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
 
       <h4>Bulgu</h4>
       <p><Onemli o={b.onem} /> <b>{kisaAd(k)}</b> <span className="kod">{b.kural}</span> <span className="muted">{k && TUR_AD[k.tur]}</span></p>
+      {k && k.onem !== 'cozulemedi' && <p><button className="link" onClick={() => onKural(b.kural)}>Kural bilgisi ve test sonucu</button></p>}
       <p>{b.aciklama}</p>
       <h4>Etki</h4>
       <p>{k?.etki}.</p>

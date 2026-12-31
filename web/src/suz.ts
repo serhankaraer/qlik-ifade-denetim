@@ -1,4 +1,4 @@
-import type { AppOzet, AramaDizini, AramaNesnesi, Bulgu, IfadeOzet, Kural, ModelIsi, NesneOzet, OgeGrubu, Onem, Sonuc } from './tipler';
+import type { AppOzet, AramaDizini, AramaNesnesi, Bulgu, IfadeOzet, KanitDosyasi, Kural, ModelIsi, NesneOzet, OgeGrubu, Onem, Sonuc } from './tipler';
 
 export const ONEMLER: Onem[] = ['kritik', 'uyari', 'bilgi', 'cozulemedi'];
 export const ONEM_AD: Record<Onem, string> = { kritik: 'Kritik', uyari: 'Uyarı', bilgi: 'Bilgi', cozulemedi: 'Ayrıştırılamadı' };
@@ -315,3 +315,19 @@ const e = encodeURIComponent;
 export const sayfaAdresi = (hub: string, app: string, sayfa: string) => `${hub}/sense/app/${e(app)}/sheet/${e(sayfa)}/state/analysis`;
 /** Tek nesne (Single Integration API); seçim çubuğu ve sağ tık menüsü açık */
 export const nesneAdresi = (hub: string, app: string, nesne: string) => `${hub}/single/?appid=${e(app)}&obj=${e(nesne)}&opt=currsel,ctxmenu`;
+
+/** Kuralın testleri; aynı test birden çok koşuda (Qlik sürümünde) ölçüldüyse sonuçlar yan yana gelir */
+export function kanitGrupla(d: KanitDosyasi | undefined, kural: string) {
+  const l = d?.kurallar[kural]?.kanit ?? [];
+  return [...new Set(l.map((x) => x.test))].map((test) => {
+    const t = l.filter((x) => x.test === test);
+    const kosular = d!.kosular.filter((c) => t.some((x) => x.kosu === c.id));
+    const son = t.find((x) => x.kosu === kosular.at(-1)?.id) ?? t[0];
+    const ifadeler = [...new Map(t.flatMap((x) => x.satirlar).map((s) => [s.ifade, s])).values()];
+    return {
+      test, ad: son.ad, kosul: son.kosul, yorum: son.yorum, kosular,
+      satirlar: ifadeler.map((s) => ({ rol: s.rol, ifade: s.ifade, deger: kosular.map((c) => t.find((x) => x.kosu === c.id)?.satirlar.find((y) => y.ifade === s.ifade)) })),
+    };
+  });
+}
+export const sureYaz = (ms: number) => (ms < 1000 ? `${sayiYaz(Math.round(ms))} ms` : `${(ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} sn`);

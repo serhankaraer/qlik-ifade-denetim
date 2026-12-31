@@ -8,6 +8,7 @@ import { AuthError } from '../auth/errors';
 import { parseCookies, SessionSigner } from '../auth/session';
 import type { AppConfig } from '../config';
 import { VARSAYILAN_AYAR } from '../kural/denetle';
+import { kanitOku } from '../kural/kanit';
 import { COZULEMEDI, KURAL, KURALLAR } from '../kural/katalog';
 import { APP_CONFIG, TaramaService } from '../tarama/tarama.service';
 import type { Sonuc } from '../tipler';
@@ -160,6 +161,13 @@ export class DenetimController {
     } else dur('Bilinmeyen işlem.', HttpStatus.BAD_REQUEST);
     if (!s) dur('Bulgu ya da onay bekleyen işaret bulunamadı; app yeniden okunmuş olabilir, sayfayı yenileyin.', HttpStatus.NOT_FOUND);
     return { ok: true };
+  }
+
+  /** Ekran açılınca istenir; dosya yeni test sonucuyla değişebilir, her seferinde okunur */
+  @Get('kanit')
+  kanit(@Req() req: Request) {
+    this.kim(req);
+    return kanitOku();
   }
 
   @Get('kurallar')
