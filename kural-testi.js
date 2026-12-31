@@ -11,6 +11,7 @@
  *   node kural-testi.js test 1000000         1 milyon satırla hız testi de
  *   node kural-testi.js test                 satır sayısı 5.000.000
  *   node kural-testi.js test --app <app id>  script'i Qlik'te ELLE yüklediğiniz app'te ölçer; app'e bir şey yazmaz
+ *   node kural-testi.js test 5000000 --test 2   ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
  *
  * Yüklemeden sonra her tablonun satır sayısı denetlenir. Eksik tablo varsa test başlamaz.
  */
@@ -67,6 +68,9 @@ async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir 
 /** Script'in oluşturması gereken tablolar ve satır sayıları */
 const KUCUK = { Satis: 6, SonDurum: 4, Kod: 3, KodMetin: 3, UzunNo: 2, Saatli: 2, Hafta: 4, Kart: 3, Hareket: 3, MusteriG: 3, SiparisG: 4, Izin: 3, Siralama: 4, Sehir: 4, Kur: 1, Kurus: 999999 };
 const buyuk = (n) => ({ Sayac: 5000, UrunB: 5000, SiparisB: Math.ceil(n / 4), Detay: n, Karisik: n, Sirali: n });
+/** testler2.json tabloları kendisi tarif eder; ilk testinki yukarıdadır. 'N' satır sayısı, '>0' dolu olsun yeter */
+const satirCoz = (o, n) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { N: n, 'N/4': Math.ceil(n / 4), 'N*2': 2 * n }[v] ?? v]));
+const beklenenTablolar = (t, n, hizVar) => ({ ...(t.tablolar ? t.tablolar.dogruluk : KUCUK), ...(hizVar ? (t.tablolar ? satirCoz(t.tablolar.hiz, n) : buyuk(n)) : {}) });
 const HIZ_SEKMESI = '///$tab Hiz';
 
 async function tablolar(doc) {
@@ -79,9 +83,9 @@ function tabloDenetle(var_, olmali) {
   yaz('=== YÜKLENEN TABLOLAR ===');
   for (const [ad, n] of Object.entries(olmali)) {
     const g = var_[ad];
-    const ok = g === n;
+    const ok = n === '>0' ? g > 0 : g === n;
     if (!ok) kotu.push(ad);
-    yaz(`${ok ? 'TAMAM ' : 'EKSİK '} ${ad.padEnd(10)} ${(g === undefined ? 'tablo yok' : `${bin(g)} satır`).padStart(18)}${ok ? '' : `   (olması gereken ${bin(n)})`}`);
+    yaz(`${ok ? 'TAMAM ' : 'EKSİK '} ${ad.padEnd(10)} ${(g === undefined ? 'tablo yok' : `${bin(g)} satır`).padStart(18)}${ok ? '' : `   (olması gereken ${n === '>0' ? 'dolu tablo' : bin(n)})`}`);
   }
   yaz();
   return kotu;
@@ -172,12 +176,14 @@ async function yeniDurum(doc) {
 async function olc(doc, v, boyutlu, ek = '') {
   const l = Array.isArray(v) ? [...v] : [v];
   l[l.length - 1] += ek; // yalnız ölçünün metnine eklenir
+  // @n her ölçümde değişir: seçime bağlı olmayan hesaplı boyut da önbellekten gelmesin
+  for (let i = 0; i < l.length; i++) l[i] = l[i].replace(/@n\b/g, String(sayac));
   const t = ms();
   const h = await kup(doc, { boyut: boyutlu ? l.slice(0, -1) : [], olcu: [l[l.length - 1]] }, 50);
   const sure = ms() - t;
   if (h.qError) throw new Error(`Qlik hata kodu ${h.qError.qErrorCode}`);
   const son = hucre((h.qDataPages?.[0]?.qMatrix?.[0] || []).slice(-1)[0]);
-  return { sure, sonuc: boyutlu ? hucre(h.qGrandTotalRow?.[0]) : son, satir: h.qSize?.qcy };
+  return { sure, sonuc: boyutlu ? (hucre(h.qGrandTotalRow?.[0]) ?? son) : son, satir: h.qSize?.qcy };
 }
 async function hiz(doc, t) {
   const adlar = Object.keys(t.v);
@@ -188,7 +194,9 @@ async function hiz(doc, t) {
     for (let k = 0; k < adlar.length; k++) {
       const a = adlar[(k + i) % adlar.length];
       await yeniDurum(doc);
-      const r = await olc(doc, t.v[a], t.boyutlu, ` /*${sayac}*/`);
+      // tekrar: ifade aynı seçimde ikinci kez hesaplanır, ikincisi ölçülür (önbellek kullanılabiliyor mu)
+      if (t.tekrar) await olc(doc, t.v[a], t.boyutlu);
+      const r = await olc(doc, t.v[a], t.boyutlu, t.tekrar ? '' : ` /*${sayac}*/`);
       sure[a].push(r.sure);
       son[a] = r;
     }
@@ -202,7 +210,7 @@ async function hiz(doc, t) {
   const enAz = Math.max(0.01, Math.min(...adlar.map((a) => ortanca(sure[a]))));
   for (const a of adlar) {
     const o = ortanca(sure[a]);
-    yaz(`     ${a.padEnd(24)} ${o.toFixed(0).padStart(7)} ms  (${(o / enAz).toFixed(1).replace('.', ',')} kat)   en az ${Math.min(...sure[a]).toFixed(0)}, en çok ${Math.max(...sure[a]).toFixed(0)}   sonuç ${sayi(son[a].sonuc)}${t.boyutlu ? `, ${son[a].satir} satır` : ''}`);
+    yaz(`     ${a.padEnd(24)} ${o.toFixed(0).padStart(7)} ms  (${(o / enAz).toFixed(1).replace('.', ',')} kat)   ilk ${sure[a][0].toFixed(0)}, en az ${Math.min(...sure[a]).toFixed(0)}, en çok ${Math.max(...sure[a]).toFixed(0)}   sonuç ${sayi(son[a].sonuc)}${t.boyutlu ? `, ${son[a].satir} satır` : ''}`);
   }
   if (t.ayni && !adlar.every((a) => esit(Math.round((son[a].sonuc ?? NaN) * 100) / 100, Math.round((son[adlar[0]].sonuc ?? NaN) * 100) / 100))) yaz('     DİKKAT: yazımların sonucu aynı değil; süre karşılaştırması geçersiz.');
 }
@@ -224,11 +232,18 @@ async function onbellek(doc, t) {
   await satir('aynı ifade, sonunda açıklama satırı', true, t.aciklamali);
 }
 
+let sonucDosyasi = 'kural-testi-sonuc.txt';
 async function main() {
   const arg = process.argv.slice(2);
   const ai = arg.indexOf('--app');
   const appId = ai >= 0 ? arg.splice(ai, 2)[1] : undefined;
   if (ai >= 0 && !appId) throw new Error("--app'ten sonra app id'sini yazın.");
+  const ti = arg.indexOf('--test');
+  const testNo = ti >= 0 ? arg.splice(ti, 2)[1] : '1';
+  if (!['1', '2'].includes(testNo)) throw new Error("--test'ten sonra 1 ya da 2 yazın.");
+  const ek = testNo === '2' ? '2' : '';
+  const veriDosyasi = `test-veri${ek}.qvs`;
+  sonucDosyasi = ek ? 'kural-testi-2-sonuc.txt' : 'kural-testi-sonuc.txt';
   const [ortamId, satirArg] = arg;
   const cfg = loadConfig();
   const ortam = ortamId ? cfg.ortamlar.find((o) => o.id === ortamId) : undefined;
@@ -237,11 +252,12 @@ async function main() {
   if (q.mode !== 'qlik') throw new Error('Bu ortam örnek veri kipinde (qlik.mode=mock).');
   let satir = satirArg === undefined ? 5000000 : Number(satirArg);
   if (!Number.isInteger(satir) || satir < 0) throw new Error(`Satır sayısı geçersiz: ${satirArg}`);
-  const testler = JSON.parse(fs.readFileSync(path.join(__dirname, 'testler.json'), 'utf8'));
+  const testler = JSON.parse(fs.readFileSync(path.join(__dirname, `testler${ek}.json`), 'utf8'));
+  if (satir > 0 && satir < (testler.enAzSatir || 0)) throw new Error(`Bu test için satır sayısı en az ${bin(testler.enAzSatir)} olmalı (ya da 0).`);
   let script = '';
   if (!appId) {
-    script = fs.readFileSync(path.join(__dirname, 'test-veri.qvs'), 'utf8').replace(/^\uFEFF/, '');
-    if (!/LET vSatir = \d+;/.test(script) || !script.includes(HIZ_SEKMESI)) throw new Error('test-veri.qvs beklenen biçimde değil; dosyayı yeniden kopyalayın.');
+    script = fs.readFileSync(path.join(__dirname, veriDosyasi), 'utf8').replace(/^\uFEFF/, '');
+    if (!/LET vSatir = \d+;/.test(script) || !script.includes(HIZ_SEKMESI)) throw new Error(`${veriDosyasi} beklenen biçimde değil; dosyayı yeniden kopyalayın.`);
     script = satir ? script.replace(/LET vSatir = \d+;/, `LET vSatir = ${satir};`) : script.slice(0, script.indexOf(HIZ_SEKMESI));
     if (satir > 10000000) console.log(`UYARI: ${bin(satir)} satır çok bellek ister. 5.000.000 ölçüm için yeterlidir.`);
   }
@@ -254,7 +270,7 @@ async function main() {
   });
   try {
     const g = await sureli(s.open(), 1, 'Engine bağlantısı');
-    yaz(`Kural testi, ${new Date().toLocaleString('tr-TR')}`);
+    yaz(`Kural testi ${testNo}, ${new Date().toLocaleString('tr-TR')}`);
     yaz(`Engine sürümü: ${(await g.engineVersion())?.qComponentVersion ?? 'okunamadı'}`);
     let doc;
     if (appId) {
@@ -262,7 +278,7 @@ async function main() {
       doc = await sureli(g.openDoc(appId), 5, 'App açma');
       const v = await tablolar(doc);
       satir = v.Detay || 0;
-      if (tabloDenetle(v, { ...KUCUK, ...(v.Detay === undefined ? {} : buyuk(satir)) }).length) throw new Error("App'teki tablolar eksik. test-veri.qvs'nin tamamını yapıştırıp yeniden yükleyin.");
+      if (tabloDenetle(v, beklenenTablolar(testler, satir, v.Detay !== undefined)).length) throw new Error(`App'teki tablolar eksik. ${veriDosyasi} dosyasının tamamını yapıştırıp yeniden yükleyin.`);
       if (!satir) yaz('Hız tabloları yok; yalnız doğruluk testleri çalışacak.\n');
     } else {
       yaz(`Yol: geçici app, istenen satır sayısı ${bin(satir)}`);
@@ -274,7 +290,7 @@ async function main() {
         await yuklemeAyrintisi(doc, y);
         y = await yukle(g, doc, script, true);
       }
-      const kotu = tabloDenetle(await tablolar(doc), { ...KUCUK, ...(satir ? buyuk(satir) : {}) });
+      const kotu = tabloDenetle(await tablolar(doc), beklenenTablolar(testler, satir, satir > 0));
       if (!y.basarili || kotu.length) {
         await yuklemeAyrintisi(doc, y);
         throw new Error(`Örnek veri tam yüklenmedi, test başlatılmadı.${kotu.length ? ` İlk eksik tablo: ${kotu[0]}.` : ''}${y.bellek ? ' Bellek yetmedi, satır sayısını azaltın.' : ''} Bu dosyayı gönderin ve planın "Yol B" bölümüyle devam edin (--app).`);
@@ -297,14 +313,14 @@ async function main() {
     if (satir > 0) {
       yaz(`=== HIZ === (${TEKRAR} ölçümün ortancası; süreye ağ gecikmesi de girer)\n`);
       await doc.clearAll(true);
-      for (const f of [() => onbellek(doc, testler.onbellek), ...testler.hiz.map((x) => () => hiz(doc, x))]) {
+      for (const f of [...(testler.onbellek ? [() => onbellek(doc, testler.onbellek)] : []), ...testler.hiz.map((x) => () => hiz(doc, x))]) {
         try {
           await sureli(f(), 20, 'Hız testi');
         } catch (e) {
           yaz(`     HATA: ${e.message}`);
         }
       }
-      yaz('\n=== BELLEK === (Qlik\'in alan için bildirdiği bayt)\n');
+      if (testler.bellek.length) yaz('\n=== BELLEK === (Qlik\'in alan için bildirdiği bayt)\n');
       for (const x of testler.bellek) {
         try {
           const l = [];
@@ -325,7 +341,7 @@ async function main() {
   } finally {
     await s.close().catch(() => undefined);
     if (satirlar.length) {
-      const f = path.join(__dirname, 'kural-testi-sonuc.txt');
+      const f = path.join(__dirname, sonucDosyasi);
       fs.writeFileSync(f, satirlar.join('\r\n'), 'utf8');
       console.log(`\nSonuç dosyası: ${f}\nİçinde sunucu, app ya da kullanıcı adı yoktur.`);
     }
