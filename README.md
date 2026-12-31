@@ -158,6 +158,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 ![İfade başına hatalar](docs/07-ifadeler.png)
 ![Bilinçliler ve onay](docs/08-bilincliler.png)
 ![Hata vermeden yanlış rakam üreten ifadeler](docs/09-gizli-hatalar.png)
+![Kural rehberi](docs/10-kural-rehberi.png)
 
 ## Kuralların çalışma biçimi
 

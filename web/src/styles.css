@@ -259,3 +259,4 @@ code.tanim { white-space: pre-wrap; }
 .rehber .rol { display: block; font-size: 11.5px; color: #52606d; }
 .rehber .rol.hatali { color: var(--kritik); } .rehber .rol.dogru { color: #1e7a3c; }
 .veri { display: flex; flex-wrap: wrap; gap: 16px; } .veri .tablo { width: auto; border: 1px solid #dde3ea; } .veri .tablo th { position: static; } .veri .tablo td { padding: 3px 10px; } .veri caption { text-align: left; font-weight: 600; font-size: 12px; padding: 2px 0; }
+.rehber .tablo th.r { text-align: right; }

@@ -85,7 +85,7 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
       <p>{k.aksiyon}.</p>
       <h4>Test sonucu</h4>
       {!d ? <p className="muted">Yükleniyor…</p> : !testler.length ? (
-        <p className="not">{d.hata ? `Test sonuçları okunamadı (${d.hata}).` : `Bu kural gerçek Qlik’te ölçülmedi. ${x?.sonuc ?? 'Bulgu ifadenin yapısına ve Qlik belgelerine dayanır.'}`}</p>
+        <p className="not">{d.hata ? `Test sonuçları okunamadı (${d.hata}).` : x?.sonuc ?? 'Bu kural gerçek Qlik’te ölçülmedi. Bulgu ifadenin yapısına ve Qlik belgelerine dayanır.'}</p>
       ) : (
         <>
           {x?.olcum === 'kismen' && <p className="not">Bu kuralın kendi testi yok; başka bir kuralın testi etkisini dolaylı gösteriyor.</p>}
@@ -97,7 +97,7 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
                 <table key={v.ad} className="tablo">
                   <caption>{v.ad}</caption>
                   <thead><tr>{v.kolonlar.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-                  <tbody>{v.satirlar.map((r, i) => <tr key={i}>{r.map((y, j) => <td key={j}>{y ?? <span className="muted">boş</span>}</td>)}</tr>)}</tbody>
+                  <tbody>{v.satirlar.map((r, i) => <tr key={i}>{r.map((y, j) => <td key={j}>{y === null || y === '' ? <span className="muted">boş</span> : y}</td>)}</tr>)}</tbody>
                 </table>
               ))}
             </div>
@@ -113,7 +113,7 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
                 <table className="tablo">
                   <thead>
                     <tr><th>İfade</th>{t.kosular.map((c) => (
-                      <th key={c.id} colSpan={Number(sonuc) + Number(sure) + Number(kb) || 1} title={c.ad}>Qlik Engine {c.engine}<br />{tarihYaz(c.tarih)}{(sure || kb) && c.satir ? `, ${sayiYaz(c.satir)} satır` : ''}</th>
+                      <th key={c.id} className="r" colSpan={Number(sonuc) + Number(sure) + Number(kb) || 1} title={c.ad}>Qlik Engine {c.engine}<br />{tarihYaz(c.tarih)}{(sure || kb) && c.satir ? `, ${sayiYaz(c.satir)} satır` : ''}</th>
                     ))}</tr>
                     <tr><th />{t.kosular.flatMap((c) => [sonuc && <th key={`${c.id}s`} className="r">Sonuç</th>, sure && <th key={`${c.id}m`} className="r">Süre</th>, kb && <th key={`${c.id}b`} className="r">Bellek</th>])}</tr>
                   </thead>
