@@ -2,13 +2,15 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nest
 import * as path from 'path';
 import type { AppConfig, OrtamConfig, TaramaConfig } from '../config';
 import { QlikGorusu, qlikKimligi, type Gorus } from '../auth/qlik-gorus';
-import { denetle, VARSAYILAN_AYAR, VARSAYILAN_LIMIT } from '../kural/denetle';
+import { VARSAYILAN_AYAR, VARSAYILAN_LIMIT } from '../kural/denetle';
 import { KURAL, SINIF } from '../kural/katalog';
 import { QlikKaynagi } from '../qlik/engine';
 import type { AppKaydi, Kaynak } from '../qlik/kaynak';
 import { MockKaynak } from '../qlik/mock';
-import type { AdayApp, AppIcerik, AppListesi, AppOzet, AramaDizini, AramaNesnesi, DenetimAyari, HamNesne, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
+import type { AdayApp, AppListesi, AppOzet, AramaDizini, AramaNesnesi, DenetimAyari, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
 import { esle, gorunum, isaretKaldir, isaretKoy, kararla, type AppKararlari } from './isaret';
+import { Denetci } from './denetci';
+import type { Deneme, HamSonuc } from './denetim-isi';
 import { ayarOku, ayarYaz, Depo, KAYIT_SURUMU, type Kararlar, type Kayit } from './depo';
 
 export const APP_CONFIG = 'APP_CONFIG';
@@ -17,13 +19,12 @@ export type KaynakFabrikasi = (o: OrtamConfig) => Kaynak;
 
 /** Hata veren app, içeriği değişmese de bu süre sonra yeniden denenir */
 const HATA_BEKLE_MS = 60 * 60_000;
-/** Bellekte tutulan denetim sonucu sayısı (gerisi diskteki kayıttan yeniden hesaplanır) */
+/** Bellekte tutulan denetim sonucu sayısı (gerisi diskten okunur) */
 const SONUC_SAYISI = 12;
 /** İsteyerek okunan yayımlanmamış app bu süre yeniden okunmazsa listeden düşer */
 const ISTEK_MS = 7 * 24 * 3600_000;
 /** Bir kullanıcı isteği app listesini bu süreden sık okutmaz */
 const LISTE_ARA_MS = 15_000;
-const DENEME = '__deneme__';
 
 /** Saatin bir sonraki `dakika` katı. 1 sn pay: zamanlayıcı birkaç ms erken çalışırsa aynı an iki kez okunmaz. */
 export function sonrakiOkuma(simdi: number, dakika: number): number {
@@ -59,6 +60,8 @@ interface OrtamDurumu {
   yayimsiz: Map<string, AppKaydi>;
   kuyruk: string[];
   calisan: number;
+  /** arka planda denetlenen app sayısı */
+  hesap: number;
   listeleniyor: boolean;
   sonOkuma?: string;
   hata?: string;
@@ -78,6 +81,7 @@ interface OrtamDurumu {
 export class TaramaService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('Tarama');
   private readonly ortamlar = new Map<string, OrtamDurumu>();
+  private readonly denetci = new Denetci();
   private ayar: DenetimAyari;
   private kapandi = false;
 
@@ -88,7 +92,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     this.ayar = ayarDuzelt(ayarOku(cfg.server.dataDir) ?? {});
     for (const o of cfg.ortamlar) {
       const depo = new Depo(path.join(cfg.server.dataDir, o.id));
-      const st: OrtamDurumu = { cfg: o, depo, appler: new Map(), kararlar: depo.kararlar(), istekler: depo.istekler(), yayimsiz: new Map(), kuyruk: [], calisan: 0, listeleniyor: false, tur: { tam: 0, model: 0 }, surum: 1, sonuclar: new Map(), gorus: new QlikGorusu(async (user) => {
+      const st: OrtamDurumu = { cfg: o, depo, appler: new Map(), kararlar: depo.kararlar(), istekler: depo.istekler(), yayimsiz: new Map(), kuyruk: [], calisan: 0, hesap: 0, listeleniyor: false, tur: { tam: 0, model: 0 }, surum: 1, sonuclar: new Map(), gorus: new QlikGorusu(async (user) => {
         if (!st.kaynak) throw new Error(st.hata);
         return st.kaynak.kullaniciAppleri(qlikKimligi(user, cfg.auth.qlikDizini));
       }) };
@@ -108,9 +112,10 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
       this.kur(st);
     }
   }
-  onModuleDestroy() {
+  async onModuleDestroy() {
     this.kapandi = true;
     for (const st of this.ortamlar.values()) clearTimeout(st.zamanlayici);
+    await this.denetci.kapat();
   }
   private kur(st: OrtamDurumu) {
     const d = st.cfg.tarama.dakika;
@@ -152,7 +157,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
           const k = o.depo.oku(a.id);
           const y: AppDurumu = { kayit: a, imza: k?.imza, yukleme: k?.yukleme, okundu: k?.okundu, durum: 'bos', istek: !taranan.has(a.id) || undefined };
           o.appler.set(a.id, y);
-          if (k) this.sonucKur(o, y, k);
+          if (k) this.hesapla(o, y);
           degisti = true;
           await new Promise((r) => setImmediate(r));
         } else {
@@ -212,8 +217,14 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
       if (o.appler.get(a.id) !== d) return; // bu arada kapsamdan çıktı
       const k: Kayit = { surum: KAYIT_SURUMU, imza: a.imza, yukleme: a.lastReloadTime, okundu: new Date().toISOString(), icerik };
       o.depo.yaz(a.id, k);
+      let ayar: DenetimAyari;
+      let c: HamSonuc | undefined;
+      do c = await this.denetci.calistir({ dir: o.depo.dir, id: a.id, okundu: k.okundu, ayar: (ayar = this.ayar) }, !!zorla);
+      while (ayar !== this.ayar);
+      if (!c) throw new Error('Okunan kayıt diskten geri okunamadı');
+      if (o.appler.get(a.id) !== d) return;
       Object.assign(d, { imza: k.imza, yukleme: k.yukleme, okundu: k.okundu, hata: undefined, hataAni: undefined, hataImza: undefined });
-      this.sonucKur(o, d, k);
+      this.sonucKur(o, d, c, !!zorla || o.sonuclar.has(a.id));
       if (eski) o.tur.model++;
       else o.tur.tam++;
       this.log.log(`[${o.cfg.id}] ${a.name}: ${eski ? 'model yenilendi' : `${icerik.nesneler.length} nesne okundu`} (${Date.now() - t0} ms)${icerik.modelHata ? `; model okunamadı: ${icerik.modelHata}` : ''}`);
@@ -226,13 +237,11 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   }
 
   // ---------- denetim ----------
-  private sonucKur(o: OrtamDurumu, d: AppDurumu, k: Kayit): Sonuc {
-    const c = denetle(k.icerik, this.ayar);
-    const s: Sonuc = {
-      ortam: o.cfg.id, app: this.appOzeti(d), ...c, sayilar: bosSayi(),
-      modelHata: k.icerik.model ? undefined : k.icerik.modelHata, modelOzet: k.icerik.model && { tablo: k.icerik.model.tablolar.length, alan: k.icerik.model.alanlar.length }, okunamayan: k.icerik.okunamayan,
-    };
+  /** sakla: arka plan işleri, ekranda bakılan app'leri bellekten düşürmez */
+  private sonucKur(o: OrtamDurumu, d: AppDurumu, c: HamSonuc, sakla: boolean): Sonuc {
+    const s: Sonuc = { ortam: o.cfg.id, app: this.appOzeti(d), ...c, sayilar: bosSayi() };
     this.kararIsle(o, d, s);
+    if (!sakla) return s;
     o.sonuclar.delete(d.kayit.id);
     o.sonuclar.set(d.kayit.id, s);
     while (o.sonuclar.size > SONUC_SAYISI) o.sonuclar.delete(o.sonuclar.keys().next().value!);
@@ -288,7 +297,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     return {
       ortam, kaynak: o.kaynak?.tur ?? 'qlik', surum: String(o.surum), hubUrl: o.cfg.qlik.hubUrl.replace(/\/+$/, '') || undefined, appler,
       tarama: {
-        dakika: o.cfg.tarama.dakika, sonOkuma: o.sonOkuma, hata: o.hata, uyari: o.uyari, toplam: appler.length, sonTur: o.tur,
+        dakika: o.cfg.tarama.dakika, sonOkuma: o.sonOkuma, hesaplanan: o.hesap || undefined, hata: o.hata, uyari: o.uyari, toplam: appler.length, sonTur: o.tur,
         kalan: appler.filter((a) => a.durum === 'beklemede' || a.durum === 'okunuyor').length, okunan: appler.filter((a) => a.durum === 'okunuyor').map((a) => a.ad),
       },
     };
@@ -353,38 +362,58 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Yapıştırılan ifadeyi app'in değişkenleri, modeli ve öteki ifadeleriyle denetler. Qlik'e gidilmez, sonuç saklanmaz */
-  dene(ortam: string, id: string, x: { ifade: string; yer: 'Ölçü' | 'Boyut'; boyutlar: string[] }): Sonuc | undefined {
+  async dene(ortam: string, id: string, x: Deneme): Promise<Sonuc | undefined> {
     const o = this.st(ortam);
     const d = o.appler.get(id);
-    const k = d && o.depo.oku(id);
-    if (!k) return undefined;
-    const c = denetle(denemeIcerigi(k.icerik, x), this.ayar);
-    const bulgular = c.bulgular.filter((b) => b.nesneId === DENEME);
-    const no = new Map<number, number>();
-    const ifadeler = c.ifadeler.filter((y, i) => y.nesneId === DENEME && no.set(i, no.size));
-    for (const b of bulgular) if (b.ifade !== undefined) b.ifade = no.get(b.ifade);
-    const ilgili = new Set([DENEME, ...bulgular.flatMap((b) => b.ilgili ?? [])]);
-    const bid = new Set(bulgular.map((b) => b.id));
-    return {
-      ortam, app: this.appOzeti(d), nesneler: c.nesneler.filter((n) => ilgili.has(n.id)), ifadeler, bulgular, modelIsleri: c.modelIsleri.filter((m) => m.bulgular.some((b) => bid.has(b))),
-      sayilar: bosSayi(), cozulemeyen: ifadeler.filter((y) => y.cozulemedi).length, degiskenTanimlari: c.degiskenTanimlari, modelHata: k.icerik.model ? undefined : k.icerik.modelHata,
-    };
+    if (!d?.okundu) return undefined;
+    const c = await this.denetci.calistir({ dir: o.depo.dir, id, okundu: d.okundu, ayar: this.ayar, dene: x }, true);
+    return c && { ortam, app: this.appOzeti(d), ...c, sayilar: bosSayi() };
   }
 
-  sonuc(ortam: string, id: string): Sonuc | undefined {
+  async sonuc(ortam: string, id: string): Promise<Sonuc | undefined> {
     const o = this.st(ortam);
     const d = o.appler.get(id);
-    if (!d) return undefined;
-    const s = o.sonuclar.get(id);
-    if (s) return { ...s, app: this.appOzeti(d) };
-    const k = o.depo.oku(id);
-    return k && this.sonucKur(o, d, k);
+    const s = d && (await this.sonucAl(o, d, true));
+    return s && { ...s, app: this.appOzeti(d) };
+  }
+  /** Bellekteki sonuç; yoksa diskteki, o da yoksa yeniden hesaplanan. undefined: app okunmadı ya da bu arada kapsamdan çıktı */
+  private async sonucAl(o: OrtamDurumu, d: AppDurumu, acele: boolean): Promise<Sonuc | undefined> {
+    const id = d.kayit.id;
+    while (d.okundu && o.appler.get(id) === d) {
+      const s = o.sonuclar.get(id);
+      if (s) {
+        // en son bakılan en sona: bellekten önce ötekiler düşer
+        o.sonuclar.delete(id);
+        o.sonuclar.set(id, s);
+        return s;
+      }
+      const { okundu } = d;
+      const { ayar } = this;
+      const c = await this.denetci.calistir({ dir: o.depo.dir, id, okundu, ayar }, acele);
+      if (!c) return undefined;
+      // beklerken app yeniden okunduysa, ayar değiştiyse ya da başka istek sonucu koyduysa baştan bakılır
+      if (d.okundu === okundu && this.ayar === ayar && o.appler.get(id) === d && !o.sonuclar.has(id)) return this.sonucKur(o, d, c, acele);
+    }
+    return undefined;
+  }
+  /** Sayıları olmayan app'leri arka planda denetler; ekranda bekleyen isteklerin önüne geçmez */
+  private hesapla(o: OrtamDurumu, d: AppDurumu) {
+    o.hesap++;
+    void this.sonucAl(o, d, false)
+      .catch((e: Error) => {
+        d.hata = e.message;
+        this.log.warn(`[${o.cfg.id}] ${d.kayit.name} denetlenemedi: ${e.message}`);
+      })
+      .finally(() => {
+        o.hesap--;
+        o.surum++;
+      });
   }
 
   /** İşareti onaylar ya da reddeder. undefined: bulgu ya da onay bekleyen işaret yok · degisti: onaylayanın gördüğü yazım artık farklı */
-  onayla(ortam: string, appId: string, bulguId: string, sonuc: 'onayli' | 'red', onay: NonNullable<Karar['onay']>, ozet?: string): Sonuc | 'degisti' | undefined {
+  async onayla(ortam: string, appId: string, bulguId: string, sonuc: 'onayli' | 'red', onay: NonNullable<Karar['onay']>, ozet?: string): Promise<Sonuc | 'degisti' | undefined> {
     const o = this.st(ortam);
-    const s = this.sonuc(ortam, appId);
+    const s = await this.sonuc(ortam, appId);
     const b = s?.bulgular.find((x) => x.id === bulguId);
     if (!s || !b?.bilincli || !bekliyor(b)) return undefined;
     if (ozet && ozet !== b.bilincli.ozet) return 'degisti';
@@ -393,9 +422,9 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Bulguyu bilinçli işaretler (karar) ya da işareti kaldırır (null) */
-  karar(ortam: string, appId: string, bulguId: string, karar: Karar | null): Sonuc | undefined {
+  async karar(ortam: string, appId: string, bulguId: string, karar: Karar | null): Promise<Sonuc | undefined> {
     const o = this.st(ortam);
-    const s = this.sonuc(ortam, appId);
+    const s = await this.sonuc(ortam, appId);
     const b = s?.bulgular.find((x) => x.id === bulguId);
     if (!s || !b) return undefined;
     const k = o.kararlar[appId] ?? {};
@@ -419,18 +448,14 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   get kuralAyari(): DenetimAyari {
     return this.ayar;
   }
-  /** Ayar değişince bütün app'ler diskteki kayıttan yeniden denetlenir; Qlik'e gidilmez */
-  async ayarla(x: unknown): Promise<DenetimAyari> {
+  /** Ayar değişince bütün app'ler diskteki kayıttan arka planda yeniden denetlenir; Qlik'e gidilmez */
+  ayarla(x: unknown): DenetimAyari {
     const yeni = ayarDuzelt(x);
     ayarYaz(this.cfg.server.dataDir, yeni);
     this.ayar = yeni;
     for (const o of this.ortamlar.values()) {
       o.sonuclar.clear();
-      for (const d of o.appler.values()) {
-        const k = o.depo.oku(d.kayit.id);
-        if (k) this.sonucKur(o, d, k);
-        await new Promise((r) => setImmediate(r));
-      }
+      for (const d of o.appler.values()) if (d.okundu) this.hesapla(o, d);
       o.surum++;
     }
     return this.ayar;
@@ -440,17 +465,6 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
 /** Kullanıcı bu app'i görebilir mi */
 export type Gorur = (a: AppOzet) => boolean;
 const adayOzeti = (a: AppKaydi): AppOzet => ({ id: a.id, ad: a.name, durum: 'yok', yayimsiz: true, istek: true });
-
-/** App'in içeriğine, yalnız denenen ifadeyi taşıyan bir grafik eklenir */
-function denemeIcerigi(ic: AppIcerik, x: { ifade: string; yer: 'Ölçü' | 'Boyut'; boyutlar: string[] }): AppIcerik {
-  const metin = x.yer === 'Boyut' && !x.ifade.trimStart().startsWith('=') ? `=${x.ifade}` : x.ifade;
-  const boyutlar = [...(x.yer === 'Boyut' ? [metin] : []), ...x.boyutlar].map((a) => ({ alanlar: [a] }));
-  const n: HamNesne = {
-    id: DENEME, tip: boyutlar.length ? 'barchart' : 'kpi', baslik: 'Denenen ifade', hiperkup: true, hesaplamaKosulu: true, kolon: boyutlar.length + 1, boyutlar,
-    ifadeler: [{ yer: x.yer, metin }, ...x.boyutlar.filter((a) => a.startsWith('=')).map((a) => ({ yer: 'Boyut' as const, metin: a }))],
-  };
-  return { ...ic, nesneler: [...ic.nesneler, n] };
-}
 
 const bosSayi = (): Sayilar => ({ kritik: 0, uyari: 0, bilgi: 0, cozulemedi: 0, dinamik: 0, bilincli: 0, bekleyen: 0 });
 export const onayli = (b: { bilincli?: Karar }) => b.bilincli?.durum === 'onayli';

@@ -51,7 +51,9 @@
   {"id":"P10","olcut":"enCok","kural":"D2","ad":"Boyutta tarih fonksiyonu / hazır alan","boyutlu":1,"v":{"MonthName":["=MonthName(B_Tarih)","Sum(B_Tutar)"],"Hazır alan":["B_YilAy","Sum(B_Tutar)"]},"ayni":1},
   {"id":"P11","kural":"kural yok","ad":"Set içinde metin / sayı değeri","v":{"Metin":"Sum({<B_Durum={'Açık'}>} B_Tutar)","Sayı":"Sum({<B_DurumNo={0}>} B_Tutar)"},"ayni":1},
   {"id":"P12","kural":"mimari","ad":"Veri karışık / sıralı yüklenmiş","v":{"Karışık":"Max(Aggr(Sum(Q_Tutar), Q_Musteri))","Sıralı":"Max(Aggr(Sum(Y_Tutar), Y_Musteri))"},"ayni":1},
-  {"id":"P13","kural":"yeni I7","ad":"Az boyutlu özet / satır düzeyinde liste","boyutlu":1,"v":{"2 boyut":["B_YilAy","B_DurumGrup","Sum(B_Tutar)"],"5 boyut, kayıt düzeyi":["B_MusteriNo","B_Tarih","B_UrunAd","B_Durum","B_KodAB","Sum(B_Tutar)"]}}
+  {"id":"P13","kural":"yeni I7","ad":"Az boyutlu özet / satır düzeyinde liste","boyutlu":1,"v":{"2 boyut":["B_YilAy","B_DurumGrup","Sum(B_Tutar)"],"5 boyut, kayıt düzeyi":["B_MusteriNo","B_Tarih","B_UrunAd","B_Durum","B_KodAB","Sum(B_Tutar)"]}},
+  {"id":"P33","kural":"A15","ad":"RangeSum içinde ayrı toplamlar / tek toplam","v":{"RangeSum, dört toplam":"RangeSum(Sum({<B_Durum*={'Açık'}>} B_Tutar), Sum({<B_Durum*={'Kapalı'}>} B_Tutar), Sum({<B_Durum*={'Beklemede'}>} B_Tutar), Sum({<B_Durum*={'İptal'}>} B_Tutar))","Tek toplam":"Sum({<B_Durum*={'Açık','Kapalı','Beklemede','İptal'}>} B_Tutar)"},"ayni":1},
+  {"id":"P34","kural":"A15","ad":"RangeOnly ile hesap seçme","v":{"Yalnız hafif":"Sum(B_Tutar)","RangeOnly, hafif seçili":"RangeOnly(If($(vSecim)=1, Sum(B_Tutar)), If($(vSecim)=2, Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))))","$(=...) ile":"$(=If(vSecim=1,'Sum(B_Tutar)','Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))'))"},"okuma":"RangeOnly süresi \"yalnız hafif\" kadar kısaysa koşulu tutmayan hesap çalışmıyor demektir."}
  ],
  "onbellek":{"ifade":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","bosluklu":"Max( Aggr( Sum( B_Tutar ), B_MusteriNo, B_YilAy ) )","aciklamali":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) // not"},
  "bellek":[

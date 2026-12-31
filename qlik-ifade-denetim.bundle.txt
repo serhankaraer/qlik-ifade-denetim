@@ -1,7 +1,7 @@
 # qlik-ifade-denetim bundle
 #
 # Geri açmak için: node unbundle.js qlik-ifade-denetim.bundle.txt [hedef-klasör]
-# 100 dosya
+# 104 dosya
 
 <<<<<<<<<< BUNDLE FILE: .gitignore >>>>>>>>>>
 node_modules
@@ -166,6 +166,7 @@ async function adim(ad, f) {
 "A12": {"olcum": "olculdu", "aciklama": "or'un iki yanı da tam bir koşul olmalıdır. 'Kapalı' tek başına koşul değildir; Qlik hata vermez, o yanı yanlış sayar.", "yanlis": "Count(If(Durum='Açık' or 'Kapalı', No))", "dogru": "Count(If(Match(Durum,'Açık','Kapalı'), No))", "sonuc": "Yalın değerli yazım {T07|0}, iki koşul da tam yazılınca {T07|1} kayıt sayıldı."},
 "A13": {"olcum": "olculdu", "aciklama": "Match doğru ya da yanlış değil, eşleşen değerin sıra numarasını döndürür: ilk değer 1, ikinci değer 2. =1 ile karşılaştırınca yalnız ilk değer tutar.", "yanlis": "If(Match(Durum,'Açık','Kapalı')=1, …)", "dogru": "If(Match(Durum,'Açık','Kapalı')>0, …)", "sonuc": "=1 ile {T08|0}, >0 ile {T08|1} kayıt sayıldı."},
 "A14": {"olcum": "kismen", "aciklama": "Üç ve daha çok kademeli If hem zor okunur hem de dallarında hesap varsa görünmeyen dalları da çalıştırır. Çözüm koşulun neye baktığına bağlıdır: kullanıcı seçimi, satırdaki değer, kod çevirme ya da bir hesabın eşiği.", "yanlis": "If(vKpi='Adet', Count(No), If(vDonem='YTD', Sum(X), If(vDonem='AY', Sum(Y), Sum(Z))))", "dogru": "vSecim kod döndürür (Adet, YTD, AY), her kod için bir değişken: $(vOlcu_$(vSecim))", "sonuc": "Kademe sayısının etkisi ölçülmedi. Seçilmeyen dalın da çalıştığı A6 testinde görüldü: $(=...) ile yazınca {P04|If, hafif seçili/$(=...) ile} hızlandı."},
+"A15": {"olcum": "olculmedi", "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.", "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))", "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)", "sonuc": "Range içindeki hesapların süresi ölçülmedi; ölçüm için P33 ve P34 testleri eklendi. Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü."},
 "B1": {"olcum": "olculdu", "aciklama": "Boyutta alanları birleştirince motor birleşik değeri ölçüden önce her kayıt için üretir. Birleşik ad seçime göre değişmediği için script'te bir kez üretilmesi yeter.", "yanlis": "=Ad & ' ' & Soyad", "dogru": "Script: Ad & ' ' & Soyad as AdSoyad. Boyut: AdSoyad", "sonuc": "Hazır kolon, birleştirmeden {P18|Birleştirme/Hazır kolon} hızlı çalıştı (100.000 farklı ad)."},
 "B2": {"olcum": "olculdu", "aciklama": "Birleşik anahtar toplam içinde her kayıtta metin olarak üretilir. Araya ayraç konmazsa farklı çiftler aynı metne dönüşür: 1 ile 23 ve 12 ile 3, ikisi de 123 olur ve adet eksik çıkar.", "yanlis": "Count(distinct SubeKod & MusteriNo)", "dogru": "Script: AutoNumber(SubeKod & '|' & MusteriNo) as SubeMusteriNo. Ekran: Count(distinct SubeMusteriNo)", "sonuc": "Hazır kolon, birleştirmeden {P06|Birleştirme/Hazır kolon} hızlı çalıştı; adet aynı. Ayraçsız yazımın eksik sayması ölçülmedi."},
 "B3": {"olcum": "olculdu", "aciklama": "SubField, Left, Mid, Replace gibi fonksiyonlar metni parçalar. Boyutta ya da toplam içinde kullanılınca iş her kayıtta yinelenir; sonuç seçime göre değişmediği için script'e aittir.", "yanlis": "=SubField(Hesap,'-',2)", "dogru": "Script: SubField(Hesap,'-',2) as HesapSube. Boyut: HesapSube", "sonuc": "Boyutta hazır kolon, SubField'dan {P19|SubField/Hazır kolon} hızlı çalıştı. Toplam içinde hazır kolonlu set, Left'ten {P20|Left/Hazır kolon seti} hızlı çalıştı."},
@@ -1161,6 +1162,18 @@ async function adim(ad, f) {
      "yorum": ""
     }
    ]
+  },
+  "A15": {
+   "olcum": "olculmedi",
+   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.",
+   "ornek": {
+    "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
+    "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
+   },
+   "sonuc": "Range içindeki hesapların süresi ölçülmedi; ölçüm için P33 ve P34 testleri eklendi. Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
   },
   "B1": {
    "olcum": "olculdu",
@@ -7532,13 +7545,13 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package-lock.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "qlik-ifade-denetim",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "license": "UNLICENSED",
       "workspaces": [
         "web",
@@ -14360,7 +14373,7 @@ function askHidden(q) {
     },
     "server": {
       "name": "qid-server",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "dependencies": {
         "@nestjs/common": "^11.2.12",
         "@nestjs/core": "^11.2.12",
@@ -14408,7 +14421,7 @@ function askHidden(q) {
     },
     "web": {
       "name": "qid-web",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "dependencies": {
         "react": "^19.3.1",
         "react-dom": "^19.3.1"
@@ -15167,9 +15180,9 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "private": true,
-  "description": "Qlik Sense app'lerindeki ifadeleri veri yüklemeden okur, ayrıştırır ve 99 kuralla denetler",
+  "description": "Qlik Sense app'lerindeki ifadeleri veri yüklemeden okur, ayrıştırır ve 100 kuralla denetler",
   "license": "UNLICENSED",
   "workspaces": ["web", "server"],
   "scripts": {
@@ -15189,7 +15202,7 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: README.md >>>>>>>>>>
 # qlik-ifade-denetim
 
-Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 99 kuralla denetler.
+Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 100 kuralla denetler.
 Her bulguda sorunlu parça, etkisi ve yapılacak iş yazar. Bulgular nesne, kural ve "modele taşınacak iş" bazında listelenir.
 Uygulama yalnız okur; Qlik'te hiçbir şeyi değiştirmez.
 
@@ -15325,7 +15338,9 @@ Gerçek Qlik'e bağlı ortamda giriş zorunludur. Kullanıcı AD adı ve şifres
 - **Yalnız değişen app açılır.** Sayfa, ana öğe ya da değişkenleri değişen app baştan okunur. Yalnız yüklemesi değişen app'in değişkenleri ve modeli yenilenir. Değişmeyen app'e gidilmez.
 - **Değişiklik yalnız QRS'teki değişiklik zamanından anlaşılır** (`modifiedDate`); başka sürüm bilgisi okunmaz. App kaydına ek olarak sayfa, ana öğe ve değişken kayıtlarının zamanına da bakılır (`app/object`). Bu liste tek istekte okunamazsa türlere bölünür. Hiç okunamazsa app kaydının zamanı kullanılır; tarama çalışır ama app, ifadeleri değişmese de kaydı her değiştiğinde yeniden açılabilir. Bu durum üst satırda soluk yazıyla belirtilir, nedeni üzerine gelince görünür. Liste saatte bir yeniden denenir.
 - Sonuçlar `<dataDir>/<ortam>/app/<id>.json` dosyalarında kalır; uygulama yeniden başlayınca app'ler tekrar okunmaz.
-- **Ekranlar Qlik'e gitmez**, sunucudaki son okumayı gösterir (kullanıcının app listesi 5 dakikada bir sorulur). App okutan iki düğme vardır: **Yeniden oku** ve **Şimdi denetle** tek app'i sıranın önüne alıp hemen, verisiz açar. Aynı app için üst üste istek bir kez okutur, app listesi bu yüzden 15 saniyede birden sık istenmez.
+- **Bulgular da diskte saklanır** (`<dataDir>/<ortam>/sonuc/<id>.json`); app seçilince yeniden hesaplanmaz, dosyadan gelir. App yeniden okununca, kural ayarı ya da kural kodu değişince (yeni sürüm) kendiliğinden yenilenir. `sonuc` klasörü silinebilir, yeniden oluşur. Yeni sürümün ilk açılışında bütün app'ler arka planda bir kez denetlenir; üst satırda kaç app kaldığı yazar, o sırada açılan app öne alınır.
+- Denetim ayrı iş parçacığında çalışır (en çok 2; biri ekranda bekleyen kullanıcıya ayrılır). Tarama sürerken ekran beklemez.
+- **Ekranlar Qlik'e gitmez**, sunucudaki son okumayı gösterir (kullanıcının app listesi 5 dakikada bir sorulur; eldeki liste 15 dakikadan yeniyse ya da Qlik yanıt vermiyorsa ekran bu soruyu beklemez, eldekini kullanır). App okutan iki düğme vardır: **Yeniden oku** ve **Şimdi denetle** tek app'i sıranın önüne alıp hemen, verisiz açar. Aynı app için üst üste istek bir kez okutur, app listesi bu yüzden 15 saniyede birden sık istenmez.
 - **Yayımlanmamış app** taranmaz; Qlik'te görebilen kişi sol paneldeki **Yayımlanmamış app denetle** ile ister. Kendiliğinden yenilenmez, değişince ekranda yazar. 7 gün yeniden okunmazsa listeden düşer. Bulguları bilinçli işaretlenmez; app yayımlanınca taramaya girer.
 - App bütün okumalarda `OpenDoc` çağrısının `qNoData` parametresiyle, veri belleğe alınmadan açılır. Okunamayan app 60 dakikada bir ya da değişince yeniden denenir.
 
@@ -15444,6 +15459,14 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 
+**Range fonksiyonları, A15 (1.11):**
+
+- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. Süre farkı henüz ölçülmedi; `testler.json` içindeki P33 ve P34 bunu ölçer.
+- **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
+- **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
+- **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.
+- Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.
+
 ### Seçime bağlı ifadeler modele taşınmaz
 
 Taşınacak parçada seçim fonksiyonu, `$(=…)` ya da `=` ile başlayan değişken varsa parça "Modele taşınacaklar"a girmez. Aggr ve toplamlar seçimle değiştiği için onlar da girmez. İstisna: bütün toplamlar `{1<…>}` ile ve sabit değerlerle yazılmışsa (E9 ve C1-C3) **ve** app'te section access yoksa. Section access bilgisi app metadata'sındaki `has_section_access` alanından gelir; gelmezse var sayılır.
@@ -15560,7 +15583,7 @@ QMC > Certificates > Export (Platform-independent PEM, şifresiz) ile alınan `r
 <<<<<<<<<< BUNDLE FILE: server/package.json >>>>>>>>>>
 {
   "name": "qid-server",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "private": true,
   "description": "qlik-ifade-denetim backend: app'leri veri yüklemeden okur, ifadeleri denetler, arayüzü sunar (NestJS)",
   "scripts": {
@@ -15617,7 +15640,8 @@ QMC > Certificates > Export (Platform-independent PEM, şifresiz) ile alınan `r
 import { Body, Controller, Get, HttpException, HttpStatus, Inject, Post, Query, Req, Res } from '@nestjs/common';
 import { createHash } from 'crypto';
 import type { Request, Response } from 'express';
-import { gzipSync } from 'zlib';
+import { promisify } from 'util';
+import { gzip } from 'zlib';
 import { AccessPolicy, appGorur, appRolu, ortamGorur, type Access } from '../auth/access';
 import { LdapAuthenticator, LoginThrottle, MockAuthenticator, type DirectoryAuthenticator } from '../auth/directory';
 import { AuthError } from '../auth/errors';
@@ -15636,6 +15660,8 @@ interface Kim {
   /** ortam → Qlik'teki yetkisi alınamadıysa nedeni */
   hata: Record<string, string | undefined>;
 }
+
+const sikistir = promisify(gzip);
 
 @Controller('api')
 export class DenetimController {
@@ -15707,6 +15733,8 @@ export class DenetimController {
       this.throttle.check(u);
       const d = await this.directory!.authenticate(u, String(body?.sifre ?? ''));
       this.throttle.ok(u);
+      // sayfa açılırken beklenmesin diye Qlik'teki yetkisi şimdiden sorulur
+      for (const o of this.cfg.ortamlar) void this.tarama.gorus(o.id, d.user);
       const { token } = this.sessions!.issue(d.user, d.groups);
       res.setHeader('Set-Cookie', this.sessions!.cookie(token, this.cfg.auth.session.ttlHours * 3600_000));
       return { ok: true, user: d.user, name: d.displayName };
@@ -15723,7 +15751,7 @@ export class DenetimController {
     return { ok: true };
   }
 
-  private gonder(req: Request, res: Response, x: unknown) {
+  private async gonder(req: Request, res: Response, x: unknown) {
     const json = Buffer.from(JSON.stringify(x));
     const etag = `"${createHash('sha1').update(json).digest('base64url')}"`;
     res.setHeader('ETag', etag);
@@ -15733,7 +15761,7 @@ export class DenetimController {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) return res.send(json);
     res.setHeader('Content-Encoding', 'gzip');
-    return res.send(gzipSync(json, { level: 6 }));
+    return res.send(await sikistir(json, { level: 3 }));
   }
 
   /** Önbelleğin sürümü: sayfa bunu yoklar, değişince listeyi yeniden ister */
@@ -15757,16 +15785,16 @@ export class DenetimController {
     return this.gonder(req, res, this.tarama.arama(o, this.gorur(k, o)));
   }
 
-  private sonuc(k: Kim, ortam: string | undefined, app: string): Sonuc {
+  private async sonuc(k: Kim, ortam: string | undefined, app: string): Promise<Sonuc> {
     const o = this.ortam(k, ortam);
-    const s = this.tarama.sonuc(o, this.appId(k, o, app));
+    const s = await this.tarama.sonuc(o, this.appId(k, o, app));
     if (!s) throw new HttpException({ error: 'Bu app henüz okunmadı.' }, HttpStatus.NOT_FOUND);
     return { ...s, yetki: this.rol(k, o, s.app) };
   }
 
   @Get('denetim')
   async denetim(@Req() req: Request, @Res() res: Response, @Query('ortam') ortam: string, @Query('app') app: string) {
-    return this.gonder(req, res, this.sonuc(await this.kim(req, ortam), ortam, app));
+    return this.gonder(req, res, await this.sonuc(await this.kim(req, ortam), ortam, app));
   }
 
   /** Taranmayan yayımlanmamış app'ler: kullanıcının kendi app'leri, yöneticide hepsi */
@@ -15796,7 +15824,7 @@ export class DenetimController {
     if (!ifade) throw dur('Denetlenecek ifadeyi yazın.');
     if (ifade.length > 50_000) throw dur('İfade 50.000 karakterden uzun olamaz.');
     const boyutlar = (Array.isArray(b.boyutlar) ? b.boyutlar : []).filter((x): x is string => typeof x === 'string').map((x) => x.trim().slice(0, 1000)).filter(Boolean).slice(0, 20);
-    const s = this.tarama.dene(o, id, { ifade, yer: b.yer === 'Boyut' ? 'Boyut' : 'Ölçü', boyutlar });
+    const s = await this.tarama.dene(o, id, { ifade, yer: b.yer === 'Boyut' ? 'Boyut' : 'Ölçü', boyutlar });
     if (!s) throw dur('Bu app henüz okunmadı.', HttpStatus.NOT_FOUND);
     return s;
   }
@@ -15818,17 +15846,17 @@ export class DenetimController {
     let s: Sonuc | 'degisti' | undefined;
     if (islem === 'onayla' || islem === 'reddet') {
       if (!rol.onaylar) dur('İşaretleri yalnız onaylayan rolündekiler onaylar ya da reddeder.');
-      const eski = this.tarama.sonuc(o, id)?.bulgular.find((x) => x.id === bulgu)?.bilincli;
+      const eski = (await this.tarama.sonuc(o, id))?.bulgular.find((x) => x.id === bulgu)?.bilincli;
       if (islem === 'onayla' && k.user && eski?.kim === k.user) dur('Kendi işaretlediğiniz bulguyu onaylayamazsınız; başka bir onaylayan onaylamalı.');
-      s = this.tarama.onayla(o, id, bulgu, islem === 'onayla' ? 'onayli' : 'red', { kim: k.user, zaman, not }, typeof b.ozet === 'string' ? b.ozet : undefined);
+      s = await this.tarama.onayla(o, id, bulgu, islem === 'onayla' ? 'onayli' : 'red', { kim: k.user, zaman, not }, typeof b.ozet === 'string' ? b.ozet : undefined);
       if (s === 'degisti') dur('İfade siz bakarken değişti. Sayfayı yenileyip yeni haline göre karar verin.', HttpStatus.CONFLICT);
     } else if (islem === 'isaretle') {
       if (!rol.isaretler) dur('Bulguyu yalnız geliştirici rolündekiler bilinçli işaretleyebilir.');
       if (!not) dur('Onaylayanın karar verebilmesi için nedenini yazın.', HttpStatus.BAD_REQUEST);
-      s = this.tarama.karar(o, id, bulgu, { kapsam: b.kapsam === 'app' ? 'app' : 'nesne', not, kim: k.user, zaman, durum: 'bekliyor' });
+      s = await this.tarama.karar(o, id, bulgu, { kapsam: b.kapsam === 'app' ? 'app' : 'nesne', not, kim: k.user, zaman, durum: 'bekliyor' });
     } else if (islem === 'kaldir') {
       if (!rol.isaretler && !rol.onaylar) dur('İşareti kaldırma yetkiniz yok.');
-      s = this.tarama.karar(o, id, bulgu, null);
+      s = await this.tarama.karar(o, id, bulgu, null);
     } else dur('Bilinmeyen işlem.', HttpStatus.BAD_REQUEST);
     if (!s) dur('Bulgu ya da onay bekleyen işaret bulunamadı; app yeniden okunmuş olabilir, sayfayı yenileyin.', HttpStatus.NOT_FOUND);
     return { ok: true };
@@ -15850,7 +15878,7 @@ export class DenetimController {
   @Post('ayar')
   async ayar(@Req() req: Request, @Body() b: unknown) {
     if (!(await this.kim(req, null)).access.yonetici) throw new HttpException({ code: 'FORBIDDEN', error: 'Kural ayarlarını yalnız yönetici değiştirebilir.' }, HttpStatus.FORBIDDEN);
-    return { ayar: await this.tarama.ayarla(b) };
+    return { ayar: this.tarama.ayarla(b) };
   }
 
   @Get('health')
@@ -16147,6 +16175,8 @@ import { Logger } from '@nestjs/common';
 
 /** Kullanıcının Qlik'te gördüğü app'ler bu aralıkla yeniden sorulur */
 const TAZE_MS = 5 * 60_000;
+/** Liste bundan yeniyse ekran beklemez: eldekiyle yanıtlanır, yenisi arkada okunur */
+const BEKLETME_MS = 15 * 60_000;
 /** Yanıt alınamayınca bu süre yeniden denenmez */
 const HATA_BEKLE_MS = 60_000;
 /** Qlik'e ulaşılamıyorsa son bilinen liste bu süre kullanılır */
@@ -16178,7 +16208,8 @@ export class QlikGorusu {
     let k = this.m.get(anahtar);
     if (!k) this.m.set(anahtar, (k = { okundu: 0, denendi: 0 }));
     if (simdi - k.denendi >= (k.hata ? HATA_BEKLE_MS : TAZE_MS)) k.suren ??= this.oku(user, k, simdi);
-    await k.suren;
+    // Qlik yanıt vermiyorsa her tıklamada zaman aşımı beklenmez
+    if (!k.idler || (!k.hata && simdi - k.okundu >= BEKLETME_MS)) await k.suren;
     if (k.idler && simdi - k.okundu >= ESKI_MS) k.idler = undefined;
     return { idler: k.idler, hata: k.hata };
   }
@@ -17340,6 +17371,9 @@ export const TARIH = k(`year month day week weekday weekyear hour minute second 
   lunarweekname setdateyear setdateyearmonth makedate makeweekdate timezone converttolocaltime`);
 export const TUR_CEVIRME = k('num# date# time# timestamp# interval# money# text');
 export const SATIRLAR_ARASI = k('above below top bottom before after first last');
+/** Verilen bütün değerlere bakan fonksiyonlar */
+export const RANGE = k(`rangemax rangemaxstring rangemin rangeminstring rangemode rangeonly rangesum rangecount rangemissingcount rangenullcount rangenumericcount
+  rangetextcount rangeavg rangecorrel rangefractile rangekurtosis rangeskew rangestdev rangeirr rangenpv rangexirr rangexnpv`);
 export const RENK = k('rgb argb hsl colormix1 colormix2 colormaphue colormapjet syscolor');
 export const SECIM = k(`getselectedcount getpossiblecount getexcludedcount getalternativecount getnotselectedcount getfieldselections
   getcurrentselections getactivesheetid getobjectfield getobjectdimension getobjectmeasure objectid`);
@@ -17780,7 +17814,7 @@ import { baglam, disIslecler, ondalikVirgul, yuzdeBicimi } from './gizli';
 import { COZULEMEDI, DINAMIK, KURAL } from './katalog';
 import { ModelGrafi } from './model';
 
-export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, aggrNesne: 3, buyukTablo: 100_000, metinSatir: 1_000_000, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
+export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, rangeHesap: 3, aggrNesne: 3, buyukTablo: 100_000, metinSatir: 1_000_000, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
 export const VARSAYILAN_AYAR: DenetimAyari = { kapali: ['D11'], onem: {}, limit: VARSAYILAN_LIMIT };
 
 /** Her satır için ayrı hesaplanan yerler (başlık ve koşullar bir kez hesaplanır) */
@@ -17853,6 +17887,8 @@ interface Ctx {
   ifRapor?: boolean;
   /** satır düzeyinde değil: $(=...) ya da hesaplı arama */
   tekSefer?: boolean;
+  /** kapsayan Range fonksiyonu içindeki hesaplarla raporlandı */
+  rangeRapor?: boolean;
   /** sonucun işareti dışarıda çevriliyor: -Sum(…), Sum(…)*-1, fabs(…) */
   eksi?: boolean;
 }
@@ -17860,6 +17896,19 @@ const KARSILASTIRMA = new Set(['=', '<>', '<', '>', '<=', '>=', 'like', 'and', '
 const eksiBir = (d: Dugum) => d.k === 'tek' && d.op === '-' && d.x.k === 'sayi' && d.x.v === 1;
 /** Hesaplanan toplamların dışında kalan düğümler */
 const ustte = (d: Dugum, f: (x: Dugum) => boolean): boolean => f(d) || (!(d.k === 'fn' && (F.TOPLAM.has(d.ad) || d.ad === 'aggr')) && cocuklar(d).some((c) => ustte(c, f)));
+
+const ustteHesap = (d: Dugum) => ustte(d, (x) => toplamMi(x) || fnMi(x, 'aggr'));
+/** Range fonksiyonunun değerleri tek hesapta birleşince kullanılacak toplam */
+const IC_TOPLAM: Record<string, string> = { rangesum: 'sum', rangemax: 'max', rangemin: 'min' };
+/** A15: tek hesapta birleşen değerler; alan yoksa henüz birleşen yok */
+interface RangeGrubu {
+  x: Dugum;
+  alan?: string;
+  /** ilk hesaptaki, değeri değişecek filtre */
+  d?: Degistirici;
+  degerler?: string[];
+  gorulen?: Set<string>;
+}
 
 const ozet = (x: string) => createHash('sha1').update(x).digest('base64url').slice(0, 16);
 export const anahtarYap = (kural: string, parca: string) => ozet(`${kural}|${parca}`);
@@ -18525,6 +18574,7 @@ class Denetim {
       }
     }
     if (d.k === 'iki' && (d.op === '=' || d.op === '<>')) this.ondalikEsitlik(d, i);
+    if (d.k === 'fn' && F.RANGE.has(d.ad) && !c.agg && !c.tekSefer && !c.rangeRapor && this.rangeHesaplari(d, i)) c = { ...c, rangeRapor: true };
     if (this.kosulKurallari(d, i, c)) c = { ...c, ifRapor: true };
     if ((d.k === 'tek' && d.op === '-') || fnMi(d, 'fabs') || (d.k === 'iki' && d.op === '*' && (eksiBir(d.l) || eksiBir(d.r)))) c = { ...c, eksi: true };
     if (d.k === 'iki' && d.op === '-') {
@@ -18800,26 +18850,119 @@ class Denetim {
     return d === i.kok ? x : `(${x})`;
   }
 
+  /** Hesabın $(=…) içinde metin olarak yazımı; tırnaklı metne konamıyorsa undefined */
+  private dizge(x: Dugum | undefined, i: Ifade): string | undefined {
+    if (!x || x.k === 'bos') return "'Null()'";
+    let m = ozgunYazim(i.acik, x.s, x.e);
+    if (m?.includes('$(')) {
+      // iç açılımın sonucu dıştaki tırnağı bozmamalı
+      const ic = i.acik.metin.slice(x.s, x.e);
+      const yt = [...ic.matchAll(/\uE000(\d+)\uE001/g)].map((y) => i.acik.yt[Number(y[1])]);
+      m = yt.every((y) => y.tur === 'ifade' && !/'|chr\s*\(\s*39/i.test(y.ham)) ? this.kaynak(x, i) : undefined;
+    }
+    return m && metinYaz(m);
+  }
+
+  /** A15: RangeSum(Sum(…), Sum(…), …). Range fonksiyonu bütün değerlerini ister, içindeki her hesap ayrı ayrı çalışır */
+  private rangeHesaplari(d: Fn, i: Ifade): boolean {
+    const duz = (x: Dugum): Dugum[] => (x.k === 'fn' && x.ad === d.ad && ['rangesum', 'rangemax', 'rangemin'].includes(d.ad) ? x.a.flatMap(duz) : [x]);
+    const l = d.a.flatMap(duz);
+    // Above(…) bir hesabın önceki satırlarıdır, ayrı hesap değildir
+    const hesap = l.filter((x) => ustteHesap(x) && !icerir(x, (y) => y.k === 'fn' && F.SATIRLAR_ARASI.has(y.ad)));
+    if (hesap.length < 2) return false;
+    const aggr = hesap.some((x) => icerir(x, (y) => fnMi(y, 'aggr')));
+
+    // her değer kendi koşuluna bağlı: tek hesap gösterilir, hepsi çalışır (A6'nın başka yazımı)
+    const bos = (x?: Dugum) => !x || x.k === 'bos' || fnMi(x, 'null') || (d.ad === 'rangesum' && x.k === 'sayi' && x.v === 0);
+    const secenek = l.filter((x): x is Fn => fnMi(x, 'if') && !!x.a[1] && bos(x.a[2]) && !icerir(x.a[0], (y) => toplamMi(y) || fnMi(y, 'aggr')));
+    if (secenek.length === l.length) {
+      const boyut = this.boyutAlanlari(i.nesne);
+      const satirda = secenek.some((x) => this.alanlar(x.a[0]).some((a) => boyut.has(a.ad)) || icerir(x.a[0], (y) => y.k === 'fn' && ['valuelist', 'valueloop', 'dimensionality', 'secondarydimensionality'].includes(y.ad)));
+      let oneri: OneriEki = { oneriYok: 'Koşul satıra göre değişiyor; $(=…) bütün satırlar için bir kez hesaplandığından kullanılamaz. KPI adı ve değer kolonlu bir tablo kurulursa ekranda tek toplam kalır.' };
+      if (!satirda) {
+        const p = secenek.map((x) => this.dizge(x.a[1], i));
+        const son = d.ad === 'rangesum' ? "'0'" : "'Null()'";
+        const alanlar = [...new Set(secenek.flatMap((x) => this.alanlar(x.a[0])).map((a) => a.ad))];
+        oneri = p.every(Boolean)
+          ? tekOneri(this.yerinde(d, i, `$(=${secenek.reduceRight((y, x, n) => `If(${this.kaynak(x.a[0], i)}, ${p[n]}, ${y})`, son)})`), `Varsayım: aynı anda koşullardan yalnız biri doğru${alanlar.length ? ` ve ${alanlar.join(', ')} bütün grafikte tek değer taşıyor` : ''}. Birden çoğu doğru olabiliyorsa kullanma, rakam değişir.`)
+          : { oneriYok: 'Hesapların içinde $(…) ya da tırnak olduğu için $(=If(…)) metni kurulamadı. Her hesabı bir değişkene al, seçilenin adını $(=If(…)) ile üret.' };
+      }
+      this.bulgu('A15', i, d, `${hesap.length} hesaptan koşulu tutan gösteriliyor ama ${d.ozgunAd} hepsini çalıştırır${aggr ? '; içlerinde Aggr da var' : ''}.`, { onem: aggr ? 'kritik' : undefined, ...oneri });
+      return true;
+    }
+
+    // yalnız bir filtrenin değeri farklı olan hesaplar tek hesapta birleşir
+    const gruplar: RangeGrubu[] = [];
+    for (const x of l) if (!gruplar.some((g) => this.rangeBirlestir(d, g, x, i))) gruplar.push({ x });
+    const birlesen = gruplar.filter((g) => g.alan);
+    if (birlesen.length) {
+      const yazi = (g: RangeGrubu) => (g.alan ? this.degistir(g.x, i, [{ s: g.d!.s, e: g.d!.e, yeni: `${alanYaz(g.alan)}${g.d!.op}{${g.degerler!.join(',')}}` }]) : this.kaynak(g.x, i));
+      const uzak = [...new Set(birlesen.filter((g) => !this.ayniTabloda(g.x as Fn, g.alan!)).map((g) => g.alan!))];
+      this.bulgu('A15', i, d, `${d.ozgunAd} içindeki ${l.length} değerden ${l.length - gruplar.length + birlesen.length} tanesi aynı hesap, yalnız ${[...new Set(birlesen.map((g) => g.alan))].join(', ')} değeri farklı; her biri ayrı ayrı hesaplanıyor.`, tekOneri(
+        gruplar.length === 1 ? yazi(gruplar[0]) : `${d.ozgunAd}(${gruplar.map(yazi).join(', ')})`,
+        d.ad === 'rangesum' && uzak.length ? `Varsayım: bir kayıt ${uzak.join(', ')} alanının birden çok değerine bağlı değil. Bağlıysa bugünkü ifade o kaydı birden çok kez sayıyor ve rakam değişir.` : 'Rakam aynı kalır.',
+      ));
+      return true;
+    }
+
+    if (hesap.length < this.lim.rangeHesap) return false;
+    // Sum(A), Sum(B), Sum(C) aynı filtreyle ve aynı tablodan: toplam script'te tek kolona iner, seçimler korunur
+    const ic = IC_TOPLAM[d.ad];
+    const t = l.map((x) => (x.k === 'fn' && x.ad === ic && !x.distinct && x.a.length === 1 && x.a[0].k === 'alan' ? x : undefined));
+    const alanlar = t.map((x) => (x?.a[0] as Alan | undefined)?.ad ?? '');
+    const kalip = (x: Fn) => `${x.kume ? kumeYaz(x.kume, { yt: i.acik.yt, bicim: 'anlam' }) : ''}|${JSON.stringify(x.total ?? null)}`;
+    const kolon = t.every((x) => x && kalip(x) === kalip(t[0]!)) && new Set(alanlar).size === alanlar.length && !!this.ortakTablo(alanlar);
+    this.bulgu('A15', i, d, `${d.ozgunAd} içinde ${hesap.length} ayrı hesap var; sonucu bulmak için hepsi çalışır${aggr ? ' ve içlerinde Aggr da var' : ''}.`, kolon
+      ? { is: { tur: 'Kolon', script: `${d.ozgunAd}(${alanlar.map(alanYaz).join(', ')}) as [Yeni_Kolon]`, not: `Ekranda tek hesap kalır: ${this.degistir(t[0]!, i, [{ s: t[0]!.a[0].s, e: t[0]!.a[0].e, yeni: '[Yeni_Kolon]' }])}`, alanlar, kaynak: null } }
+      : { oneriYok: 'Hesapların filtreleri ya da alanları birbirinden farklı, tek hesapta birleştirilemiyor. Aynı kayıtlara bakıyorlarsa script’te hazır kolon ya da KPI adı ve değer kolonlu tablo kurulursa ekranda tek hesap kalır.' });
+    return true;
+  }
+
+  private ortakTablo(alanlar: string[]): boolean {
+    const t = alanlar.map((a) => this.model?.tablolar(a) ?? []);
+    return !!t[0]?.some((x) => t.every((y) => y.includes(x)));
+  }
+  private ayniTabloda(x: Fn, alan: string): boolean {
+    return this.ortakTablo([alan, ...x.a.flatMap((y) => this.alanlar(y)).map((a) => a.ad)]);
+  }
+  /** x, gruptaki hesapla yalnız bir filtrenin değerlerinde ayrılıyorsa gruba katılır */
+  private rangeBirlestir(d: Fn, g: RangeGrubu, x: Dugum, i: Ifade): boolean {
+    const y = g.x;
+    if (x.k !== 'fn' || y.k !== 'fn' || x.ad !== y.ad || x.distinct || y.distinct || x.a.length !== 1 || !(x.ad === IC_TOPLAM[d.ad] || (d.ad === 'rangesum' && x.ad === 'count'))) return false;
+    const [a, b] = [y.kume?.terimler, x.kume?.terimler];
+    if (a?.length !== 1 || b?.length !== 1 || (a[0].kimlik ?? '$') !== (b[0].kimlik ?? '$') || a[0].on || b[0].on) return false;
+    if (JSON.stringify(x.total ?? null) !== JSON.stringify(y.total ?? null) || this.anlam(x.a[0], i) !== this.anlam(y.a[0], i)) return false;
+    const m = (z: Degistirici) => kumeYaz({ s: 0, e: 0, terimler: [{ s: 0, e: 0, d: [z] }] }, { yt: i.acik.yt, bicim: 'anlam' });
+    const [ma, mb] = [a[0].d.map(m), b[0].d.map(m)];
+    const [fa, fb] = [a[0].d.filter((z) => !mb.includes(m(z))), b[0].d.filter((z) => !ma.includes(m(z)))];
+    if (fa.length !== 1 || fb.length !== 1 || a[0].d.length !== b[0].d.length) return false;
+    const [p, q] = [fa[0], fb[0]];
+    const sabit = (z: Degistirici) => z.alanYt === undefined && (z.op === '=' || z.op === '*=') && !z.terim && z.ogeler.length > 0 && z.ogeler.every((o) => o.t === 'deger' && o.q !== 'cift' && !/[*?\uE000]/.test(o.v));
+    if (p.alan !== q.alan || p.op !== q.op || !sabit(p) || !sabit(q) || (g.alan && g.alan !== p.alan)) return false;
+    const yaz_ = (o: KumeOge) => i.acik.metin.slice(o.s, o.e).trim();
+    const deger = (o: KumeOge) => (o.t === 'deger' ? kucult(o.v) : '');
+    g.gorulen ??= new Set(p.ogeler.map(deger));
+    g.degerler ??= p.ogeler.map(yaz_);
+    const yeni = q.ogeler.filter((o) => !g.gorulen!.has(deger(o)));
+    // aynı değer iki toplamda da varsa bugün iki kez sayılıyor; birleştirmek rakamı değiştirir
+    if (d.ad === 'rangesum' && yeni.length < q.ogeler.length) {
+      if (!g.alan) g.gorulen = g.degerler = undefined;
+      return false;
+    }
+    yeni.forEach((o) => (g.gorulen!.add(deger(o)), g.degerler!.push(yaz_(o))));
+    Object.assign(g, { alan: p.alan, d: g.d ?? p });
+    return true;
+  }
+
   /** A6: $(=If(…,'Sum(A)','Sum(B)')); tırnaklı metne konamayan hesap varsa değişkenli yazım */
   private hesapSecmeOnerisi(d: Fn, seciciler: Dugum[], i: Ifade): OneriEki {
     if (seciciler.some((s) => icerir(s, (x) => fnMi(x, 'aggr') || (toplamMi(x) && x.ad !== 'only'))))
       return { oneriYok: 'Seçim bir hesabın sonucuna bakıyor. $(=…) bütün satırlar için bir kez hesaplanır; satır satır yapılan bu seçim onunla yazılamaz.' };
-    const dizge = (x: Dugum | undefined): string | undefined => {
-      if (!x || x.k === 'bos') return "'Null()'";
-      let m = ozgunYazim(i.acik, x.s, x.e);
-      if (m?.includes('$(')) {
-        // iç açılımın sonucu dıştaki tırnağı bozmamalı
-        const ic = i.acik.metin.slice(x.s, x.e);
-        const yt = [...ic.matchAll(/\uE000(\d+)\uE001/g)].map((y) => i.acik.yt[Number(y[1])]);
-        m = yt.every((y) => y.tur === 'ifade' && !/'|chr\s*\(\s*39/i.test(y.ham)) ? this.kaynak(x, i) : undefined;
-      }
-      return m && metinYaz(m);
-    };
     const alanlar = [...new Set(seciciler.flatMap((s) => this.alanlar(s)).map((a) => a.ad))];
     const uyari = alanlar.length
       ? `Varsayım: ${alanlar.join(', ')} bütün grafikte tek değer taşıyor. Satırdan satıra değişiyorsa kullanma, rakam değişir.`
       : 'Seçim satıra göre değişmediği için rakam aynı kalır, yalnız seçilen hesap çalışır.';
-    const m = this.secimYaz(d, i, dizge);
+    const m = this.secimYaz(d, i, (x) => this.dizge(x, i));
     if (m) return tekOneri(this.yerinde(d, i, `$(=${m})`), uyari);
     const parcalar = this.secimOnerisi(d, i);
     return parcalar ? { oneriler: [{ parcalar, uyari }] } : {};
@@ -20471,6 +20614,7 @@ export const KURALLAR: Kural[] = [
   {"id": "A12", "grup": "If, Pick ve Match", "ad": "Koşulda yalın değer", "onem": "kritik", "tur": "dogruluk", "ornek": "If(Durum='Açık' or 'Kapalı', …)", "etki": "İkinci koşul yok sayılır, Kapalı kayıtlar eksik kalır", "aksiyon": "Match(Durum,'Açık','Kapalı') ya da set analysis kullan"},
   {"id": "A13", "grup": "If, Pick ve Match", "ad": "Birden çok değerli Match =1 ile karşılaştırılmış", "onem": "kritik", "tur": "dogruluk", "ornek": "Match(Durum,'Açık','Kapalı')=1", "etki": "Yalnız ilk değer sayılır", "aksiyon": "Match(…)>0 yaz ya da set analysis kullan"},
   {"id": "A14", "grup": "If, Pick ve Match", "ad": "Derin iç içe If (3 kademe ve üstü, sınır ayarlanabilir)", "onem": "uyari", "tur": "hiz", "ornek": "If(vKpi='Adet', Count(No), If(vDonem='YTD', Sum(X), If(vDonem='AY', Sum(Y), Sum(Z))))", "etki": "Qlik If'in iki tarafını da hesaplar; dallarda hesap varsa görünmeyenler de çalışır. Beş on kademelik If okunamaz, bir dalı değiştirirken öbürü bozulur", "aksiyon": "Koşulun neye baktığına göre: kullanıcı seçimiyse kod döndüren tek değişken ve hesap başına bir değişken; satırdaki değerse KPI ve değer kolonlu tablo; kod çevirmeyse script’te hazır kolon; bir hesabın eşiğiyse If kalabilir, eşikler değişkene alınır"},
+  {"id": "A15", "grup": "If, Pick ve Match", "ad": "Range fonksiyonu içinde art arda hesaplar", "onem": "uyari", "tur": "hiz", "ornek": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))", "etki": "RangeSum, RangeMax, RangeOnly gibi fonksiyonlar bütün değerlerini ister; içindeki her hesap ayrı ayrı çalışır", "aksiyon": "Yalnız filtre değeri farklıysa tek hesapta birleştir: Sum({<Durum={'Açık','Kapalı'}>} Tutar). Koşula göre biri gösteriliyorsa yalnız onu aç: $(=If(…)). Alanlar farklıysa script’te hazır kolon üret"},
   {"id": "B1", "grup": "Metin ve alan birleştirme", "ad": "Boyutta birleştirme", "onem": "uyari", "tur": "hiz", "ornek": "=Ad & ' ' & Soyad", "etki": "Boyut değerleri ölçüden önce ekranda üretilir; birden çok alan maliyeti artırır", "aksiyon": "Script’te birleşik kolon üret"},
   {"id": "B2", "grup": "Metin ve alan birleştirme", "ad": "Toplam içinde birleştirme", "onem": "kritik", "tur": "dogruluk", "ornek": "Count(distinct SubeKod & MusteriNo)", "etki": "Anahtar her kayıtta üretilir; ayraç yoksa 1+23 ile 12+3 aynı sayılır ve adet eksik çıkar", "aksiyon": "Script’te ayraçlı anahtar kolonu üret (AutoNumber ile)"},
   {"id": "B3", "grup": "Metin ve alan birleştirme", "ad": "Metin işleme (toplam içindeyse ya da 1 milyon satırlık tablonun alanından boyutta kuruluyorsa Kritik)", "onem": "uyari", "tur": "hiz", "ornek": "=SubField(Hesap,'-',2)", "etki": "SubField, Left, Mid, Replace ilk hesapta yavaştır", "aksiyon": "Sonucu script’te kolon yap"},
@@ -21801,16 +21945,242 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 <<<<<<<<<< BUNDLE END: server/src/qlik/synced-list.ts >>>>>>>>>>
 
+<<<<<<<<<< BUNDLE FILE: server/src/tarama/denetci.ts >>>>>>>>>>
+import * as path from 'path';
+import { Worker } from 'worker_threads';
+import { calistir, type HamSonuc, type Is } from './denetim-isi';
+
+/** Biri hep ekranda bekleyen kullanıcıya kalır, arka plan işleri en çok bir işçi kullanır */
+const ISCI = 2;
+/** Boşta kalan işçi bu süre sonra kapanır, belleğini bırakır */
+const BOSTA_MS = 60_000;
+
+interface Sira {
+  is: Is;
+  anahtar: string;
+  acele: boolean;
+  soz: Promise<HamSonuc | undefined>;
+  tamam: (x: HamSonuc | undefined) => void;
+  hata: (e: Error) => void;
+}
+interface Isci {
+  w: Worker;
+  is?: Sira;
+  bosta?: NodeJS.Timeout;
+}
+
+/** Denetim işlerini ayrı iş parçacıklarında yürütür. Aynı iş ikinci kez istenirse sürenin sonucu paylaşılır */
+export class Denetci {
+  private readonly isciler = new Set<Isci>();
+  private readonly isler = new Map<string, Sira>();
+  private sira: Sira[] = [];
+  private kapandi = false;
+
+  calistir(is: Is, acele: boolean): Promise<HamSonuc | undefined> {
+    // testte ve ts-node'da derlenmiş işçi dosyası yok, iş yerinde yapılır
+    if (__filename.endsWith('.ts')) return Promise.resolve().then(() => coz(calistir(is)));
+    const anahtar = JSON.stringify(is);
+    const var_ = this.isler.get(anahtar);
+    if (var_) {
+      var_.acele ||= acele;
+      this.yurut();
+      return var_.soz;
+    }
+    const s = { is, anahtar, acele } as Sira;
+    s.soz = new Promise((tamam, hata) => Object.assign(s, { tamam, hata }));
+    this.isler.set(anahtar, s);
+    this.sira.push(s);
+    this.yurut();
+    return s.soz;
+  }
+
+  private yurut() {
+    while (!this.kapandi && this.sira.length) {
+      const calisan = [...this.isciler].filter((x) => x.is);
+      if (calisan.length >= ISCI) return;
+      let n = this.sira.findIndex((x) => x.acele);
+      if (n < 0) {
+        if (calisan.some((x) => !x.is!.acele)) return;
+        n = 0;
+      }
+      const [s] = this.sira.splice(n, 1);
+      const i = [...this.isciler].find((x) => !x.is) ?? this.ac();
+      clearTimeout(i.bosta);
+      i.is = s;
+      i.w.postMessage(s.is);
+    }
+  }
+
+  private ac(): Isci {
+    const i: Isci = { w: new Worker(path.join(__dirname, 'denetim-iscisi.js')) };
+    i.w.unref();
+    i.w.on('message', (m: { json?: Uint8Array; hata?: string }) => {
+      const s = i.is!;
+      i.is = undefined;
+      i.bosta = setTimeout(() => void i.w.terminate(), BOSTA_MS);
+      i.bosta.unref();
+      this.isler.delete(s.anahtar);
+      this.yurut();
+      if (m.hata !== undefined) return s.hata(new Error(m.hata));
+      try {
+        s.tamam(m.json && coz(Buffer.from(m.json.buffer, m.json.byteOffset, m.json.byteLength).toString('utf8')));
+      } catch (e) {
+        s.hata(e as Error);
+      }
+    });
+    const dustu = (e?: Error) => {
+      clearTimeout(i.bosta);
+      this.isciler.delete(i);
+      const s = i.is;
+      i.is = undefined;
+      if (!s) return;
+      this.isler.delete(s.anahtar);
+      s.hata(new Error(`Denetim yarıda kaldı${e ? `: ${e.message}` : ''}`));
+      this.yurut();
+    };
+    i.w.on('error', dustu);
+    i.w.on('exit', () => dustu());
+    this.isciler.add(i);
+    return i;
+  }
+
+  async kapat() {
+    this.kapandi = true;
+    await Promise.all([...this.isciler].map((i) => i.w.terminate()));
+  }
+}
+
+const coz = (x?: string) => (x === undefined ? undefined : (JSON.parse(x) as HamSonuc));
+
+<<<<<<<<<< BUNDLE END: server/src/tarama/denetci.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/src/tarama/denetim-iscisi.ts >>>>>>>>>>
+import { parentPort } from 'worker_threads';
+import { calistir, type Is } from './denetim-isi';
+
+/** Ayrı iş parçacığı: denetim sürerken sunucu öteki istekleri yanıtlayabilir */
+parentPort!.on('message', (is: Is) => {
+  try {
+    const x = calistir(is);
+    const b = x === undefined ? undefined : new Uint8Array(new TextEncoder().encode(x));
+    parentPort!.postMessage({ json: b }, b ? [b.buffer] : []);
+  } catch (e) {
+    parentPort!.postMessage({ hata: (e as Error).message });
+  }
+});
+
+<<<<<<<<<< BUNDLE END: server/src/tarama/denetim-iscisi.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/src/tarama/denetim-isi.ts >>>>>>>>>>
+import { createHash } from 'crypto';
+import * as fs from 'fs';
+import * as path from 'path';
+import { denetle, type DenetimCiktisi } from '../kural/denetle';
+import type { AppIcerik, DenetimAyari, HamNesne, Sonuc } from '../tipler';
+import { appYolu, metinYaz, sonucYolu, type Kayit, KAYIT_SURUMU, jsonOku } from './depo';
+
+export interface Deneme {
+  ifade: string;
+  yer: 'Ölçü' | 'Boyut';
+  boyutlar: string[];
+}
+export interface Is {
+  /** <dataDir>/<ortam> */
+  dir: string;
+  id: string;
+  /** ekrandaki okumanın zamanı; diskteki sonuç bu okumaya ve bu ayara aitse yeniden hesaplanmaz */
+  okundu: string;
+  ayar: DenetimAyari;
+  /** verilirse yalnız bu ifade denetlenir, sonuç saklanmaz */
+  dene?: Deneme;
+}
+/** İşaretler ve app bilgisi dışında sonucun tamamı */
+export type HamSonuc = DenetimCiktisi & Pick<Sonuc, 'modelHata' | 'modelOzet' | 'okunamayan'>;
+
+const DENEME = '__deneme__';
+
+/** Kural ya da ayrıştırıcı kodu değişince diskteki sonuçlar geçersiz olur */
+const KOD = (() => {
+  const h = createHash('sha1');
+  for (const d of ['kural', 'ifade', 'tarama']) {
+    const k = path.join(__dirname, '..', d);
+    for (const f of fs.readdirSync(k).filter((x) => /\.[jt]s$/.test(x)).sort()) h.update(f).update(fs.readFileSync(path.join(k, f)));
+  }
+  return h.digest('base64url').slice(0, 12);
+})();
+
+/** Diskteki sonuç geçerliyse onu, değilse yeni hesaplananı JSON olarak verir. undefined: app'in kaydı yok */
+export function calistir(is: Is): string | undefined {
+  const anahtar = (okundu: string) => JSON.stringify([KOD, KAYIT_SURUMU, okundu, is.ayar]);
+  const dosya = sonucYolu(is.dir, is.id);
+  if (!is.dene) {
+    try {
+      const x = fs.readFileSync(dosya, 'utf8');
+      const n = x.indexOf('\n');
+      if (n > 0 && x.slice(0, n) === anahtar(is.okundu)) return x.slice(n + 1);
+    } catch {
+      /* henüz hesaplanmamış */
+    }
+  }
+  let k: Kayit | undefined;
+  try {
+    k = jsonOku<Kayit>(appYolu(is.dir, is.id));
+  } catch {
+    return undefined;
+  }
+  if (k?.surum !== KAYIT_SURUMU) return undefined;
+  const ic = k.icerik;
+  const c = is.dene ? denemeSonucu(denetle(denemeIcerigi(ic, is.dene), is.ayar)) : denetle(ic, is.ayar);
+  const s: HamSonuc = { ...c, modelHata: ic.model ? undefined : ic.modelHata, modelOzet: ic.model && { tablo: ic.model.tablolar.length, alan: ic.model.alanlar.length }, okunamayan: ic.okunamayan };
+  const json = JSON.stringify(s);
+  if (!is.dene) {
+    try {
+      metinYaz(dosya, `${anahtar(k.okundu)}\n${json}`);
+    } catch {
+      /* disk dolu ya da kilitli: sonuç yine döner, sonraki açılışta yeniden hesaplanır */
+    }
+  }
+  return json;
+}
+
+/** App'in içeriğine, yalnız denenen ifadeyi taşıyan bir grafik eklenir */
+function denemeIcerigi(ic: AppIcerik, x: Deneme): AppIcerik {
+  const metin = x.yer === 'Boyut' && !x.ifade.trimStart().startsWith('=') ? `=${x.ifade}` : x.ifade;
+  const boyutlar = [...(x.yer === 'Boyut' ? [metin] : []), ...x.boyutlar].map((a) => ({ alanlar: [a] }));
+  const n: HamNesne = {
+    id: DENEME, tip: boyutlar.length ? 'barchart' : 'kpi', baslik: 'Denenen ifade', hiperkup: true, hesaplamaKosulu: true, kolon: boyutlar.length + 1, boyutlar,
+    ifadeler: [{ yer: x.yer, metin }, ...x.boyutlar.filter((a) => a.startsWith('=')).map((a) => ({ yer: 'Boyut' as const, metin: a }))],
+  };
+  return { ...ic, nesneler: [...ic.nesneler, n] };
+}
+/** Yalnız denenen ifadenin bulguları ve onların andığı nesneler */
+function denemeSonucu(c: DenetimCiktisi): DenetimCiktisi {
+  const bulgular = c.bulgular.filter((b) => b.nesneId === DENEME);
+  const no = new Map<number, number>();
+  const ifadeler = c.ifadeler.filter((y, i) => y.nesneId === DENEME && no.set(i, no.size));
+  for (const b of bulgular) if (b.ifade !== undefined) b.ifade = no.get(b.ifade);
+  const ilgili = new Set([DENEME, ...bulgular.flatMap((b) => b.ilgili ?? [])]);
+  const bid = new Set(bulgular.map((b) => b.id));
+  return {
+    nesneler: c.nesneler.filter((n) => ilgili.has(n.id)), ifadeler, bulgular, modelIsleri: c.modelIsleri.filter((m) => m.bulgular.some((b) => bid.has(b))),
+    cozulemeyen: ifadeler.filter((y) => y.cozulemedi).length, degiskenTanimlari: c.degiskenTanimlari,
+  };
+}
+
+<<<<<<<<<< BUNDLE END: server/src/tarama/denetim-isi.ts >>>>>>>>>>
+
 <<<<<<<<<< BUNDLE FILE: server/src/tarama/depo.ts >>>>>>>>>>
 import * as fs from 'fs';
 import * as path from 'path';
+import { threadId } from 'worker_threads';
 import type { AppIcerik, DenetimAyari, Karar } from '../tipler';
 
 /** Önce geçici dosyaya yazar: yarıda kesilen yazma eski dosyayı bozmaz */
-export function jsonYaz(dosya: string, x: unknown) {
+export const jsonYaz = (dosya: string, x: unknown) => metinYaz(dosya, JSON.stringify(x));
+export function metinYaz(dosya: string, x: string) {
   fs.mkdirSync(path.dirname(dosya), { recursive: true });
-  const g = `${dosya}.${process.pid}.tmp`;
-  fs.writeFileSync(g, JSON.stringify(x));
+  const g = `${dosya}.${process.pid}-${threadId}.tmp`;
+  fs.writeFileSync(g, x);
   fs.renameSync(g, dosya);
 }
 /** Dosya yoksa undefined; bozuksa hata atar */
@@ -21830,30 +22200,34 @@ export interface Kayit {
 export const KAYIT_SURUMU = 7;
 export type Kararlar = Record<string, Record<string, Karar>>;
 
-/** <dataDir>/<ortam>/app/<id>.json ve kararlar.json */
+function yol(dir: string, klasor: string, id: string) {
+  if (!/^[\w-]+$/.test(id)) throw new Error('Geçersiz app id');
+  return path.join(dir, klasor, `${id}.json`);
+}
+export const appYolu = (dir: string, id: string) => yol(dir, 'app', id);
+/** hesaplanmış denetim sonucu; silinirse yeniden hesaplanır */
+export const sonucYolu = (dir: string, id: string) => yol(dir, 'sonuc', id);
+
+/** <dataDir>/<ortam>/app/<id>.json, sonuc/<id>.json ve kararlar.json */
 export class Depo {
-  constructor(private readonly dir: string) {}
-  private yol(id: string) {
-    if (!/^[\w-]+$/.test(id)) throw new Error('Geçersiz app id');
-    return path.join(this.dir, 'app', `${id}.json`);
-  }
+  constructor(readonly dir: string) {}
   idler(): string[] {
     const d = path.join(this.dir, 'app');
     return fs.existsSync(d) ? fs.readdirSync(d).filter((x) => x.endsWith('.json')).map((x) => x.slice(0, -5)) : [];
   }
   oku(id: string): Kayit | undefined {
     try {
-      const k = jsonOku<Kayit>(this.yol(id));
+      const k = jsonOku<Kayit>(appYolu(this.dir, id));
       return k?.surum === KAYIT_SURUMU ? k : undefined;
     } catch {
       return undefined; // bozuk önbellek: Qlik'ten yeniden okunur
     }
   }
   yaz(id: string, k: Kayit) {
-    jsonYaz(this.yol(id), k);
+    jsonYaz(appYolu(this.dir, id), k);
   }
   sil(id: string) {
-    fs.rmSync(this.yol(id), { force: true });
+    for (const f of [appYolu, sonucYolu]) fs.rmSync(f(this.dir, id), { force: true });
   }
   kararlar(): Kararlar {
     return jsonOku<Kararlar>(path.join(this.dir, 'kararlar.json')) ?? {};
@@ -22041,13 +22415,15 @@ import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nest
 import * as path from 'path';
 import type { AppConfig, OrtamConfig, TaramaConfig } from '../config';
 import { QlikGorusu, qlikKimligi, type Gorus } from '../auth/qlik-gorus';
-import { denetle, VARSAYILAN_AYAR, VARSAYILAN_LIMIT } from '../kural/denetle';
+import { VARSAYILAN_AYAR, VARSAYILAN_LIMIT } from '../kural/denetle';
 import { KURAL, SINIF } from '../kural/katalog';
 import { QlikKaynagi } from '../qlik/engine';
 import type { AppKaydi, Kaynak } from '../qlik/kaynak';
 import { MockKaynak } from '../qlik/mock';
-import type { AdayApp, AppIcerik, AppListesi, AppOzet, AramaDizini, AramaNesnesi, DenetimAyari, HamNesne, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
+import type { AdayApp, AppListesi, AppOzet, AramaDizini, AramaNesnesi, DenetimAyari, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
 import { esle, gorunum, isaretKaldir, isaretKoy, kararla, type AppKararlari } from './isaret';
+import { Denetci } from './denetci';
+import type { Deneme, HamSonuc } from './denetim-isi';
 import { ayarOku, ayarYaz, Depo, KAYIT_SURUMU, type Kararlar, type Kayit } from './depo';
 
 export const APP_CONFIG = 'APP_CONFIG';
@@ -22056,13 +22432,12 @@ export type KaynakFabrikasi = (o: OrtamConfig) => Kaynak;
 
 /** Hata veren app, içeriği değişmese de bu süre sonra yeniden denenir */
 const HATA_BEKLE_MS = 60 * 60_000;
-/** Bellekte tutulan denetim sonucu sayısı (gerisi diskteki kayıttan yeniden hesaplanır) */
+/** Bellekte tutulan denetim sonucu sayısı (gerisi diskten okunur) */
 const SONUC_SAYISI = 12;
 /** İsteyerek okunan yayımlanmamış app bu süre yeniden okunmazsa listeden düşer */
 const ISTEK_MS = 7 * 24 * 3600_000;
 /** Bir kullanıcı isteği app listesini bu süreden sık okutmaz */
 const LISTE_ARA_MS = 15_000;
-const DENEME = '__deneme__';
 
 /** Saatin bir sonraki `dakika` katı. 1 sn pay: zamanlayıcı birkaç ms erken çalışırsa aynı an iki kez okunmaz. */
 export function sonrakiOkuma(simdi: number, dakika: number): number {
@@ -22098,6 +22473,8 @@ interface OrtamDurumu {
   yayimsiz: Map<string, AppKaydi>;
   kuyruk: string[];
   calisan: number;
+  /** arka planda denetlenen app sayısı */
+  hesap: number;
   listeleniyor: boolean;
   sonOkuma?: string;
   hata?: string;
@@ -22117,6 +22494,7 @@ interface OrtamDurumu {
 export class TaramaService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('Tarama');
   private readonly ortamlar = new Map<string, OrtamDurumu>();
+  private readonly denetci = new Denetci();
   private ayar: DenetimAyari;
   private kapandi = false;
 
@@ -22127,7 +22505,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     this.ayar = ayarDuzelt(ayarOku(cfg.server.dataDir) ?? {});
     for (const o of cfg.ortamlar) {
       const depo = new Depo(path.join(cfg.server.dataDir, o.id));
-      const st: OrtamDurumu = { cfg: o, depo, appler: new Map(), kararlar: depo.kararlar(), istekler: depo.istekler(), yayimsiz: new Map(), kuyruk: [], calisan: 0, listeleniyor: false, tur: { tam: 0, model: 0 }, surum: 1, sonuclar: new Map(), gorus: new QlikGorusu(async (user) => {
+      const st: OrtamDurumu = { cfg: o, depo, appler: new Map(), kararlar: depo.kararlar(), istekler: depo.istekler(), yayimsiz: new Map(), kuyruk: [], calisan: 0, hesap: 0, listeleniyor: false, tur: { tam: 0, model: 0 }, surum: 1, sonuclar: new Map(), gorus: new QlikGorusu(async (user) => {
         if (!st.kaynak) throw new Error(st.hata);
         return st.kaynak.kullaniciAppleri(qlikKimligi(user, cfg.auth.qlikDizini));
       }) };
@@ -22147,9 +22525,10 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
       this.kur(st);
     }
   }
-  onModuleDestroy() {
+  async onModuleDestroy() {
     this.kapandi = true;
     for (const st of this.ortamlar.values()) clearTimeout(st.zamanlayici);
+    await this.denetci.kapat();
   }
   private kur(st: OrtamDurumu) {
     const d = st.cfg.tarama.dakika;
@@ -22191,7 +22570,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
           const k = o.depo.oku(a.id);
           const y: AppDurumu = { kayit: a, imza: k?.imza, yukleme: k?.yukleme, okundu: k?.okundu, durum: 'bos', istek: !taranan.has(a.id) || undefined };
           o.appler.set(a.id, y);
-          if (k) this.sonucKur(o, y, k);
+          if (k) this.hesapla(o, y);
           degisti = true;
           await new Promise((r) => setImmediate(r));
         } else {
@@ -22251,8 +22630,14 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
       if (o.appler.get(a.id) !== d) return; // bu arada kapsamdan çıktı
       const k: Kayit = { surum: KAYIT_SURUMU, imza: a.imza, yukleme: a.lastReloadTime, okundu: new Date().toISOString(), icerik };
       o.depo.yaz(a.id, k);
+      let ayar: DenetimAyari;
+      let c: HamSonuc | undefined;
+      do c = await this.denetci.calistir({ dir: o.depo.dir, id: a.id, okundu: k.okundu, ayar: (ayar = this.ayar) }, !!zorla);
+      while (ayar !== this.ayar);
+      if (!c) throw new Error('Okunan kayıt diskten geri okunamadı');
+      if (o.appler.get(a.id) !== d) return;
       Object.assign(d, { imza: k.imza, yukleme: k.yukleme, okundu: k.okundu, hata: undefined, hataAni: undefined, hataImza: undefined });
-      this.sonucKur(o, d, k);
+      this.sonucKur(o, d, c, !!zorla || o.sonuclar.has(a.id));
       if (eski) o.tur.model++;
       else o.tur.tam++;
       this.log.log(`[${o.cfg.id}] ${a.name}: ${eski ? 'model yenilendi' : `${icerik.nesneler.length} nesne okundu`} (${Date.now() - t0} ms)${icerik.modelHata ? `; model okunamadı: ${icerik.modelHata}` : ''}`);
@@ -22265,13 +22650,11 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   }
 
   // ---------- denetim ----------
-  private sonucKur(o: OrtamDurumu, d: AppDurumu, k: Kayit): Sonuc {
-    const c = denetle(k.icerik, this.ayar);
-    const s: Sonuc = {
-      ortam: o.cfg.id, app: this.appOzeti(d), ...c, sayilar: bosSayi(),
-      modelHata: k.icerik.model ? undefined : k.icerik.modelHata, modelOzet: k.icerik.model && { tablo: k.icerik.model.tablolar.length, alan: k.icerik.model.alanlar.length }, okunamayan: k.icerik.okunamayan,
-    };
+  /** sakla: arka plan işleri, ekranda bakılan app'leri bellekten düşürmez */
+  private sonucKur(o: OrtamDurumu, d: AppDurumu, c: HamSonuc, sakla: boolean): Sonuc {
+    const s: Sonuc = { ortam: o.cfg.id, app: this.appOzeti(d), ...c, sayilar: bosSayi() };
     this.kararIsle(o, d, s);
+    if (!sakla) return s;
     o.sonuclar.delete(d.kayit.id);
     o.sonuclar.set(d.kayit.id, s);
     while (o.sonuclar.size > SONUC_SAYISI) o.sonuclar.delete(o.sonuclar.keys().next().value!);
@@ -22327,7 +22710,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     return {
       ortam, kaynak: o.kaynak?.tur ?? 'qlik', surum: String(o.surum), hubUrl: o.cfg.qlik.hubUrl.replace(/\/+$/, '') || undefined, appler,
       tarama: {
-        dakika: o.cfg.tarama.dakika, sonOkuma: o.sonOkuma, hata: o.hata, uyari: o.uyari, toplam: appler.length, sonTur: o.tur,
+        dakika: o.cfg.tarama.dakika, sonOkuma: o.sonOkuma, hesaplanan: o.hesap || undefined, hata: o.hata, uyari: o.uyari, toplam: appler.length, sonTur: o.tur,
         kalan: appler.filter((a) => a.durum === 'beklemede' || a.durum === 'okunuyor').length, okunan: appler.filter((a) => a.durum === 'okunuyor').map((a) => a.ad),
       },
     };
@@ -22392,38 +22775,58 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Yapıştırılan ifadeyi app'in değişkenleri, modeli ve öteki ifadeleriyle denetler. Qlik'e gidilmez, sonuç saklanmaz */
-  dene(ortam: string, id: string, x: { ifade: string; yer: 'Ölçü' | 'Boyut'; boyutlar: string[] }): Sonuc | undefined {
+  async dene(ortam: string, id: string, x: Deneme): Promise<Sonuc | undefined> {
     const o = this.st(ortam);
     const d = o.appler.get(id);
-    const k = d && o.depo.oku(id);
-    if (!k) return undefined;
-    const c = denetle(denemeIcerigi(k.icerik, x), this.ayar);
-    const bulgular = c.bulgular.filter((b) => b.nesneId === DENEME);
-    const no = new Map<number, number>();
-    const ifadeler = c.ifadeler.filter((y, i) => y.nesneId === DENEME && no.set(i, no.size));
-    for (const b of bulgular) if (b.ifade !== undefined) b.ifade = no.get(b.ifade);
-    const ilgili = new Set([DENEME, ...bulgular.flatMap((b) => b.ilgili ?? [])]);
-    const bid = new Set(bulgular.map((b) => b.id));
-    return {
-      ortam, app: this.appOzeti(d), nesneler: c.nesneler.filter((n) => ilgili.has(n.id)), ifadeler, bulgular, modelIsleri: c.modelIsleri.filter((m) => m.bulgular.some((b) => bid.has(b))),
-      sayilar: bosSayi(), cozulemeyen: ifadeler.filter((y) => y.cozulemedi).length, degiskenTanimlari: c.degiskenTanimlari, modelHata: k.icerik.model ? undefined : k.icerik.modelHata,
-    };
+    if (!d?.okundu) return undefined;
+    const c = await this.denetci.calistir({ dir: o.depo.dir, id, okundu: d.okundu, ayar: this.ayar, dene: x }, true);
+    return c && { ortam, app: this.appOzeti(d), ...c, sayilar: bosSayi() };
   }
 
-  sonuc(ortam: string, id: string): Sonuc | undefined {
+  async sonuc(ortam: string, id: string): Promise<Sonuc | undefined> {
     const o = this.st(ortam);
     const d = o.appler.get(id);
-    if (!d) return undefined;
-    const s = o.sonuclar.get(id);
-    if (s) return { ...s, app: this.appOzeti(d) };
-    const k = o.depo.oku(id);
-    return k && this.sonucKur(o, d, k);
+    const s = d && (await this.sonucAl(o, d, true));
+    return s && { ...s, app: this.appOzeti(d) };
+  }
+  /** Bellekteki sonuç; yoksa diskteki, o da yoksa yeniden hesaplanan. undefined: app okunmadı ya da bu arada kapsamdan çıktı */
+  private async sonucAl(o: OrtamDurumu, d: AppDurumu, acele: boolean): Promise<Sonuc | undefined> {
+    const id = d.kayit.id;
+    while (d.okundu && o.appler.get(id) === d) {
+      const s = o.sonuclar.get(id);
+      if (s) {
+        // en son bakılan en sona: bellekten önce ötekiler düşer
+        o.sonuclar.delete(id);
+        o.sonuclar.set(id, s);
+        return s;
+      }
+      const { okundu } = d;
+      const { ayar } = this;
+      const c = await this.denetci.calistir({ dir: o.depo.dir, id, okundu, ayar }, acele);
+      if (!c) return undefined;
+      // beklerken app yeniden okunduysa, ayar değiştiyse ya da başka istek sonucu koyduysa baştan bakılır
+      if (d.okundu === okundu && this.ayar === ayar && o.appler.get(id) === d && !o.sonuclar.has(id)) return this.sonucKur(o, d, c, acele);
+    }
+    return undefined;
+  }
+  /** Sayıları olmayan app'leri arka planda denetler; ekranda bekleyen isteklerin önüne geçmez */
+  private hesapla(o: OrtamDurumu, d: AppDurumu) {
+    o.hesap++;
+    void this.sonucAl(o, d, false)
+      .catch((e: Error) => {
+        d.hata = e.message;
+        this.log.warn(`[${o.cfg.id}] ${d.kayit.name} denetlenemedi: ${e.message}`);
+      })
+      .finally(() => {
+        o.hesap--;
+        o.surum++;
+      });
   }
 
   /** İşareti onaylar ya da reddeder. undefined: bulgu ya da onay bekleyen işaret yok · degisti: onaylayanın gördüğü yazım artık farklı */
-  onayla(ortam: string, appId: string, bulguId: string, sonuc: 'onayli' | 'red', onay: NonNullable<Karar['onay']>, ozet?: string): Sonuc | 'degisti' | undefined {
+  async onayla(ortam: string, appId: string, bulguId: string, sonuc: 'onayli' | 'red', onay: NonNullable<Karar['onay']>, ozet?: string): Promise<Sonuc | 'degisti' | undefined> {
     const o = this.st(ortam);
-    const s = this.sonuc(ortam, appId);
+    const s = await this.sonuc(ortam, appId);
     const b = s?.bulgular.find((x) => x.id === bulguId);
     if (!s || !b?.bilincli || !bekliyor(b)) return undefined;
     if (ozet && ozet !== b.bilincli.ozet) return 'degisti';
@@ -22432,9 +22835,9 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Bulguyu bilinçli işaretler (karar) ya da işareti kaldırır (null) */
-  karar(ortam: string, appId: string, bulguId: string, karar: Karar | null): Sonuc | undefined {
+  async karar(ortam: string, appId: string, bulguId: string, karar: Karar | null): Promise<Sonuc | undefined> {
     const o = this.st(ortam);
-    const s = this.sonuc(ortam, appId);
+    const s = await this.sonuc(ortam, appId);
     const b = s?.bulgular.find((x) => x.id === bulguId);
     if (!s || !b) return undefined;
     const k = o.kararlar[appId] ?? {};
@@ -22458,18 +22861,14 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   get kuralAyari(): DenetimAyari {
     return this.ayar;
   }
-  /** Ayar değişince bütün app'ler diskteki kayıttan yeniden denetlenir; Qlik'e gidilmez */
-  async ayarla(x: unknown): Promise<DenetimAyari> {
+  /** Ayar değişince bütün app'ler diskteki kayıttan arka planda yeniden denetlenir; Qlik'e gidilmez */
+  ayarla(x: unknown): DenetimAyari {
     const yeni = ayarDuzelt(x);
     ayarYaz(this.cfg.server.dataDir, yeni);
     this.ayar = yeni;
     for (const o of this.ortamlar.values()) {
       o.sonuclar.clear();
-      for (const d of o.appler.values()) {
-        const k = o.depo.oku(d.kayit.id);
-        if (k) this.sonucKur(o, d, k);
-        await new Promise((r) => setImmediate(r));
-      }
+      for (const d of o.appler.values()) if (d.okundu) this.hesapla(o, d);
       o.surum++;
     }
     return this.ayar;
@@ -22479,17 +22878,6 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
 /** Kullanıcı bu app'i görebilir mi */
 export type Gorur = (a: AppOzet) => boolean;
 const adayOzeti = (a: AppKaydi): AppOzet => ({ id: a.id, ad: a.name, durum: 'yok', yayimsiz: true, istek: true });
-
-/** App'in içeriğine, yalnız denenen ifadeyi taşıyan bir grafik eklenir */
-function denemeIcerigi(ic: AppIcerik, x: { ifade: string; yer: 'Ölçü' | 'Boyut'; boyutlar: string[] }): AppIcerik {
-  const metin = x.yer === 'Boyut' && !x.ifade.trimStart().startsWith('=') ? `=${x.ifade}` : x.ifade;
-  const boyutlar = [...(x.yer === 'Boyut' ? [metin] : []), ...x.boyutlar].map((a) => ({ alanlar: [a] }));
-  const n: HamNesne = {
-    id: DENEME, tip: boyutlar.length ? 'barchart' : 'kpi', baslik: 'Denenen ifade', hiperkup: true, hesaplamaKosulu: true, kolon: boyutlar.length + 1, boyutlar,
-    ifadeler: [{ yer: x.yer, metin }, ...x.boyutlar.filter((a) => a.startsWith('=')).map((a) => ({ yer: 'Boyut' as const, metin: a }))],
-  };
-  return { ...ic, nesneler: [...ic.nesneler, n] };
-}
 
 const bosSayi = (): Sayilar => ({ kritik: 0, uyari: 0, bilgi: 0, cozulemedi: 0, dinamik: 0, bilincli: 0, bekleyen: 0 });
 export const onayli = (b: { bilincli?: Karar }) => b.bilincli?.durum === 'onayli';
@@ -22893,6 +23281,8 @@ export interface Limitler {
   ifKademe: number;
   /** A14: kaç kademeden sonra derin sayılır */
   derinIf: number;
+  /** A15: Range içinde kaç hesaptan sonra (birleşebilen ya da koşula bağlı olanlarda 2) */
+  rangeHesap: number;
   /** C3: aynı Aggr kaç nesnede olunca bulgu */
   aggrNesne: number;
   /** D7: boyut ile ölçü arasındaki tablo, D1: ölçünün dışındaki tablo kaç satırdan sonra büyük */
@@ -22932,6 +23322,8 @@ export interface TaramaDurumu {
   hata?: string;
   /** sırada bekleyen + okunan app sayısı */
   kalan: number;
+  /** Qlik'e gidilmeden yeniden denetlenen app sayısı: açılışta, kural ya da ayar değişince */
+  hesaplanan?: number;
   okunan: string[];
   toplam: number;
   /** son turda tam okunan / yalnız modeli yenilenen app sayısı */
@@ -23934,7 +24326,7 @@ const olcu = (x: string, v?: Record<string, string>) => bul(nesne('n', { olcu: x
 const boyut = (x: string) => bul(nesne('n', { boyutlar: [{ alanlar: [`=${x}`] }], ifadeler: [{ yer: 'Boyut', metin: `=${x}` }] }));
 const oneri = (x: string, kural: string, v?: Record<string, string>) => olcu(x, v).find((b) => b.kural === kural)?.oneri;
 
-it('katalogda 99 kural var', () => expect(KURALLAR.length).toBe(99));
+it('katalogda 100 kural var', () => expect(KURALLAR.length).toBe(100));
 
 describe('ölçü kuralları', () => {
   it.each<[string, string]>([
@@ -24483,6 +24875,70 @@ it('denetlenmeyen sayfadaki değişiklik app’i yeniden okutmaz; yayımlanmamı
 
 <<<<<<<<<< BUNDLE END: server/test/qrs.spec.ts >>>>>>>>>>
 
+<<<<<<<<<< BUNDLE FILE: server/test/range.spec.ts >>>>>>>>>>
+import { denetle, VARSAYILAN_AYAR } from '../src/kural/denetle';
+import type { ModelAlani } from '../src/tipler';
+
+const a = (ad: string, tablo = 'Hareket'): ModelAlani => ({ ad, farkli: 10, tablolar: [tablo] });
+const MODEL = { sectionAccess: false, tablolar: [{ ad: 'Hareket', satir: 1e6 }, { ad: 'Urun', satir: 100 }], alanlar: [a('Tutar'), a('Kar'), a('Ciro'), a('No'), a('Durum'), a('Tip'), a('KpiAdi'), a('Grup', 'Urun')] };
+const bul = (metin: string, limit = {}, v: Record<string, string> = { vS: '1' }) =>
+  denetle(
+    { nesneler: [{ id: 'n', tip: 'barchart', baslik: 'n', hiperkup: true, hesaplamaKosulu: true, kolon: 2, boyutlar: [{ alanlar: ['KpiAdi'] }], ifadeler: [{ yer: 'Ölçü', metin }] }], degiskenler: Object.entries(v).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [], model: MODEL },
+    { ...VARSAYILAN_AYAR, limit: { ...VARSAYILAN_AYAR.limit, ...limit } },
+  );
+const a15 = (x: string, limit?: object, v?: Record<string, string>) => bul(x, limit, v).bulgular.filter((b) => b.kural === 'A15');
+const oneri = (x: string, v?: Record<string, string>) => a15(x, {}, v)[0]?.oneriler?.[0];
+const S = (d: string, alan = 'Durum', ne = 'Tutar', op = '=') => `Sum({<${alan}${op}{${d}}>} ${ne})`;
+
+it.each([
+  [`RangeSum(${S("'A'")}, ${S("'B'")})`, "Sum({<Durum={'A','B'}>} Tutar)"],
+  [`RangeSum(${S("'A','C'", 'Durum', 'Tutar', '*=')}, ${S("'B'", 'Durum', 'Tutar', '*=')}, ${S('1', 'Tip')})`, "RangeSum(Sum({<Durum*={'A','C','B'}>} Tutar), Sum({<Tip={1}>} Tutar))"],
+  [`RangeSum(RangeSum(${S('1', 'Tip')}, ${S('2', 'Tip')}), ${S('3', 'Tip')})/1000`, 'Sum({<Tip={1,2,3}>} Tutar)'],
+  ["RangeMax(Max({<Tip={1}, Durum={'A'}>} Tutar), Max({<Durum={'A'}, Tip={1,2}>} Tutar))", "Max({<Tip={1,2}, Durum={'A'}>} Tutar)"],
+  ["RangeSum(Count({<Tip={1}>} No), Count({<Tip={2}>} No))", 'Count({<Tip={1,2}>} No)'],
+])('birleşir: %s', (x, y) => {
+  expect(a15(x)).toHaveLength(1);
+  expect(oneri(x)!.parcalar[0].metin).toBe(y);
+  expect(oneri(x)!.uyari).toBe('Rakam aynı kalır.');
+});
+it('filtre alanı başka tablodaysa varsayım yazılır', () => {
+  expect(oneri(`RangeSum(${S("'A'", 'Grup')}, ${S("'B'", 'Grup')})`)!.uyari).toContain('birden çok değerine bağlı değil');
+});
+
+it.each([
+  ['RangeOnly(If(vS=1, Sum(Tutar)), If(vS=2, Count(No)))', "$(=If(vS=1, 'Sum(Tutar)', If(vS=2, 'Count(No)', 'Null()')))"],
+  ['RangeSum(If(vS=1, Sum(Tutar), 0), If(vS=2, Sum(Kar)))*2', "($(=If(vS=1, 'Sum(Tutar)', If(vS=2, 'Sum(Kar)', '0'))))"],
+])('koşula bağlı: %s', (x, y) => {
+  expect(oneri(x)).toMatchObject({ parcalar: [{ metin: y }], uyari: expect.stringContaining('yalnız biri doğru') });
+});
+it('koşula bağlı: Aggr varsa Kritik; koşul boyuta bakıyorsa öneri yerine nedeni', () => {
+  expect(a15('RangeOnly(If(vS=1, Sum(Tutar)), If(vS=2, Max(Aggr(Sum(Tutar), No))))')[0].onem).toBe('kritik');
+  const b = a15("RangeSum(If(KpiAdi='Ciro', Sum(Ciro)), If(KpiAdi='Kar', Sum(Kar)))")[0];
+  expect([b.oneriler, b.oneriYok]).toEqual([undefined, expect.stringContaining('satıra göre')]);
+});
+
+it('farklı hesaplar: sınırdan sonra; aynı tablodaki alanlar hazır kolon olur', () => {
+  expect(a15('RangeSum(Sum(Tutar), Sum(Kar))')).toEqual([]);
+  expect(a15('RangeSum(Sum(Tutar), Sum(Kar))', { rangeHesap: 2 })).toHaveLength(1);
+  const c = bul("RangeSum(Sum({<Tip={1}>} Tutar), Sum({<Tip={1}>} Kar), Sum({<Tip={1}>} Ciro))");
+  expect(c.modelIsleri.find((m) => m.kural.includes('A15'))).toMatchObject({ tur: 'Kolon', script: 'RangeSum(Tutar, Kar, Ciro) as [Yeni_Kolon]', not: expect.stringContaining('Sum({<Tip={1}>} [Yeni_Kolon])') });
+  const b = a15("RangeMax(Sum(Tutar), Count(No), Max({<Durum={'A'}>} Kar))")[0];
+  expect([b.oneriler, b.oneriYok]).toEqual([undefined, expect.stringContaining('birleştirilemiyor')]);
+});
+
+it('aynı değer iki toplamda da varsa birleştirilmez: bugünkü rakam onu iki kez sayıyor', () => {
+  expect(a15(`RangeSum(${S("'A','B'")}, ${S("'B','C'")})`)).toEqual([]);
+  expect(a15(`RangeSum(${S("'A','B'")}, ${S("'B','C'")}, ${S("'c'")})`)[0].oneriler?.[0].parcalar[0].metin).toBe(`RangeSum(${S("'A','B','c'")}, ${S("'B','C'")})`);
+});
+
+it.each([
+  'RangeSum(Above(Sum(Tutar), 0, 12))', 'RangeSum(Above(Total Sum(Tutar), 0, RowNo(Total)), Sum(Tutar))', 'Sum(RangeSum(Tutar, Kar, Ciro))', 'RangeMax(Sum(Tutar), 0)', 'RangeSum(Tutar, Kar, Ciro)',
+  "$(=RangeMax(Max(Tip), Max(No), Max(Kar)))", `RangeSum(${S('"A*"')}, ${S("'B'")})`, `RangeSum(${S("'A'")}, ${S("'B'", 'Durum', 'Kar')})`, `RangeSum(${S("'A'", 'Durum', 'Tutar', '-=')}, ${S("'B'", 'Durum', 'Tutar', '-=')})`,
+  "RangeSum(Count(distinct {<Tip={1}>} No), Count(distinct {<Tip={2}>} No))", `RangeSum(${S("'$(vS)'")}, ${S("'B'")})`.replace('$(vS)', '$(=Max(Tip))'),
+])('çıkmaz: %s', (x) => expect(a15(x)).toEqual([]));
+
+<<<<<<<<<< BUNDLE END: server/test/range.spec.ts >>>>>>>>>>
+
 <<<<<<<<<< BUNDLE FILE: server/test/tarama.spec.ts >>>>>>>>>>
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
@@ -24637,7 +25093,7 @@ it('roller: geliştirici işaretler, başka bir onaylayan onaylar', async () => 
   app = m.createNestApplication({ logger: false });
   await app.init();
   await bekle();
-  const bulgu = servis().sonuc('prod', 'a1')!.bulgular[0].id;
+  const bulgu = (await servis().sonuc('prod', 'a1'))!.bulgular[0].id;
   const yap = async (u: string, islem: string) => {
     const g = await request(app.getHttpServer()).post('/api/login').send({ kullanici: u, sifre: 'x' });
     return (await request(app.getHttpServer()).post('/api/karar').set('Cookie', g.headers['set-cookie']).send({ ortam: 'prod', app: 'a1', bulgu, islem, not: 'neden' })).status;
@@ -24837,6 +25293,29 @@ it('onaylı işaret ifade değişince sayılara döner; onaylayanın gördüğü
   expect(await sayi()).toMatchObject({ kritik: 0, bilincli: 1 });
 });
 
+it('denetim sonucu diskte saklanır; ayar değişince, app yeniden okununca ya da dosya bozulunca yeniden hesaplanır', async () => {
+  const f = path.join(dir, 'prod/sonuc/a1.json');
+  const kural = async () => (await get('/api/denetim?app=a1')).bulgular.map((b: { kural: string }) => b.kural);
+  await kur();
+  await app.close();
+  // diskteki sonucun okunduğu, içindeki değişiklikten anlaşılır
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replaceAll('"kural":"A1"', '"kural":"A2"'));
+  await kur();
+  expect(await kural()).toEqual(['A2']);
+  await request(app.getHttpServer()).post('/api/ayar').send({ kapali: ['D16'] });
+  expect(await kural()).toEqual(['A1']);
+  k.ifade = 'Sum(X)';
+  k.appler[0].imza = 'i2';
+  await oku();
+  expect(await kural()).toEqual([]);
+  await app.close();
+  fs.writeFileSync(f, 'bozuk');
+  k.appler = k.appler.filter((a) => a.id !== 'a2');
+  await kur();
+  expect(await kural()).toEqual([]);
+  expect(fs.readdirSync(path.join(dir, 'prod/sonuc'))).toEqual(['a1.json']);
+});
+
 <<<<<<<<<< BUNDLE END: server/test/tarama.spec.ts >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: server/test/yetki.spec.ts >>>>>>>>>>
@@ -24921,14 +25400,36 @@ it('Qlik listesi: aralıkla sorulur, kesintide eskisi kalır, reddedilince ya da
   await Promise.all([g.al('x', t), g.al('X', t)]);
   expect([(await g.al('x', t + 4 * dk)).idler, n]).toEqual([new Set(['a']), 1]);
   yanit = new Error('kesinti');
-  expect(await g.al('x', t + 6 * dk)).toEqual({ idler: new Set(['a']), hata: 'kesinti' });
-  await g.al('x', t + 6 * dk + 1000);
+  // eldeki liste yeni: beklenmez, yenisi arkada sorulur
+  expect(await g.al('x', t + 6 * dk)).toEqual({ idler: new Set(['a']), hata: undefined });
+  await new Promise((r) => setImmediate(r));
+  expect(await g.al('x', t + 6 * dk + 1000)).toEqual({ idler: new Set(['a']), hata: 'kesinti' });
   expect(n).toBe(2);
   expect((await g.al('x', t + 25 * 60 * dk)).idler).toBeUndefined();
   yanit = ['b'];
   expect(await g.al('x', t + 26 * 60 * dk)).toEqual({ idler: new Set(['b']), hata: undefined });
   yanit = new QlikReddi('lisans yok');
   expect((await g.al('x', t + 27 * 60 * dk)).idler).toBeUndefined();
+});
+it('Qlik listesi: Qlik yanıt vermiyorken bilinen liste beklemeden döner; hiç liste yoksa ve liste eskidiyse beklenir', async () => {
+  let ver: (x: string[]) => void = () => undefined;
+  let boz: (e: Error) => void = () => undefined;
+  const g = new QlikGorusu(() => new Promise((a, b) => ([ver, boz] = [a, b])));
+  const bekler = async (p: Promise<unknown>) => (await Promise.race([p.then(() => 'geldi'), new Promise((r) => setTimeout(() => r('bekliyor'), 5))])) === 'bekliyor';
+  const dk = 60_000;
+  const t = 1e12;
+  const ilk = g.al('x', t);
+  expect(await bekler(ilk)).toBe(true);
+  ver(['a']);
+  await ilk;
+  expect(await bekler(g.al('x', t + 6 * dk))).toBe(false);
+  ver(['a']);
+  await new Promise((r) => setImmediate(r));
+  const eski = g.al('x', t + 60 * dk);
+  expect(await bekler(eski)).toBe(true);
+  boz(new Error('kesinti'));
+  await eski;
+  expect(await bekler(g.al('x', t + 62 * dk))).toBe(false);
 });
 it('kimlik ve giriş kipi', () => {
   expect(qlikKimligi('SIRKET\\ali')).toEqual({ dizin: 'SIRKET', ad: 'ali' });
@@ -25812,7 +26313,9 @@ CONCATENATE (KpiDeger) LOAD 'Adet' as K_Ad, B_Adet as K_Deger RESIDENT Detay;
   {"id":"P10","olcut":"enCok","kural":"D2","ad":"Boyutta tarih fonksiyonu / hazır alan","boyutlu":1,"v":{"MonthName":["=MonthName(B_Tarih)","Sum(B_Tutar)"],"Hazır alan":["B_YilAy","Sum(B_Tutar)"]},"ayni":1},
   {"id":"P11","kural":"kural yok","ad":"Set içinde metin / sayı değeri","v":{"Metin":"Sum({<B_Durum={'Açık'}>} B_Tutar)","Sayı":"Sum({<B_DurumNo={0}>} B_Tutar)"},"ayni":1},
   {"id":"P12","kural":"mimari","ad":"Veri karışık / sıralı yüklenmiş","v":{"Karışık":"Max(Aggr(Sum(Q_Tutar), Q_Musteri))","Sıralı":"Max(Aggr(Sum(Y_Tutar), Y_Musteri))"},"ayni":1},
-  {"id":"P13","kural":"yeni I7","ad":"Az boyutlu özet / satır düzeyinde liste","boyutlu":1,"v":{"2 boyut":["B_YilAy","B_DurumGrup","Sum(B_Tutar)"],"5 boyut, kayıt düzeyi":["B_MusteriNo","B_Tarih","B_UrunAd","B_Durum","B_KodAB","Sum(B_Tutar)"]}}
+  {"id":"P13","kural":"yeni I7","ad":"Az boyutlu özet / satır düzeyinde liste","boyutlu":1,"v":{"2 boyut":["B_YilAy","B_DurumGrup","Sum(B_Tutar)"],"5 boyut, kayıt düzeyi":["B_MusteriNo","B_Tarih","B_UrunAd","B_Durum","B_KodAB","Sum(B_Tutar)"]}},
+  {"id":"P33","kural":"A15","ad":"RangeSum içinde ayrı toplamlar / tek toplam","v":{"RangeSum, dört toplam":"RangeSum(Sum({<B_Durum*={'Açık'}>} B_Tutar), Sum({<B_Durum*={'Kapalı'}>} B_Tutar), Sum({<B_Durum*={'Beklemede'}>} B_Tutar), Sum({<B_Durum*={'İptal'}>} B_Tutar))","Tek toplam":"Sum({<B_Durum*={'Açık','Kapalı','Beklemede','İptal'}>} B_Tutar)"},"ayni":1},
+  {"id":"P34","kural":"A15","ad":"RangeOnly ile hesap seçme","v":{"Yalnız hafif":"Sum(B_Tutar)","RangeOnly, hafif seçili":"RangeOnly(If($(vSecim)=1, Sum(B_Tutar)), If($(vSecim)=2, Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))))","$(=...) ile":"$(=If(vSecim=1,'Sum(B_Tutar)','Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))'))"},"okuma":"RangeOnly süresi \"yalnız hafif\" kadar kısaysa koşulu tutmayan hesap çalışmıyor demektir."}
  ],
  "onbellek":{"ifade":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))","bosluklu":"Max( Aggr( Sum( B_Tutar ), B_MusteriNo, B_YilAy ) )","aciklamali":"Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) // not"},
  "bellek":[
@@ -26087,7 +26590,7 @@ if (written + skipped === 0) {
 <<<<<<<<<< BUNDLE FILE: web/package.json >>>>>>>>>>
 {
   "name": "qid-web",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26244,7 +26747,7 @@ export default function App() {
     setListe(undefined);
     void listeOku();
   }, [listeOku]);
-  const kalan = liste?.tarama.kalan ?? 0;
+  const kalan = (liste?.tarama.kalan ?? 0) + (liste?.tarama.hesaplanan ?? 0);
   useEffect(() => {
     if (!ortam || !me) return;
     const t = setInterval(async () => {
@@ -26361,6 +26864,7 @@ export default function App() {
             <>
               Qlik: <b>{zaman(t.sonOkuma) || 'okunuyor'}</b> <span className="muted">{t.dakika ? `${t.dakika} dakikada bir, yalnız değişen app'ler` : 'yalnız açılışta'}</span>
               {t.uyari && <div className="muted" title={t.uyari}>nesne değişiklik zamanı yerine app'inki kullanılıyor ⓘ</div>}
+              {!!t.hesaplanan && <div className="muted">{t.hesaplanan} app'in bulguları hazırlanıyor, sayıları birazdan görünür</div>}
               {t.kalan > 0 && <div className="warnc">{t.kalan} app okunuyor ya da sırada{t.okunan.length ? `: ${t.okunan.join(', ')}` : ''}</div>}
             </>
           )}
@@ -27121,6 +27625,7 @@ const LIMIT_AD: Record<keyof Limitler, [string, string]> = {
   aramaDeger: ['E8', 'Jokerli arama: bundan çok farklı değer varsa Uyarı olur'],
   ifKademe: ['A4', 'İç içe If ile gruplama: en az kademe'],
   derinIf: ['A14', 'Türüne göre çözüm yazılan derin If: en az kademe'],
+  rangeHesap: ['A15', 'Range fonksiyonu içinde birbirinden farklı hesap: en az hesap'],
   aggrNesne: ['C3', 'Aynı Aggr: en az nesne'],
   ayniNesne: ['G2', 'Birebir aynı ifade: en az nesne'],
 };
@@ -28557,6 +29062,14 @@ export const suzgecVar = (f: Suzgec) => JSON.stringify(f) !== JSON.stringify(BOS
 export const onayli = (b: Bulgu) => b.bilincli?.durum === 'onayli';
 export const bekliyor = (b: Bulgu) => !!b.bilincli && (b.bilincli.durum ?? 'bekliyor') === 'bekliyor';
 
+const TR = new Intl.Collator('tr', { numeric: true });
+/** Listeyi her eklemede kopyalamaz: binlerce bulgulu app'te ekranı bekletir */
+function biriktir<K, V>(m: Map<K, V[]>, k: K, v: V) {
+  const l = m.get(k);
+  if (l) l.push(v);
+  else m.set(k, [v]);
+}
+
 export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[] {
   const n = new Map(s.nesneler.map((x) => [x.id, x]));
   const q = kucuk(f.q.trim());
@@ -28589,8 +29102,8 @@ const sira = (a: OnemSayisi, b: OnemSayisi) => ONEMLER.reduce((t, o) => t || (b[
 export type Sira = 'kritik' | 'toplam' | 'ad';
 export const SIRA_AD: Record<Sira, string> = { kritik: 'Kritik çoktan aza', toplam: 'Toplam hata çoktan aza', ad: 'Ada göre' };
 export const sirala = (s: Sira) => <T extends { sayi: OnemSayisi }>(ad: (x: T) => string) => (a: T, b: T) =>
-  (s === 'ad' ? 0 : s === 'toplam' ? toplam(b.sayi) - toplam(a.sayi) || sira(a.sayi, b.sayi) : sira(a.sayi, b.sayi)) || ad(a).localeCompare(ad(b), 'tr', { numeric: true });
-const bulguSirasi = (a: Bulgu, b: Bulgu) => Number(onayli(a)) - Number(onayli(b)) || ONEMLER.indexOf(a.onem) - ONEMLER.indexOf(b.onem) || a.kural.localeCompare(b.kural, 'tr', { numeric: true });
+  (s === 'ad' ? 0 : s === 'toplam' ? toplam(b.sayi) - toplam(a.sayi) || sira(a.sayi, b.sayi) : sira(a.sayi, b.sayi)) || TR.compare(ad(a), ad(b));
+const bulguSirasi = (a: Bulgu, b: Bulgu) => Number(onayli(a)) - Number(onayli(b)) || ONEMLER.indexOf(a.onem) - ONEMLER.indexOf(b.onem) || TR.compare(a.kural, b.kural);
 
 export interface NesneGrubu {
   nesne: NesneOzet;
@@ -28600,7 +29113,7 @@ export interface NesneGrubu {
 /** Nesne bazında: varsayılanda en çok kritik bulgusu olan önce */
 export function nesneBazinda(s: Sonuc, l: Bulgu[], sr: Sira = 'kritik'): NesneGrubu[] {
   const m = new Map<string, Bulgu[]>();
-  for (const b of l) m.set(b.nesneId, [...(m.get(b.nesneId) ?? []), b]);
+  for (const b of l) biriktir(m, b.nesneId, b);
   return s.nesneler
     .filter((n) => m.has(n.id))
     .map((nesne) => {
@@ -28620,7 +29133,7 @@ export interface IfadeGrubu {
 export function ifadeBazinda(s: Sonuc, l: Bulgu[], sr: Sira = 'kritik'): IfadeGrubu[] {
   const n = new Map(s.nesneler.map((x) => [x.id, x]));
   const m = new Map<number, Bulgu[]>();
-  for (const b of l) if (b.ifade !== undefined) m.set(b.ifade, [...(m.get(b.ifade) ?? []), b]);
+  for (const b of l) if (b.ifade !== undefined) biriktir(m, b.ifade, b);
   return [...m]
     .map(([no, bulgular]) => ({ no, ifade: s.ifadeler[no], nesne: n.get(s.ifadeler[no].nesneId)!, bulgular: bulgular.sort(bulguSirasi), sayi: say(bulgular) }))
     .sort(sirala(sr)((g) => `${g.nesne?.baslik} ${g.ifade.konum ?? g.ifade.yer}`));
@@ -28689,7 +29202,7 @@ export interface KuralGrubu {
 }
 export function kuralBazinda(l: Bulgu[], kural: Map<string, Kural>): KuralGrubu[] {
   const m = new Map<string, Bulgu[]>();
-  for (const b of l) m.set(b.kural, [...(m.get(b.kural) ?? []), b]);
+  for (const b of l) biriktir(m, b.kural, b);
   return [...m].map(([k, bulgular]) => ({ kural: kural.get(k)!, bulgular, sayi: say(bulgular), nesne: new Set(bulgular.map((b) => b.nesneId)).size })).sort((a, b) => sira(a.sayi, b.sayi));
 }
 /** Veri modeli alanının bulgusu (J kuralları) */
@@ -28711,7 +29224,7 @@ export function alanBazinda(s: Sonuc, l: Bulgu[], kural: Map<string, Kural>): Al
     m.set(b.kural, g);
   }
   for (const g of m.values()) g.l.sort((a, b) => (b.n.alan?.bayt ?? 0) - (a.n.alan?.bayt ?? 0) || (b.n.alan?.farkli ?? 0) - (a.n.alan?.farkli ?? 0));
-  return [...m.values()].sort((a, b) => a.kural.id.localeCompare(b.kural.id, 'tr', { numeric: true }));
+  return [...m.values()].sort((a, b) => TR.compare(a.kural.id, b.kural.id));
 }
 export interface IsGrubu {
   is: ModelIsi;

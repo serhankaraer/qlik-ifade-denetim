@@ -346,6 +346,8 @@ export interface Limitler {
   ifKademe: number;
   /** A14: kaç kademeden sonra derin sayılır */
   derinIf: number;
+  /** A15: Range içinde kaç hesaptan sonra (birleşebilen ya da koşula bağlı olanlarda 2) */
+  rangeHesap: number;
   /** C3: aynı Aggr kaç nesnede olunca bulgu */
   aggrNesne: number;
   /** D7: boyut ile ölçü arasındaki tablo, D1: ölçünün dışındaki tablo kaç satırdan sonra büyük */
@@ -385,6 +387,8 @@ export interface TaramaDurumu {
   hata?: string;
   /** sırada bekleyen + okunan app sayısı */
   kalan: number;
+  /** Qlik'e gidilmeden yeniden denetlenen app sayısı: açılışta, kural ya da ayar değişince */
+  hesaplanan?: number;
   okunan: string[];
   toplam: number;
   /** son turda tam okunan / yalnız modeli yenilenen app sayısı */

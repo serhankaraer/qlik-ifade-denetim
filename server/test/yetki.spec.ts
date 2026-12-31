@@ -79,14 +79,36 @@ it('Qlik listesi: aralıkla sorulur, kesintide eskisi kalır, reddedilince ya da
   await Promise.all([g.al('x', t), g.al('X', t)]);
   expect([(await g.al('x', t + 4 * dk)).idler, n]).toEqual([new Set(['a']), 1]);
   yanit = new Error('kesinti');
-  expect(await g.al('x', t + 6 * dk)).toEqual({ idler: new Set(['a']), hata: 'kesinti' });
-  await g.al('x', t + 6 * dk + 1000);
+  // eldeki liste yeni: beklenmez, yenisi arkada sorulur
+  expect(await g.al('x', t + 6 * dk)).toEqual({ idler: new Set(['a']), hata: undefined });
+  await new Promise((r) => setImmediate(r));
+  expect(await g.al('x', t + 6 * dk + 1000)).toEqual({ idler: new Set(['a']), hata: 'kesinti' });
   expect(n).toBe(2);
   expect((await g.al('x', t + 25 * 60 * dk)).idler).toBeUndefined();
   yanit = ['b'];
   expect(await g.al('x', t + 26 * 60 * dk)).toEqual({ idler: new Set(['b']), hata: undefined });
   yanit = new QlikReddi('lisans yok');
   expect((await g.al('x', t + 27 * 60 * dk)).idler).toBeUndefined();
+});
+it('Qlik listesi: Qlik yanıt vermiyorken bilinen liste beklemeden döner; hiç liste yoksa ve liste eskidiyse beklenir', async () => {
+  let ver: (x: string[]) => void = () => undefined;
+  let boz: (e: Error) => void = () => undefined;
+  const g = new QlikGorusu(() => new Promise((a, b) => ([ver, boz] = [a, b])));
+  const bekler = async (p: Promise<unknown>) => (await Promise.race([p.then(() => 'geldi'), new Promise((r) => setTimeout(() => r('bekliyor'), 5))])) === 'bekliyor';
+  const dk = 60_000;
+  const t = 1e12;
+  const ilk = g.al('x', t);
+  expect(await bekler(ilk)).toBe(true);
+  ver(['a']);
+  await ilk;
+  expect(await bekler(g.al('x', t + 6 * dk))).toBe(false);
+  ver(['a']);
+  await new Promise((r) => setImmediate(r));
+  const eski = g.al('x', t + 60 * dk);
+  expect(await bekler(eski)).toBe(true);
+  boz(new Error('kesinti'));
+  await eski;
+  expect(await bekler(g.al('x', t + 62 * dk))).toBe(false);
 });
 it('kimlik ve giriş kipi', () => {
   expect(qlikKimligi('SIRKET\\ali')).toEqual({ dizin: 'SIRKET', ad: 'ali' });

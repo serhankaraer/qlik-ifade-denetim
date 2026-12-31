@@ -1,6 +1,6 @@
 # qlik-ifade-denetim
 
-Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 99 kuralla denetler.
+Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 100 kuralla denetler.
 Her bulguda sorunlu parça, etkisi ve yapılacak iş yazar. Bulgular nesne, kural ve "modele taşınacak iş" bazında listelenir.
 Uygulama yalnız okur; Qlik'te hiçbir şeyi değiştirmez.
 
@@ -136,7 +136,9 @@ Gerçek Qlik'e bağlı ortamda giriş zorunludur. Kullanıcı AD adı ve şifres
 - **Yalnız değişen app açılır.** Sayfa, ana öğe ya da değişkenleri değişen app baştan okunur. Yalnız yüklemesi değişen app'in değişkenleri ve modeli yenilenir. Değişmeyen app'e gidilmez.
 - **Değişiklik yalnız QRS'teki değişiklik zamanından anlaşılır** (`modifiedDate`); başka sürüm bilgisi okunmaz. App kaydına ek olarak sayfa, ana öğe ve değişken kayıtlarının zamanına da bakılır (`app/object`). Bu liste tek istekte okunamazsa türlere bölünür. Hiç okunamazsa app kaydının zamanı kullanılır; tarama çalışır ama app, ifadeleri değişmese de kaydı her değiştiğinde yeniden açılabilir. Bu durum üst satırda soluk yazıyla belirtilir, nedeni üzerine gelince görünür. Liste saatte bir yeniden denenir.
 - Sonuçlar `<dataDir>/<ortam>/app/<id>.json` dosyalarında kalır; uygulama yeniden başlayınca app'ler tekrar okunmaz.
-- **Ekranlar Qlik'e gitmez**, sunucudaki son okumayı gösterir (kullanıcının app listesi 5 dakikada bir sorulur). App okutan iki düğme vardır: **Yeniden oku** ve **Şimdi denetle** tek app'i sıranın önüne alıp hemen, verisiz açar. Aynı app için üst üste istek bir kez okutur, app listesi bu yüzden 15 saniyede birden sık istenmez.
+- **Bulgular da diskte saklanır** (`<dataDir>/<ortam>/sonuc/<id>.json`); app seçilince yeniden hesaplanmaz, dosyadan gelir. App yeniden okununca, kural ayarı ya da kural kodu değişince (yeni sürüm) kendiliğinden yenilenir. `sonuc` klasörü silinebilir, yeniden oluşur. Yeni sürümün ilk açılışında bütün app'ler arka planda bir kez denetlenir; üst satırda kaç app kaldığı yazar, o sırada açılan app öne alınır.
+- Denetim ayrı iş parçacığında çalışır (en çok 2; biri ekranda bekleyen kullanıcıya ayrılır). Tarama sürerken ekran beklemez.
+- **Ekranlar Qlik'e gitmez**, sunucudaki son okumayı gösterir (kullanıcının app listesi 5 dakikada bir sorulur; eldeki liste 15 dakikadan yeniyse ya da Qlik yanıt vermiyorsa ekran bu soruyu beklemez, eldekini kullanır). App okutan iki düğme vardır: **Yeniden oku** ve **Şimdi denetle** tek app'i sıranın önüne alıp hemen, verisiz açar. Aynı app için üst üste istek bir kez okutur, app listesi bu yüzden 15 saniyede birden sık istenmez.
 - **Yayımlanmamış app** taranmaz; Qlik'te görebilen kişi sol paneldeki **Yayımlanmamış app denetle** ile ister. Kendiliğinden yenilenmez, değişince ekranda yazar. 7 gün yeniden okunmazsa listeden düşer. Bulguları bilinçli işaretlenmez; app yayımlanınca taramaya girer.
 - App bütün okumalarda `OpenDoc` çağrısının `qNoData` parametresiyle, veri belleğe alınmadan açılır. Okunamayan app 60 dakikada bir ya da değişince yeniden denenir.
 
@@ -254,6 +256,14 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **D16:** `Sum`, `Avg`, `Median`, `Min` ve `Max` içinde sabitle çarpma ya da bölme. Sabit; sayı, tek değer veren `$(=…)` ya da sayı tutan değişkendir. `Sum(X+1)`, `Sum(100/X)`, `Count`, koşul içindeki sayılar ve `Min`/`Max` içinde eksi sayı ya da değişken yazılmaz. Önemi Bilgi'dir, hız farkı ölçülmedi.
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
+
+**Range fonksiyonları, A15 (1.11):**
+
+- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. Süre farkı henüz ölçülmedi; `testler.json` içindeki P33 ve P34 bunu ölçer.
+- **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
+- **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
+- **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.
+- Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.
 
 ### Seçime bağlı ifadeler modele taşınmaz
 

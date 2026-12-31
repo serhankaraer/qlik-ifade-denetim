@@ -1,12 +1,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { threadId } from 'worker_threads';
 import type { AppIcerik, DenetimAyari, Karar } from '../tipler';
 
 /** Önce geçici dosyaya yazar: yarıda kesilen yazma eski dosyayı bozmaz */
-export function jsonYaz(dosya: string, x: unknown) {
+export const jsonYaz = (dosya: string, x: unknown) => metinYaz(dosya, JSON.stringify(x));
+export function metinYaz(dosya: string, x: string) {
   fs.mkdirSync(path.dirname(dosya), { recursive: true });
-  const g = `${dosya}.${process.pid}.tmp`;
-  fs.writeFileSync(g, JSON.stringify(x));
+  const g = `${dosya}.${process.pid}-${threadId}.tmp`;
+  fs.writeFileSync(g, x);
   fs.renameSync(g, dosya);
 }
 /** Dosya yoksa undefined; bozuksa hata atar */
@@ -26,30 +28,34 @@ export interface Kayit {
 export const KAYIT_SURUMU = 7;
 export type Kararlar = Record<string, Record<string, Karar>>;
 
-/** <dataDir>/<ortam>/app/<id>.json ve kararlar.json */
+function yol(dir: string, klasor: string, id: string) {
+  if (!/^[\w-]+$/.test(id)) throw new Error('Geçersiz app id');
+  return path.join(dir, klasor, `${id}.json`);
+}
+export const appYolu = (dir: string, id: string) => yol(dir, 'app', id);
+/** hesaplanmış denetim sonucu; silinirse yeniden hesaplanır */
+export const sonucYolu = (dir: string, id: string) => yol(dir, 'sonuc', id);
+
+/** <dataDir>/<ortam>/app/<id>.json, sonuc/<id>.json ve kararlar.json */
 export class Depo {
-  constructor(private readonly dir: string) {}
-  private yol(id: string) {
-    if (!/^[\w-]+$/.test(id)) throw new Error('Geçersiz app id');
-    return path.join(this.dir, 'app', `${id}.json`);
-  }
+  constructor(readonly dir: string) {}
   idler(): string[] {
     const d = path.join(this.dir, 'app');
     return fs.existsSync(d) ? fs.readdirSync(d).filter((x) => x.endsWith('.json')).map((x) => x.slice(0, -5)) : [];
   }
   oku(id: string): Kayit | undefined {
     try {
-      const k = jsonOku<Kayit>(this.yol(id));
+      const k = jsonOku<Kayit>(appYolu(this.dir, id));
       return k?.surum === KAYIT_SURUMU ? k : undefined;
     } catch {
       return undefined; // bozuk önbellek: Qlik'ten yeniden okunur
     }
   }
   yaz(id: string, k: Kayit) {
-    jsonYaz(this.yol(id), k);
+    jsonYaz(appYolu(this.dir, id), k);
   }
   sil(id: string) {
-    fs.rmSync(this.yol(id), { force: true });
+    for (const f of [appYolu, sonucYolu]) fs.rmSync(f(this.dir, id), { force: true });
   }
   kararlar(): Kararlar {
     return jsonOku<Kararlar>(path.join(this.dir, 'kararlar.json')) ?? {};
