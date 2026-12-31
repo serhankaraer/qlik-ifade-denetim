@@ -261,7 +261,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 **Range fonksiyonları, A15 (1.11):**
 
-- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. Süre farkı henüz ölçülmedi; `testler.json` içindeki P33 ve P34 bunu ölçer.
+- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. Süre farkı henüz ölçülmedi; `testler.json` içindeki P33 (yalnız filtresi farklı), P34 (hesap seçme), P40 (tamamen farklı hesaplar), P41 ve P42 (pivot kalıbı) bunu ölçer. Pivot testleri genel toplam satırını ölçer, ara toplamı ölçmez.
 - **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
 - **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
 - **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.

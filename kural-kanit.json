@@ -911,7 +911,7 @@
     "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
     "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
    },
-   "sonuc": "Range içindeki hesapların süresi ölçülmedi; ölçüm için P33 ve P34 testleri eklendi. Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü.",
+   "sonuc": "Range içindeki hesapların süresi ölçülmedi; ölçüm için P33, P34 ve P40-P42 testleri eklendi. Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü.",
    "veri": "",
    "tablolar": [],
    "kanit": []
