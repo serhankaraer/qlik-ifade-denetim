@@ -174,6 +174,8 @@ function onayla(referans) {
 /* ---------- Kanıt dosyası (uygulamanın bilgi ekranı okur) ---------- */
 /** Ölçülerin rolü, sırayla: h hatalı ya da yavaş yazım, d doğru yazım, r karşılaştırma için, - bu kuralda gösterme */
 const ROL = {
+  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', P39: 'rrrr', // davranış ölçümü, hatalı/doğru yazım yok
+ 
   T01: 'hd', T02: 'rh', T04: 'rhd', T05: 'dh', T06: 'hh', T10: 'hhhh', T11: 'dh', T13: 'hdr', T14: 'hdrr', T15b: 'd', T20: 'hr', T22: 'dhrr', T24: 'hdr', T26: 'hdr', T27: 'hdd', T29: 'rh', T31: 'd',
   T34: 'dh', T36: 'rhr', 'T37/A8': 'hd-', 'T37/A9': '--h', T40: 'rhd', T45: 'hrd', T47: 'd', T48: 'hr', T49: 'hdd', T51: 'hdr', T53: 'hdr', T59: 'hhhd', 'T11/G3': 'd-', 'T16/I6': 'r',
   P00: 'rdhr', P01: 'hdd', P03: 'hhd', P04: 'rrhhd', P09: 'hr', P13: 'dh', P28: 'hdd', P29: 'hrd', P30: 'hdr',

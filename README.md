@@ -257,12 +257,20 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 
+**Önbellek ve benzer ifadeler:** birebir aynı ifadenin ikinci kez önbellekten geldiği ölçüldü. `hesap1 + hesap2` yazımının, parçaları önceden hesaplanmışsa önbellekten gelip gelmediği ise belirsizdir; P35 (düz yazım), P36 (tek ifadede tekrar), P37 (aynı hesap farklı boyutla), P38 (master measure toplamı) ve P39 (yanındaki ölçü ya da sayı biçimi değişince) bunu ölçer. Sonuç gelene kadar uygulama ifadeyi hız için parçalamayı önermez.
+
 **Range fonksiyonları, A15 (1.11):**
 
 - `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. Süre farkı henüz ölçülmedi; `testler.json` içindeki P33 ve P34 bunu ölçer.
 - **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
 - **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
 - **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.
+- **Pivot toplamı** (1.12): `If(Dimensionality()=0, RangeSum(F1, F2, …), detay)` ve `Pick(1+Dimensionality(), …)` ayrı incelenir. Ara toplam düzeyleri de (`Dimensionality()=1`, `<2`, iç içe `If`, `SecondaryDimensionality()`) aynı bulguda toplanır; hangi dalın toplam, hangisinin detay olduğu koşullar her düzey için hesaplanarak bulunur. Uyan öneriler birlikte yazılır:
+  - Detay bütün satırlarda aynı hesapsa: `Sum` ve `Count` için yalnız o hesap (toplamı pivot bulur), ortalama, oran, tekil sayım için `Sum(Aggr(…))`.
+  - Satırlar yalnız filtre değeriyle ayrılıyorsa: satır adını filtre değerine bağlayan script tablosu ve tek hesap; model değişmeyecekse toplamdaki hesapların birleşmiş hali.
+  - Hesaplar farklı ama toplanabiliyorsa özet tablo taslağı, toplanamıyorsa nedeni.
+  - Detaydaki bir hesap toplamda aynı şekilde yoksa ya da yazımı farklıysa bulgu bunu da söyler.
+  - Hız kazancı ölçülmedi.
 - Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.
 
 ### Seçime bağlı ifadeler modele taşınmaz

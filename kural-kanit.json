@@ -906,7 +906,7 @@
   },
   "A15": {
    "olcum": "olculmedi",
-   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.",
+   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; formüller hem toplamda hem detayda çalışır. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.",
    "ornek": {
     "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
     "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
@@ -1343,7 +1343,7 @@
   },
   "C3": {
    "olcum": "kismen",
-   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Yazım birebir aynıysa ikinci nesne sonucu önbellekten alır; bir boşluk farkı bile yeniden hesaplatır.",
+   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Yazım, boyutlar ve seçim birebir aynıysa ikinci nesne sonucu önbellekten alır; bir boşluk farkı bile yeniden hesaplatır.",
    "ornek": {
     "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)",
     "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)"
@@ -4731,7 +4731,7 @@
   },
   "G1": {
    "olcum": "olculdu",
-   "aciklama": "Qlik önbelleği ifadenin metnine bakar. Aynı hesabın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.",
+   "aciklama": "Qlik önbelleği seçime, boyutlara ve ifadenin metnine bakar. Aynı hesabın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.",
    "ornek": {
     "yanlis": "Sum({<Durum={'Açık'}, Tip={'K'}>} X) ve Sum({<Tip={'K'}, Durum={'Açık'}>} X)",
     "dogru": "İki nesnede de birebir aynı metin"
@@ -4785,12 +4785,12 @@
   },
   "G2": {
    "olcum": "kismen",
-   "aciklama": "Birebir kopyalar önbelleği paylaşır, hız sorunu yaratmaz. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.",
+   "aciklama": "Birebir kopyalar, seçim ve boyutlar da aynıysa önbelleği paylaşır. Farklı boyutlu nesnelerde sonuç da farklıdır; master measure kullanmak bunu değiştirmez. Sorun bakımdır: kural değişince her nesne ayrı düzeltilir, biri unutulabilir.",
    "ornek": {
     "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)",
     "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde"
    },
-   "sonuc": "Hız sorunu olmadığı G1 testinde görüldü: birebir kopya önbellekten geldi. Bakım etkisi ölçülmedi.",
+   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Boyutun etkisi ve toplanan iki hesabın ayrı ayrı önbellekten gelip gelmediği henüz ölçülmedi; P35-P39 testleri bunun için eklendi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
