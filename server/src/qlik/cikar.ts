@@ -6,7 +6,7 @@ export interface NesneAgaci {
   qChildren?: NesneAgaci[];
 }
 export interface Kutuphane {
-  olcu: Map<string, { ad: string; ifade: string }>;
+  olcu: Map<string, { ad: string; ifade: string; bicim?: string }>;
   boyut: Map<string, { ad: string; alanlar: string[] }>;
 }
 
@@ -17,6 +17,8 @@ const KOSUL = /show.*condition|condition.*show|^qShowCondition$|^condition$/i;
 const DUZ_IFADE = /^(colorExpression|labelExpression|refLineExpr|expression)$/;
 
 const metin = (x: any): string => (typeof x === 'string' ? x : typeof x?.qv === 'string' ? x.qv : typeof x?.qExpr === 'string' ? x.qExpr : typeof x?.qStringExpression?.qExpr === 'string' ? x.qStringExpression.qExpr : typeof x?.qStringExpression === 'string' ? x.qStringExpression : typeof x?.qValueExpression?.qExpr === 'string' ? x.qValueExpression.qExpr : '');
+/** Otomatik biçimde (qType U) desen kullanılmaz */
+export const bicimOku = (f: any): string | undefined => (f?.qFmt && f.qType !== 'U' ? String(f.qFmt) : undefined);
 const etiketli = (x: string) => (x.trimStart().startsWith('=') ? x : undefined);
 
 /** Başlık türü özellikler: içindeki metin alan adı olsa da alanı kullanmaz */
@@ -88,7 +90,7 @@ function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' 
     const alanlar: string[] = (kut?.alanlar ?? d?.qDef?.qFieldDefs ?? []).map(String).filter((x: string) => x.trim());
     const etiket = kut?.ad ?? (String(d?.qDef?.qLabel || d?.qDef?.qFieldLabels?.[0] || '').trim() || undefined);
     konum = `${listede ? 'Liste alanı' : `Boyut ${sira}`}: ${etiket ?? alanlar[0] ?? ''}`;
-    if (alanlar.length && !listede) boyutlar.push({ etiket, alanlar, kutuphane: kut?.ad });
+    if (alanlar.length && !listede) boyutlar.push({ etiket, alanlar, kutuphane: kut?.ad, bosGizli: d?.qNullSuppression === true || undefined });
     for (const a of alanlar) if (etiketli(a)) ekle('Boyut', a, { etiket, kutuphane: kut?.ad });
     siralama(d?.qDef?.qSortCriterias);
     oznitelik(d);
@@ -101,7 +103,7 @@ function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' 
     const ifade = kut?.ifade ?? metin(m?.qDef?.qDef);
     const etiket = kut?.ad ?? (String(m?.qDef?.qLabel || '').trim() || undefined);
     konum = `Ölçü ${sira}${etiket && !etiketli(etiket) ? `: ${etiket}` : ''}`;
-    ekle('Ölçü', ifade, { etiket: etiket && !etiketli(etiket) ? etiket : undefined, kutuphane: kut?.ad });
+    ekle('Ölçü', ifade, { etiket: etiket && !etiketli(etiket) ? etiket : undefined, kutuphane: kut?.ad, toplamTuru: m?.qDef?.qAggrFunc || undefined, bicim: bicimOku(m?.qDef?.qNumFormat) ?? kut?.bicim });
     metinEkle('Başlık/metin', String(m?.qDef?.qLabelExpression || etiket || ''));
     siralama(m?.qSortBy);
     oznitelik(m);

@@ -74,6 +74,10 @@ async function adim(ad, f) {
         const sa = d.has_section_access;
         const dolu = (a) => d.fields.filter((f) => f[a] !== undefined).length;
         ozet = `${d.fields.length} alan, ${d.tables.length} tablo, section access: ${sa === true ? 'var' : sa === false ? 'yok' : 'bilgisi gelmiyor (var sayılır)'}, bellek boyutu gelen ${dolu('byte_size')} alan, türü gelen ${dolu('is_numeric')} alan, etiketi gelen ${dolu('tags')} alan`;
+        const satir = new Map(d.tables.map((t) => [t.name, Number(t.no_of_rows)]));
+        const tek = d.fields.filter((f) => !f.is_system && !f.distinct_only && f.total_count > 0 && (f.src_tables || []).length === 1);
+        const bos = tek.filter((f) => f.total_count < satir.get(f.src_tables[0]));
+        ozet += `\n       Kayıt sayısı gelen ${tek.length} alan, bunların satır sayısından az olanı ${bos.length} (0 ise boş değer bilgisi yok sayılır), döngüsel bağı kesilmiş tablo ${d.tables.filter((t) => t.is_loose).length}`;
         modelVar = true;
       } catch {
         ozet = `beklenmeyen yanıt: ${ozet}`;

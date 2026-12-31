@@ -23,7 +23,7 @@ export interface Kayit {
   icerik: AppIcerik;
 }
 /** Okuma biçimi değişince artırılır: eski kayıtlar yeniden okunur */
-export const KAYIT_SURUMU = 5;
+export const KAYIT_SURUMU = 6;
 export type Kararlar = Record<string, Record<string, Karar>>;
 
 /** <dataDir>/<ortam>/app/<id>.json ve kararlar.json */

@@ -26,8 +26,14 @@ export interface HamIfade {
   konum?: string;
   /** ana ölçü/boyuttan geliyorsa adı */
   kutuphane?: string;
+  /** ölçünün toplam satırı ayarı (qAggrFunc); otomatikse boş */
+  toplamTuru?: string;
+  /** ölçünün sayı biçimi deseni; otomatikse boş */
+  bicim?: string;
 }
 export interface HamBoyut {
+  /** "boş değerleri göster" kapalı (qNullSuppression) */
+  bosGizli?: boolean;
   etiket?: string;
   /** alan adları ya da =ifade (drill-down'da birden çok) */
   alanlar: string[];
@@ -82,6 +88,10 @@ export interface ModelAlani {
   /** alanın değerlerinin bellekte kapladığı yer (byte_size) */
   bayt?: number;
   sayisal?: boolean;
+  /** boş olmayan kayıt sayısı; yalnız tek tablodaki alanda anlamlı, bilinmiyorsa boş */
+  dolu?: number;
+  /** alanda her zaman tek değer seçili */
+  tekSecim?: boolean;
   /** $date / $timestamp etiketi; etiket okunamadıysa boş */
   tarih?: 'tarih' | 'zaman' | 'degil';
 }
@@ -276,7 +286,7 @@ export interface Limitler {
   derinIf: number;
   /** C3: aynı Aggr kaç nesnede olunca bulgu */
   aggrNesne: number;
-  /** D7: boyut ile ölçü arasındaki tablo kaç satırdan sonra büyük */
+  /** D7: boyut ile ölçü arasındaki tablo, D1: ölçünün dışındaki tablo kaç satırdan sonra büyük */
   buyukTablo: number;
   /** E1: alanda bu kadar farklı değerden sonra */
   esitlemeDeger: number;
@@ -288,8 +298,14 @@ export interface Limitler {
   ayniNesne: number;
   /** I1: kaç kolondan sonra */
   tabloKolon: number;
-  /** I1: tablonun boyutunda bu kadar farklı değerden sonra */
+  /** I1, I7: tablonun boyutunda bu kadar farklı değerden sonra */
   tabloDeger: number;
+  /** I7: kaç boyuttan sonra kayıt düzeyinde liste sayılır */
+  kayitBoyut: number;
+  /** J10: tablo kaç satırdan sonra */
+  seyrekSatir: number;
+  /** J10: dolu kayıt en çok yüzde kaç */
+  seyrekYuzde: number;
   /** J1, J4: alanda bu kadar farklı değerden sonra */
   ayrintiDeger: number;
   /** J3, D11: anahtarda bu kadar farklı değerden sonra */

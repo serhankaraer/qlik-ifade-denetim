@@ -1,6 +1,6 @@
 # qlik-ifade-denetim
 
-Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 75 kuralla denetler.
+Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 98 kuralla denetler.
 Her bulguda sorunlu parça, etkisi ve yapılacak iş yazar. Bulgular nesne, kural ve "modele taşınacak iş" bazında listelenir.
 Uygulama yalnız okur; Qlik'te hiçbir şeyi değiştirmez.
 
@@ -129,7 +129,7 @@ Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki
 
 ## Veri modeli
 
-Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` adresinden okunur. Bu yol çalışmazsa D1'in tablolar arası kontrolü, B6, C9, D7-D9, D11, E1, E9, J1-J5 ve H1'in alan kontrolü çalışmaz; ekranda app'in üstünde yazar.
+Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` adresinden okunur. Bu yol çalışmazsa D1'in tablolar arası kontrolü, B6, C9, D7-D9, D11, D15, E1, E9, E13, J1-J10 ve H1'in alan kontrolü çalışmaz; ekranda app'in üstünde yazar.
 `qlik.modelOkuma`: `metadata` (varsayılan), `veriyle` (metadata okunamazsa app **veriyle** açılır; sunucuya yük bindirir), `kapali`.
 
 ## Ekran
@@ -144,7 +144,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 - **Sayfada olmayanlar** (Nesneler sekmesinin altında): ana ölçüler, ana boyutlar, ana görselleştirmeler, değişkenler ve yer imleri. Bulgusu olmayanlar da listelenir; tanımı ve kullanıldığı yerler yazar. Kullanılan bir öğeden doğan bulgu, sayıya kullanıldığı nesnede bir kez girer; öğenin satırında yalnız gösterilir. "Kullanılmıyor", bu app'in nesneleri için geçerlidir; script, mashup ve uzantılar aranmaz.
 - **Yer imleri:** hangi alanlarda kaç değer seçili olduğu okunur, seçili değerlerin kendisi okunup saklanmaz (veri içerir). Modelde olmayan alan H1 bulgusu olur. Yer imi değişikliği tek başına app'i yeniden okutmaz; app'in sonraki okumasında yenilenir. Servis kullanıcısının göremediği kişisel yer imleri listelenmez.
 - **Modele taşınacaklar:** script'te yapılacak iş, taslak satırı ve bu işle sadeleşecek nesne sayısı. En çok nesneyi etkileyen önce gelir.
-- **Alanlar:** veri modelindeki alanların ve tabloların bulguları (J1-J5), bellekte en çok yer kaplayan önce. Alanın tablosu, farklı değer sayısı ve bellekteki boyutu yazar.
+- **Alanlar:** veri modelindeki alanların ve tabloların bulguları (J1-J10), bellekte en çok yer kaplayan önce. Alanın tablosu, farklı değer sayısı ve bellekteki boyutu yazar.
 - **Bilinçli işaretleme:** geliştirici nedenini yazıp onaya gönderir. Onaylanana kadar hata sayılır. Onaylanınca hata sayılarından düşer; kendi kategorisinde "onaylı bilinçli" etiketiyle ve ayrıca **Bilinçliler** sekmesinde görünür. Reddedilirse hata olarak kalır. İşaret istenirse app'teki bütün aynı parçalara uygulanır; ifadenin o parçası değişirse düşer. 1.4 öncesi işaretler onay bekliyor sayılır.
 - **Kural ayarları:** kuralı kapatma, önemini değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
 
@@ -155,6 +155,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 ![Bütün app'lerde hata türleri](docs/06-hata-turleri.png)
 ![İfade başına hatalar](docs/07-ifadeler.png)
 ![Bilinçliler ve onay](docs/08-bilincliler.png)
+![Hata vermeden yanlış rakam üreten ifadeler](docs/09-gizli-hatalar.png)
 
 ## Kuralların çalışma biçimi
 
@@ -180,14 +181,33 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **B6:** sıralama alanının farklı değeri değer alanınınkinden çoksa (tekrar kesin). Sayılar bunu göstermiyorsa yazılmaz.
 - **C9:** Aggr boyutlarının farklı değer çarpımı grafiğin boyutundakinden azsa (boş satır kesin). `NODISTINCT` ve dışı `TOTAL` olanlar hariç.
 - **C11:** Aggr boyutları grafiğin boyutlarıyla aynıysa yazılmaz.
-- **D9:** iki ve daha çok tabloda bulunan alan. **D11:** aynı alan Aggr boyutuysa ve en az 10.000 farklı değeri varsa; C4 ya da C5 Aggr'ı zaten kaldırıyorsa yazılmaz.
+- **D9:** iki ve daha çok tabloda bulunan alan. **D11:** aynı alan Aggr boyutuysa ve en az 10.000 farklı değeri varsa; varsayılan olarak **kapalı**, çünkü 10 milyon satırlık testte anahtarla kopyası arasında fark çıkmadı (2,33 ve 2,46 saniye); C4 ya da C5 Aggr'ı zaten kaldırıyorsa yazılmaz.
 - **D10:** yalnız `Avg` içinde alanların bölümü ya da adı oran, yüzde, marj ile biten alan. `Sum(A/B)` bulgu değildir.
 - **A11:** en çok 2 farklı değeri olan sayısal alan. Değerler okunmadığı için adı bayrağa benzemiyorsa (`BuYilMi`, `AcikFlag` gibi) Bilgi olarak yazılır; yön ve işaret alanları hariç.
 - **E10:** yalnız modelde tarih etiketi olan alan (etiket gelmezse adı tarih olan) ve `>=` gibi arama olmayan değer. **E11:** adı ay olan, yılı içermeyen alan.
 - **F3:** yalnız zaman boyutunda; `RowNo()` ile baştan toplama hariç.
-- **I3:** renk ifadesi nesnenin bir ölçüsünün tamamını içeriyorsa. `Column(n)` önerisi gerçek Qlik Sense'te denenmedi.
+- **I3:** renk ifadesi nesnenin bir ölçüsünün tamamını içeriyorsa. `Column(n)` renk ifadesinde gerçek Qlik'te denendi, çalışıyor.
 - **D1 ve D8, tek değerli bağımsız alan** (kur gibi): öneri `$(=Replace(Only(Kur),',','.'))`. Yalnız `$(=Only(Kur))` yazılırsa ondalık virgüllü yerel ayarda ifade bozulur.
 - **H2** başlık, renk ve koşullarda da bakılır; başlıkta Bilgi, çünkü çoğu zaman tek seçimi göstermek için bilerek yazılır.
+- **D1:** ölçünün dışındaki bütün tablolar 100.000 satırdan küçükse Uyarı. Kayıt çoğalabiliyorsa (anahtar iki yanda da tekrar ediyorsa) ya da tablolar bağlı değilse Kritik kalır.
+- **A1:** koşulda `<>` varsa "set boş kayıtları atar, rakam değişebilir" notu eklenir. **E7:** `-=` için önerilen bayrak boş kaydı da dışarıda bırakır; set de öyle yapar.
+
+**Hata vermeden yanlış rakam üreten ifadeler (1.5):**
+
+- **Boş değer bilgisi** (A1, D15, E16, I6, J10): `/data/metadata` içindeki `total_count` tablonun satır sayısıyla karşılaştırılır. Qlik belgesi bu sayının boşları hariç tuttuğunu açıkça yazmıyor. App'te hiçbir alanda sayı satır sayısından az değilse bilgi yok sayılır: D15 ve J10 susar, E16 Bilgi olur. `baglanti-test.js` kaç alanda az olduğunu yazar.
+- **C13:** yalnız `Rank` bir sayı ya da değişkenle karşılaştırılıyor ve ikinci parametresi yazılmamışsa.
+- **D14:** sıralama alanı tablosunda tekilse yazılmaz.
+- **E13** (önceki dönem): boşaltılması gereken alanlar, dönem alanıyla aynı tablodaki zaman alanlarıdır. Tablo takvim değilse (adı takvim değil, zaman alanları da alanların yarısını geçmiyor) yalnız adı sade dönem olanlar (`YilAy` gibi) sayılır; `VadeTarihi` sayılmaz. `Yil` için yalnız yılı da söyleyen alanlar istenir: Ay seçimi önceki yılda da geçerlidir. `*=` boşaltma sayılmaz. Yalnız ay alanı E11'dir.
+- **E15:** ifadede ya da nesnenin koşulunda `GetSelectedCount`, `GetPossibleCount` ya da `Count(distinct …)` ile tek değer denetleniyorsa ve alan "her zaman tek seçili" ise yazılmaz.
+- **H8:** eksi işareti dışarıda çevriliyorsa (`-Sum(…)`, `fabs`, `*-1`) ya da iki karşılaştırma çarpılıyorsa yazılmaz.
+- **H9, H10, H11** değişken açılmadan önceki yazıma bakar. H10 `Match` içinde ve sette yazılmaz: `1,5` orada iki değerlik liste olabilir. `$(#vOran)` önerilmez, testte ondalık virgülü düzeltmedi.
+- **I5:** biçimdeki tırnaklı ya da ters bölülü `%` yalnız yazı sayılır.
+- **I7** yazılan nesnede I1 yazılmaz.
+- **J6:** anahtar iki tabloda da tekrar ediyor **ve** bir grafiğin boyutu oradan geliyorsa.
+- **J8:** Qlik en küçük ve en büyük tarihi vermiyor. Adı tarih olan, saat söylemeyen ama etiketi saat taşıdığını gösteren alana bakılır.
+- **J9:** yalnız adı kod ile biten sayısal alan; değer okunmadığı için "kontrol edin" der. Yalnız baştaki sıfırlar için geçerlidir.
+- **Henüz yok:** Alternate State'te boş set, yorumlanamayan tarih metni ve döngüsel bağ (loosely coupled) kuralları.
+
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 
 ### Seçime bağlı ifadeler modele taşınmaz
@@ -203,7 +223,7 @@ Taşınacak parçada seçim fonksiyonu, `$(=…)` ya da `=` ile başlayan deği�
 - Ayrıştırılamayan ifadeler kurallardan geçmez; ayrı kategoride listelenir.
 - Eklentilerin (extension) kendi alanlarında tuttuğu ifadeler, alan adı tanınmıyorsa atlanabilir.
 - Mashup'ta kullanılan ve kullanılmayan nesneler ayrılmaz.
-- Gerçek bir Qlik sunucusunda henüz denenmedi: Engine, QRS ve metadata çağrıları belgelere göre yazıldı ve yerel sahte bir sunucuyla sınandı. İlk kurulumda `baglanti-test.js` bunun için var. Son değiştirenin QRS'teki `app/object` kaydından gelişi de aynı şekilde doğrulanmalı.
+- Kuralların dayandığı Qlik davranışlarının bir bölümü `kural-testi.js` ile gerçek Engine'de ölçüldü (12.2386.21). Uygulamanın okuma tarafı yalnız kısmen doğrulandı: Engine, QRS ve metadata çağrıları belgelere göre yazıldı ve yerel sahte bir sunucuyla sınandı. İlk kurulumda `baglanti-test.js` bunun için var. Son değiştirenin QRS'teki `app/object` kaydından gelişi de aynı şekilde doğrulanmalı.
 
 ## Gelecek planı
 
