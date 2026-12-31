@@ -71,7 +71,7 @@ export function sayfaBazinda(l: NesneGrubu[]): SayfaGrubu[] {
   }
   return [...m.values()].sort((a, b) => sira(a.sayi, b.sayi));
 }
-export const OGE_AD: Record<OgeGrubu, string> = { anaOlcu: 'Ana ölçüler', anaBoyut: 'Ana boyutlar', anaNesne: 'Ana görselleştirmeler', degisken: 'Değişkenler', yerImi: 'Yer imleri' };
+export const OGE_AD: Record<OgeGrubu, string> = { anaOlcu: 'Ana ölçüler', anaBoyut: 'Ana boyutlar', anaNesne: 'Ana görselleştirmeler', degisken: 'Değişkenler', yerImi: 'Yer imleri', alan: 'Veri modeli' };
 export interface OgeListesi {
   grup: OgeGrubu;
   ogeler: NesneGrubu[];
@@ -95,7 +95,7 @@ export function ogeBazinda(s: Sonuc, l: Bulgu[], f: Suzgec, qsuz: Bulgu[]): OgeL
   const uyan = new Set(l.map((b) => b.nesneId));
   const q = kucuk(f.q.trim());
   const out: OgeListesi[] = [];
-  for (const grup of Object.keys(OGE_AD) as OgeGrubu[]) {
+  for (const grup of (Object.keys(OGE_AD) as OgeGrubu[]).filter((g) => g !== 'alan')) {
     const ogeler = s.nesneler
       .filter((n) => n.grup === grup && !(f.yayimli && n.sayfaDurum === 'kisisel'))
       .filter((n) => !q || uyan.has(n.id) || kucuk([n.baslik, n.tanim, n.aciklama, ...n.boyutlar, ...(n.secimler ?? []).map((x) => x.alan)].join(' ')).includes(q))
@@ -120,6 +120,27 @@ export function kuralBazinda(l: Bulgu[], kural: Map<string, Kural>): KuralGrubu[
   for (const b of l) m.set(b.kural, [...(m.get(b.kural) ?? []), b]);
   return [...m].map(([k, bulgular]) => ({ kural: kural.get(k)!, bulgular, sayi: say(bulgular), nesne: new Set(bulgular.map((b) => b.nesneId)).size })).sort((a, b) => sira(a.sayi, b.sayi));
 }
+/** Veri modeli alanının bulgusu (J kuralları) */
+export const alanMi = (b: Bulgu) => b.nesneId.startsWith('alan:');
+export interface AlanGrubu {
+  kural: Kural;
+  l: { b: Bulgu; n: NesneOzet }[];
+  bayt: number;
+}
+/** Alanlar: kural başına, bellekte en çok yer kaplayan önce */
+export function alanBazinda(s: Sonuc, l: Bulgu[], kural: Map<string, Kural>): AlanGrubu[] {
+  const n = new Map(s.nesneler.map((x) => [x.id, x]));
+  const m = new Map<string, AlanGrubu>();
+  for (const b of l.filter(alanMi)) {
+    const g = m.get(b.kural) ?? { kural: kural.get(b.kural)!, l: [], bayt: 0 };
+    const x = n.get(b.nesneId)!;
+    g.l.push({ b, n: x });
+    g.bayt += x.alan?.bayt ?? 0;
+    m.set(b.kural, g);
+  }
+  for (const g of m.values()) g.l.sort((a, b) => (b.n.alan?.bayt ?? 0) - (a.n.alan?.bayt ?? 0) || (b.n.alan?.farkli ?? 0) - (a.n.alan?.farkli ?? 0));
+  return [...m.values()].sort((a, b) => a.kural.id.localeCompare(b.kural.id, 'tr', { numeric: true }));
+}
 export interface IsGrubu {
   is: ModelIsi;
   bulgular: Bulgu[];
@@ -131,7 +152,7 @@ export function modelBazinda(s: Sonuc, l: Bulgu[]): IsGrubu[] {
   return s.modelIsleri
     .map((is) => {
       const bulgular = is.bulgular.flatMap((x) => m.get(x) ?? []);
-      return { is, bulgular, nesneler: [...new Set(bulgular.map((b) => b.nesneId))] };
+      return { is, bulgular, nesneler: [...new Set(bulgular.flatMap((b) => (alanMi(b) ? (b.ilgili ?? []) : [b.nesneId])))] };
     })
     .filter((x) => x.bulgular.length)
     .sort((a, b) => b.nesneler.length - a.nesneler.length || ONEMLER.indexOf(a.is.onem) - ONEMLER.indexOf(b.is.onem));
@@ -174,6 +195,11 @@ export function appSecenek(l: AppOzet[], f: AppSuzgeci, alan: AppAlani): string[
 export const appSuzgeciVar = (f: AppSuzgeci) => !!f.q.trim() || APP_ALANLARI.some((k) => f[k].length);
 
 export const zaman = (x?: string) => (x ? new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+export const baytYaz = (n?: number) => {
+  if (n === undefined) return '';
+  const i = n < 1024 ? 0 : Math.min(3, Math.floor(Math.log2(n) / 10));
+  return `${(n / 1024 ** i).toLocaleString('tr-TR', { maximumFractionDigits: i ? 1 : 0 })} ${['bayt', 'KB', 'MB', 'GB'][i]}`;
+};
 export const sayiYaz = (n?: number) => (n === undefined ? '' : n.toLocaleString('tr-TR'));
 
 const e = encodeURIComponent;

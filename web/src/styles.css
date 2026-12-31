@@ -216,3 +216,5 @@ code.tanim { white-space: pre-wrap; }
 .sayfa dl.is { padding-left: 52px; }
 .sayfa > .grup-bas > .grup-ac:not(:nth-last-child(2)) { flex: 0 1 auto; }
 .grup-son { margin-left: auto; }
+.details .not { background: #fff7e0; border-left: 3px solid #e0a52b; padding: 6px 10px; }
+.details pre.ifade { white-space: pre-wrap; }

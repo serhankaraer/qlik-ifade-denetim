@@ -10,11 +10,14 @@ export interface Adim {
 /** Veri modeli: alan → tablo, tablolar arası bağlar */
 export class ModelGrafi {
   private readonly alan = new Map<string, { tablolar: string[]; farkli: number }>();
+  /** seçimden bağımsız toplam script'e ancak section access yoksa taşınır; bilinmiyorsa var sayılır */
+  readonly yetkisiz: boolean;
   private readonly satir = new Map<string, number>();
   private readonly komsu = new Map<string, Map<string, string[]>>();
   private readonly kucuk = new Map<string, string>();
 
   constructor(m: Model) {
+    this.yetkisiz = m.sectionAccess === false;
     for (const t of m.tablolar) this.satir.set(t.ad, t.satir);
     for (const f of m.alanlar) {
       this.alan.set(f.ad, { tablolar: f.tablolar, farkli: f.farkli });

@@ -1,5 +1,5 @@
 import type { AppIcerik, HamNesne, Model } from '../tipler';
-import { nesneleriCikar, type Kutuphane, type NesneAgaci } from './cikar';
+import { gecenMetinler, nesneleriCikar, type Kutuphane, type NesneAgaci } from './cikar';
 import type { AppKaydi, Kaynak } from './kaynak';
 
 /** Örnek veri: Engine'in GetFullPropertyTree ve metadata çıktısıyla aynı biçimde, elle yazılmış birkaç app */
@@ -53,20 +53,24 @@ function agac(id: string, ad: string, g: Grafik[]): NesneAgaci {
   };
 }
 
-const alan = (tablolar: string, adlar: string, farkli = 20) => adlar.split(' ').map((ad) => ({ ad, tablolar: tablolar.split(' '), farkli }));
+/** bayt: farklı değer başına yer (metin 24, sayı 8) */
+const alan = (tablolar: string, adlar: string, farkli = 20, metin = false) => adlar.split(' ').map((ad) => ({ ad, tablolar: tablolar.split(' '), farkli, sayisal: !metin, bayt: farkli * (metin ? 24 : 8) }));
 
 const TAHSILAT: Model = {
   tablolar: [{ ad: 'Tahsilat', satir: 4_200_000 }, { ad: 'Dosya', satir: 380_000 }, { ad: 'Sube', satir: 412 }, { ad: 'Takvim', satir: 1461 }, { ad: 'KpiListe', satir: 6 }],
   alanlar: [
-    ...alan('Tahsilat Dosya', 'DosyaNo', 380_000), ...alan('Dosya Sube', 'SubeKod', 412), ...alan('Tahsilat Takvim', 'Tarih', 1461),
+    ...alan('Tahsilat Dosya', 'DosyaNo', 380_000, true), ...alan('Dosya Sube', 'SubeKod', 412), ...alan('Tahsilat Takvim', 'Tarih', 1461),
     ...alan('Tahsilat', 'TahsilatTutari Masraf Kanal TahsilatTipi', 9000), ...alan('Dosya', 'DosyaDurum DosyaTipi BorcTutari AcilisTarihi KapanisTarihi HedefTarihi MusteriAd MusteriSoyad Avukat', 30_000),
     ...alan('Sube', 'SubeAd Bolge', 412), ...alan('Takvim', 'Yil Ay Donem', 48), ...alan('KpiListe', 'KpiAdi', 6),
+    ...alan('Tahsilat', 'IslemZamani', 4_100_000), ...alan('Tahsilat', 'DekontNo', 4_200_000, true), ...alan('Dosya', 'EskiDosyaNo', 290_000, true),
   ],
+  sectionAccess: true,
 };
 const OLAY: Model = {
-  tablolar: [{ ad: 'Olay', satir: 860_000 }, { ad: 'Takim', satir: 140 }, { ad: 'Uygulama', satir: 620 }],
+  tablolar: [{ ad: 'Olay', satir: 860_000 }, { ad: 'Takim', satir: 140 }, { ad: 'Uygulama', satir: 620 }, { ad: 'Degisiklik', satir: 430_000 }],
+  sectionAccess: false,
   alanlar: [
-    ...alan('Olay Takim', 'TakimKod', 140), ...alan('Olay Uygulama', 'UygulamaKod', 620),
+    ...alan('Olay Takim', 'TakimKod', 140), ...alan('Olay Uygulama', 'UygulamaKod', 620), ...alan('Olay Degisiklik', 'OlayAnahtar', 410_000, true), ...alan('Degisiklik', 'DegisiklikNo', 52_000, true),
     ...alan('Olay', 'OlayNo', 860_000), ...alan('Olay', 'Aciklama', 640_000), ...alan('Olay', 'Durum Oncelik Kanal', 8), ...alan('Olay', 'AcilisZamani KapanisZamani SlaDk CozumDk', 200_000), ...alan('Olay', 'Yil Ay', 12),
     ...alan('Takim', 'TakimAdi Direktorluk', 140), ...alan('Uygulama', 'UygulamaAdi Kritiklik', 620),
   ],
@@ -90,6 +94,7 @@ const APPLER: MockApp[] = [
         id: 'th-ozet', ad: 'Özet', durum: 'genel', grafikler: [
           { id: 'thKpi1', tip: 'kpi', ad: 'Açık dosya tahsilatı', olcu: [['Açık dosya tahsilatı', "Sum(If(DosyaDurum='Açık', TahsilatTutari))"]] },
           { id: 'thKpi2', tip: 'kpi', ad: 'Tahsilat oranı', olcu: [['Tahsilat Oranı', 'Sum(TahsilatTutari)/Sum(BorcTutari)']] },
+          { id: 'thKpi6', tip: 'kpi', ad: 'Dönem tahsilatı', olcu: [['Dönem tahsilatı', 'Sum(If(Tarih>=$(=Min(Tarih)), TahsilatTutari))']] },
           { id: 'thKpi3', tip: 'kpi', ad: 'Geciken dosya', olcu: [['Geciken dosya', 'Count(distinct If(KapanisTarihi>HedefTarihi, DosyaNo))']] },
           { id: 'thBar1', tip: 'barchart', ad: 'Bölgeye göre tahsilat', boyut: ['Bolge'], olcu: [['Tahsilat', 'Sum(TahsilatTutari)']], renk: '$(vRenk)' },
           { id: 'thBar2', tip: 'barchart', ad: 'Dosya yaşı', boyut: [['Dosya yaşı', "=If(Today()-AcilisTarihi<30,'0-30',If(Today()-AcilisTarihi<90,'31-90','90+'))"]], olcu: [['Dosya adedi', 'Count(distinct DosyaNo)']] },
@@ -128,6 +133,8 @@ const APPLER: MockApp[] = [
           { id: 'olKpi2', tip: 'kpi', ad: 'Kapalı olay', olcu: [['Kapalı olay', "Count({<Durum={'Kapalı'}>} distinct OlayNo)"]] },
           { id: 'olBar1', tip: 'barchart', ad: 'Takıma göre olay', boyut: ['TakimAdi'], olcu: [['Olay', 'Count(distinct OlayNo)'], ['SLA aşan', 'Count(distinct If(CozumDk>SlaDk, OlayNo))']] },
           { id: 'olTab1', tip: 'table', ad: 'İptal olayları', boyut: ['UygulamaAdi'], olcu: [['İptal', 'Count({<Aciklama={"*iptal*"}>} OlayNo)'], ['Önceki aya fark', 'Count(OlayNo)-Above(Count(OlayNo))']], goster: 'GetSelectedCount(TakimAdi)=1' },
+          { id: 'olBar2', tip: 'linechart', ad: 'Günlük olay', boyut: [['Gün', '=Date(Floor(AcilisZamani))']], olcu: [['Olay', 'Count(distinct OlayNo)'], ['Tüm zamanlar', "Count({1<Durum={'Kapalı'}>} distinct OlayNo)"]] },
+          { id: 'olKpi3', tip: 'kpi', ad: 'Son açılış', olcu: [['Son açılış', 'Max(Floor(AcilisZamani))']] },
           { id: 'olTxt', tip: 'text-image', ad: "='Son güncelleme: ' & Now()" },
         ],
       },
@@ -155,16 +162,19 @@ export class MockKaynak implements Kaynak {
     return {
       appler: APPLER.map((a): AppKaydi => {
         const t = new Date(this.baslangic - a.dakikaOnce * 60_000).toISOString();
-        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock2|${a.id}` };
+        return { id: a.id, name: a.ad, stream: { name: a.stream }, owner: { name: a.sahip }, degistiren: a.degistiren, published: true, fileSize: a.boyut, lastReloadTime: t, modifiedDate: t, imza: `mock3|${a.id}` };
       }),
     };
   }
   async tam(app: AppKaydi): Promise<AppIcerik> {
     const a = APPLER.find((x) => x.id === app.id)!;
     const kut: Kutuphane = { olcu: new Map((a.anaOlculer ?? []).map((o) => [o.id, o])), boyut: new Map((a.anaBoyutlar ?? []).map((b) => [b.id, b])) };
+    const gecen = new Set<string>();
+    for (const s of a.sayfalar) gecenMetinler(agac(s.id, s.ad, s.grafikler), kut, gecen);
     return {
       nesneler: a.sayfalar.flatMap((s) => nesneleriCikar(agac(s.id, s.ad, s.grafikler), { sayfaId: s.id, sayfa: s.ad, sayfaDurum: s.durum }, kut)),
       degiskenler: Object.entries(a.degiskenler).map(([ad, tanim]) => ({ ad, tanim })),
+      gecenAlanlar: [...gecen],
       anaOlculer: a.anaOlculer ?? [], anaBoyutlar: a.anaBoyutlar ?? [], yerImleri: a.yerImleri ?? [], model: a.model, modelHata: a.model ? undefined : '/v1/apps/…/data/metadata: HTTP 404 (örnek hata)',
     };
   }

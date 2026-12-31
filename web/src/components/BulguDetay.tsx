@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { kararVer } from '../api';
-import { nesneAdresi, TUR_AD, zaman } from '../suz';
+import { baytYaz, nesneAdresi, sayiYaz, TUR_AD, zaman } from '../suz';
 import type { Bulgu, IfadeOzet, Kural, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
 import { Kopyala, Onemli } from './Parcalar';
@@ -11,21 +11,34 @@ export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Son
   const n = s.nesneler.find((x) => x.id === b.nesneId);
   const i = b.ifade === undefined ? undefined : s.ifadeler[b.ifade];
   const ad = new Map(s.nesneler.map((x) => [x.id, x]));
+  const is = s.modelIsleri.find((x) => x.bulgular.includes(b.id));
   return (
     <div className="details">
       <h3>{n?.baslik}</h3>
       <dl className="nerede">
-        <dt>Nesne</dt>
+        <dt>{n?.alan ? 'Tür' : 'Nesne'}</dt>
         <dd>
-          {n?.tip} {n && (!n.grup || n.grup === 'anaNesne') && <code className="muted">{n.id}</code>}
+          {n?.alan ? 'veri modeli alanı' : n?.tip} {n && (!n.grup || n.grup === 'anaNesne') && <code className="muted">{n.id}</code>}
           {hubUrl && n && (!n.grup || n.grup === 'anaNesne') && n.id !== n.sayfaId && (
             <> <a href={nesneAdresi(hubUrl, s.app.id, n.id)} target="_blank" rel="noreferrer" title="Yalnız bu nesneyi Qlik'te açar">Nesneyi aç</a></>
           )}
         </dd>
-        <dt>{n?.grup ? 'Yeri' : 'Sayfa'}</dt>
-        <dd>{n?.sayfa}</dd>
-        <dt>Bölüm</dt>
-        <dd>{i ? <BolumYazi i={i} /> : 'Nesne ayarı'}</dd>
+        {n?.alan ? (
+          <>
+            <dt>{n.alan.tablolar.length > 1 ? 'Tablolar' : 'Tablo'}</dt>
+            <dd>{n.alan.tablolar.join(', ')}</dd>
+            <dt>Farklı değer</dt>
+            <dd>{sayiYaz(n.alan.farkli)}</dd>
+            {n.alan.bayt !== undefined && <><dt>Bellekte</dt><dd>{baytYaz(n.alan.bayt)}</dd></>}
+          </>
+        ) : (
+          <>
+            <dt>{n?.grup ? 'Yeri' : 'Sayfa'}</dt>
+            <dd>{n?.sayfa}</dd>
+            <dt>Bölüm</dt>
+            <dd>{i ? <BolumYazi i={i} /> : 'Nesne ayarı'}</dd>
+          </>
+        )}
         {!!n?.boyutlar.length && n.grup !== 'yerImi' && <><dt>Boyutlar</dt><dd>{n.boyutlar.join(', ')}</dd></>}
       </dl>
 
@@ -48,7 +61,19 @@ export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Son
       <h4>Etki</h4>
       <p>{k?.etki}.</p>
       <h4>Aksiyon</h4>
+      {b.tasinmaz && (
+        <p className="not">
+          {b.tasinmaz === 'secim' ? 'Bu parça seçime bağlı, modele taşınamaz.' : 'Hesap seçimden bağımsız ama app’te section access var ya da olup olmadığı bilinmiyor; modele taşınırsa kısıtlı kullanıcı bütün verinin toplamını görür.'} Script’e taşıma önerisi burada geçerli değil.
+        </p>
+      )}
       <p>{k?.aksiyon}.</p>
+      {is?.script && n?.alan && (
+        <>
+          <h4>Script taslağı</h4>
+          <pre className="ifade oneri">{is.script}</pre>
+          <Kopyala metin={is.script} /> <span className="muted small">{is.not}</span>
+        </>
+      )}
       {b.oneri && (
         <>
           <h4>Bu ifade için öneri</h4>
@@ -58,7 +83,7 @@ export function BulguDetay({ s, b, kural, hubUrl, onNesne, onDegisti }: { s: Son
       )}
       {!!b.ilgili?.length && (
         <>
-          <h4>Aynı durumdaki nesneler ({b.ilgili.length})</h4>
+          <h4>{n?.alan ? 'Kullanıldığı nesneler' : 'Aynı durumdaki nesneler'} ({b.ilgili.length})</h4>
           <ul>
             {b.ilgili.slice(0, 50).map((x) => (
               <li key={x}><button className="link" onClick={() => onNesne(x)}>{ad.get(x)?.baslik ?? x}</button> <span className="muted">{ad.get(x)?.sayfa}</span></li>

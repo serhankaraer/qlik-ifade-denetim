@@ -19,6 +19,24 @@ const DUZ_IFADE = /^(colorExpression|labelExpression|refLineExpr|expression)$/;
 const metin = (x: any): string => (typeof x === 'string' ? x : typeof x?.qv === 'string' ? x.qv : typeof x?.qExpr === 'string' ? x.qExpr : typeof x?.qStringExpression?.qExpr === 'string' ? x.qStringExpression.qExpr : typeof x?.qStringExpression === 'string' ? x.qStringExpression : typeof x?.qValueExpression?.qExpr === 'string' ? x.qValueExpression.qExpr : '');
 const etiketli = (x: string) => (x.trimStart().startsWith('=') ? x : undefined);
 
+/** Başlık türü özellikler: içindeki metin alan adı olsa da alanı kullanmaz */
+const YAZI = /title|label|footnote|description|^(qType|qId|qName|visualization|version|name|type)$/i;
+
+/** Ağaçta tek başına yazılmış kısa metinler; modeldeki alan adlarıyla karşılaştırmak için (kullanılmayan alan kuralı) */
+export function gecenMetinler(a: NesneAgaci, k: Kutuphane, out: Set<string>) {
+  const gez = (x: any, anahtar: string) => {
+    if (typeof x === 'string') {
+      const m = x.trim();
+      if (m && m.length <= 128 && !m.startsWith('=') && !YAZI.test(anahtar)) out.add(m.replace(/^\[(.*)\]$/, '$1'));
+    } else if (Array.isArray(x)) x.forEach((y) => gez(y, anahtar));
+    else if (x && typeof x === 'object') for (const [b, y] of Object.entries(x)) if (!ATLA.has(b)) gez(y, b);
+    // ana boyuttan gelen liste kutusu
+    if (x?.qLibraryId) for (const f of k.boyut.get(x.qLibraryId)?.alanlar ?? []) if (!f.trim().startsWith('=')) out.add(f.trim().replace(/^\[(.*)\]$/, '$1'));
+  };
+  gez(a.qProperty, '');
+  (a.qChildren ?? []).forEach((c) => gecenMetinler(c, k, out));
+}
+
 /** Bir sayfanın (ya da ana görselleştirmenin) ağacındaki bütün nesneleri ve ifadelerini çıkarır */
 export function nesneleriCikar(agac: NesneAgaci, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'sayfaDurum' | 'grup'>, k: Kutuphane): HamNesne[] {
   const out: HamNesne[] = [];

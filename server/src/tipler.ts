@@ -32,8 +32,8 @@ export interface HamBoyut {
   alanlar: string[];
   kutuphane?: string;
 }
-/** Sayfada durmayan öğe türü */
-export type OgeGrubu = 'anaOlcu' | 'anaBoyut' | 'anaNesne' | 'degisken' | 'yerImi';
+/** Sayfada durmayan öğe türü; alan: veri modeli alanı (J kuralları) */
+export type OgeGrubu = 'anaOlcu' | 'anaBoyut' | 'anaNesne' | 'degisken' | 'yerImi' | 'alan';
 /** Yer iminin sakladığı seçim. Seçili değerlerin kendisi okunmaz (veri içerir), yalnız sayısı ve arama metni */
 export interface YerImiSecimi {
   /** alternatif durum adı; varsayılan durumda boş */
@@ -78,6 +78,9 @@ export interface ModelAlani {
   tablolar: string[];
   farkli: number;
   sistem?: boolean;
+  /** alanın değerlerinin bellekte kapladığı yer (byte_size) */
+  bayt?: number;
+  sayisal?: boolean;
 }
 export interface ModelTablosu {
   ad: string;
@@ -86,6 +89,8 @@ export interface ModelTablosu {
 export interface Model {
   alanlar: ModelAlani[];
   tablolar: ModelTablosu[];
+  /** app'te section access var mı; bilinmiyorsa boş (var sayılır) */
+  sectionAccess?: boolean;
 }
 export interface AppIcerik {
   nesneler: HamNesne[];
@@ -93,6 +98,8 @@ export interface AppIcerik {
   anaOlculer: { id: string; ad: string; ifade: string }[];
   anaBoyutlar: { id: string; ad: string; alanlar: string[] }[];
   yerImleri: HamYerImi[];
+  /** nesne özelliklerinde tek başına yazılmış metinler: liste kutusu alanları, eklentilerin alan ayarları */
+  gecenAlanlar?: string[];
   model?: Model;
   modelHata?: string;
   /** ifade metni → Engine CheckExpression sözdizimi hatası */
@@ -122,6 +129,8 @@ export interface Bulgu {
   boyut?: string;
   /** bu ifadeye özel öneri (yeniden yazım) */
   oneri?: string;
+  /** script'e taşınamama nedeni. secim: seçime bağlı · yetki: seçimden bağımsız ama section access var ya da bilinmiyor */
+  tasinmaz?: 'secim' | 'yetki';
   /** app genelinde aynı parçayı tanıyan anahtar */
   anahtar: string;
   /** nesneler arası bulgularda ilgili diğer nesneler */
@@ -161,6 +170,8 @@ export interface NesneOzet {
   kullanan?: string[];
   secimler?: YerImiSecimi[];
   aciklama?: string;
+  /** grup = alan */
+  alan?: { tablolar: string[]; farkli: number; bayt?: number };
 }
 export interface ModelIsi {
   anahtar: string;
@@ -241,6 +252,12 @@ export interface Limitler {
   ayniNesne: number;
   /** I1: kaç kolondan sonra */
   tabloKolon: number;
+  /** I1: tablonun boyutunda bu kadar farklı değerden sonra */
+  tabloDeger: number;
+  /** J1: alanda bu kadar farklı değerden sonra */
+  ayrintiDeger: number;
+  /** J3: anahtarda bu kadar farklı değerden sonra */
+  anahtarDeger: number;
 }
 export interface DenetimAyari {
   kapali: string[];

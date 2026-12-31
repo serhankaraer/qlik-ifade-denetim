@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONEM_AD, ONEMLER, say, sayfaAdresi, sayfaBazinda, sayiYaz, TUR_AD, zaman, type Suzgec } from '../suz';
+import { alanBazinda, baytYaz, BOS_SUZGEC, bulguSuz, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONEM_AD, ONEMLER, say, sayfaAdresi, sayfaBazinda, sayiYaz, TUR_AD, zaman, type Suzgec } from '../suz';
 import type { Bulgu, Kural, NesneOzet, Sonuc } from '../tipler';
 import { MultiSelect } from './MultiSelect';
 import { Kopyala, Liste, Onemli, Sayilar } from './Parcalar';
 
-export type Sekme = 'nesne' | 'kural' | 'model';
+export type Sekme = 'nesne' | 'kural' | 'model' | 'alan';
 interface Props {
   s: Sonuc;
   kural: Map<string, Kural>;
@@ -26,6 +26,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
   const ogeler = useMemo(() => ogeBazinda(s, l, f, f.q ? bulguSuz(s, { ...f, q: '' }, kural) : l), [s, l, f, kural]);
   const sayfalar = useMemo(() => sayfaBazinda(nesneler), [nesneler]);
   const kurallar = useMemo(() => kuralBazinda(l, kural), [l, kural]);
+  const alanlar = useMemo(() => alanBazinda(s, l, kural), [s, l, kural]);
   const isler = useMemo(() => modelBazinda(s, l), [s, l]);
   // önem düğmelerindeki sayılar, önem süzgeci dışındaki süzgeçlere göre
   const sayi = useMemo(() => say(bulguSuz(s, { ...f, onem: [] }, kural)), [s, f, kural]);
@@ -51,7 +52,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
         </div>
         <code className="tek">{b.parca}</code>
       </div>
-{b.boyut && <span className="muted small yer">boyut: {b.boyut}</span>}
+      {b.boyut && <span className="muted small yer">boyut: {b.boyut}</span>}
     </li>
   );
 
@@ -68,16 +69,17 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
       </div>
       {s.modelHata && (
         <div className="banner" title={s.modelHata}>
-          Veri modeli okunamadı. Modele bakan kurallar (D1, D7, D8, E1 ve H1'in alan kontrolü) bu app'te çalışmadı ya da eksik çalıştı. Neden: {s.modelHata}
+          Veri modeli okunamadı. Modele bakan kurallar (D1, D7, D8, E1, E9, J1-J3 ve H1'in alan kontrolü) bu app'te çalışmadı ya da eksik çalıştı. Neden: {s.modelHata}
         </div>
       )}
       {a.hata && <div className="banner">Son okuma hata verdi, eski sonuç gösteriliyor: {a.hata}</div>}
-      {s.okunamayan && <div className="banner">{s.okunamayan.sayi} nesne okunamadı ({s.okunamayan.ilk}).</div>}
+      {s.okunamayan && <div className="banner">{s.okunamayan.sayi} nesne okunamadı ({s.okunamayan.ilk}). Alan kuralları (J1-J3) bütün nesneleri görmeyi gerektirdiği için çalışmadı.</div>}
       {s.cozulemeyen > 0 && <Cozulemeyenler s={s} />}
       <div className="toolbar">
         <div className="seg">
           <button className={sekme === 'nesne' ? 'on' : ''} onClick={() => setSekme('nesne')}>Nesneler <span className="cnt">{nesneler.length}</span></button>
           <button className={sekme === 'model' ? 'on' : ''} onClick={() => setSekme('model')}>Modele taşınacaklar <span className="cnt">{isler.length}</span></button>
+          <button className={sekme === 'alan' ? 'on' : ''} onClick={() => setSekme('alan')}>Alanlar <span className="cnt">{sayiYaz(alanlar.reduce((t, g) => t + g.l.length, 0))}</span></button>
           <button className={sekme === 'kural' ? 'on' : ''} onClick={() => setSekme('kural')}>Kurallar <span className="cnt">{kurallar.length}</span></button>
         </div>
         <div className="onemler">
@@ -168,6 +170,37 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
             ))}
           </>
         )}
+        {sekme === 'alan' &&
+          alanlar.map((g) => (
+            <Grup
+              key={g.kural.id}
+              sinif="sayfa"
+              acik
+              bas={<><span className="kod">{g.kural.id}</span><b>{g.kural.ad}</b><span className="muted">{sayiYaz(g.l.length)} alan</span></>}
+              son={<span className="nw">{g.bayt > 0 && baytYaz(g.bayt)}</span>}
+            >
+              {() => (
+                <>
+                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}.</p>
+                  <ul>
+                    <Liste
+                      l={g.l}
+                      cizim={({ b, n }) => (
+                        <li key={b.id} className={`bulgu ${b.id === secili ? 'on' : ''} ${b.bilincli ? 'bilincli' : ''}`} onClick={() => onSec(b)}>
+                          <Onemli o={b.onem} kisa />
+                          <div className="b-ic">
+                            <div className="b-ad"><b>{n.baslik}</b> <span className="muted">{n.alan?.tablolar.join(', ')}</span>{b.bilincli && <span className="rozet">bilinçli</span>}</div>
+                            {b.parca !== n.baslik && <code className="tek">{b.parca}</code>}
+                          </div>
+                          <span className="muted small yer nw">{[`${sayiYaz(n.alan?.farkli)} farklı değer`, baytYaz(n.alan?.bayt)].filter(Boolean).join(' · ')}</span>
+                        </li>
+                      )}
+                    />
+                  </ul>
+                </>
+              )}
+            </Grup>
+          ))}
         {sekme === 'kural' &&
           kurallar.map((g) => (
             <Grup
@@ -177,7 +210,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
                 <>
                   <span className="kod">{g.kural.id}</span>
                   <b>{kisaAd(g.kural)}</b>
-                  <span className="muted">{TUR_AD[g.kural.tur]} · {sayiYaz(g.nesne)} nesne</span>
+                  <span className="muted">{TUR_AD[g.kural.tur]} · {sayiYaz(g.nesne)} {g.bulgular[0]?.nesneId.startsWith('alan:') ? 'alan' : 'nesne'}</span>
                 </>
               }
               son={<Sayilar s={g.sayi} />}
@@ -204,7 +237,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, secili, hubUrl,
                     <code className="tek">{g.is.script ?? g.is.not ?? g.is.parca}</code>
                   </>
                 }
-                son={<span className="nw">{sayiYaz(g.nesneler.length)} nesne</span>}
+                son={<span className="nw">{g.nesneler.length > 0 && `${sayiYaz(g.nesneler.length)} nesne`}</span>}
               >
                 {() => (
                   <>

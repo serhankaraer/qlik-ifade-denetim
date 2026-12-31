@@ -3,7 +3,7 @@ import WebSocket from 'ws';
 import type { QlikConfig } from '../config';
 import { ac } from '../ifade/ac';
 import type { AppIcerik, HamDegisken, HamNesne, HamYerImi, Model } from '../tipler';
-import { nesneleriCikar, yerImiCevir, type Kutuphane, type NesneAgaci } from './cikar';
+import { gecenMetinler, nesneleriCikar, yerImiCevir, type Kutuphane, type NesneAgaci } from './cikar';
 import { getirici, kullaniciBasligi, sertifikaOku, type Sertifika, type Yanit } from './istek';
 import type { AppKaydi, Kaynak } from './kaynak';
 import { QrsListesi } from './qrs';
@@ -31,7 +31,8 @@ export function modelCevir(d: any): Model {
   const var_ = new Set(tablolar.map((t: { ad: string }) => t.ad));
   return {
     tablolar,
-    alanlar: d.fields.map((f: any) => ({ ad: String(f.name), tablolar: (f.src_tables ?? []).map(String).filter((t: string) => var_.has(t)), farkli: Number(f.cardinal) || 0, sistem: f.is_system || undefined })),
+    alanlar: d.fields.map((f: any) => ({ ad: String(f.name), tablolar: (f.src_tables ?? []).map(String).filter((t: string) => var_.has(t)), farkli: Number(f.cardinal) || 0, sistem: f.is_system || undefined, bayt: typeof f.byte_size === 'number' ? f.byte_size : undefined, sayisal: typeof f.is_numeric === 'boolean' ? f.is_numeric : undefined })),
+    sectionAccess: typeof d.has_section_access === 'boolean' ? d.has_section_access : undefined,
   };
 }
 
@@ -173,6 +174,7 @@ export class QlikKaynagi implements Kaynak {
       }),
     );
     const nesneler: HamNesne[] = [];
+    const gecen = new Set<string>();
     const agaclar = [
       ...sayfalar.map((x) => ({ x, sayfaId: x.qInfo.qId as string, sayfa: String(x.qMeta?.title ?? x.qData?.title ?? ''), sayfaDurum: (x.qMeta?.approved ? 'genel' : x.qMeta?.published ? 'topluluk' : 'kisisel') as HamNesne['sayfaDurum'], grup: undefined })),
       ...anaNesneler.map((x) => ({ x, sayfaId: undefined, sayfa: 'Ana görselleştirmeler', sayfaDurum: undefined, grup: 'anaNesne' as const })),
@@ -182,12 +184,14 @@ export class QlikKaynagi implements Kaynak {
       await dene(s.sayfa, async () => {
         const agac: NesneAgaci = await (await doc.getObject(x.qInfo.qId)).getFullPropertyTree();
         l = nesneleriCikar(agac, s, kut);
+        gecenMetinler(agac, kut, gecen);
       });
       return l;
     });
     for (const l of cikan) nesneler.push(...l);
     const ic: AppIcerik = {
       nesneler,
+      gecenAlanlar: [...gecen],
       degiskenler,
       anaOlculer: [...kut.olcu].map(([id, v]) => ({ id, ...v })),
       anaBoyutlar: [...kut.boyut].map(([id, v]) => ({ id, ...v })),
