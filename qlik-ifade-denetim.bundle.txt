@@ -134,14 +134,17 @@ async function adim(ad, f) {
 /**
  * Kural testi: örnek veriyi GEÇİCİ bir app'e yükler, test ifadelerini çalıştırır, sonucu ekrana ve dosyaya yazar.
  * Geçici app (session app) yalnız bu bağlantı boyunca bellekte yaşar; QMC'de ve hub'da görünmez.
- * Var olan app'leri açmaz, değiştirmez.
+ * Var olan app'leri değiştirmez; yalnız --app ile verdiğiniz app'i açar.
  *
  * test-veri.qvs, testler.json ve bu dosya qlik-ifade-denetim klasöründe (baglanti-test.js'in yanında) olmalı.
  *
  *   npm run build
- *   node kural-testi.js test                 ortam id'si; satır sayısı 5.000.000
- *   node kural-testi.js test 1000000         daha az satır
  *   node kural-testi.js test 0               yalnız doğruluk testleri (hız testi yok)
+ *   node kural-testi.js test 1000000         1 milyon satırla hız testi de
+ *   node kural-testi.js test                 satır sayısı 5.000.000
+ *   node kural-testi.js test --app <app id>  script'i Qlik'te ELLE yüklediğiniz app'te ölçer; app'e bir şey yazmaz
+ *
+ * Yüklemeden sonra her tablonun satır sayısı denetlenir. Eksik tablo varsa test başlamaz.
  */
 'use strict';
 const fs = require('fs');
@@ -164,6 +167,8 @@ const TEKRAR = 5;
 const sayi = (x) => (x === null ? 'boş' : typeof x === 'number' ? String(Math.round(x * 1e6) / 1e6).replace('.', ',') : String(x));
 const esit = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-4 : a === b);
 const ortanca = (l) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
+const bekle = (n) => new Promise((r) => setTimeout(r, n));
+const bin = (n) => Number(n).toLocaleString('tr-TR');
 const ms = () => Number(process.hrtime.bigint()) / 1e6;
 const sureli = (p, dk, ad) => {
   let t;
@@ -189,6 +194,69 @@ async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir 
   } finally {
     await doc.destroySessionObject(o.id).catch(() => undefined);
   }
+}
+
+/** Script'in oluşturması gereken tablolar ve satır sayıları */
+const KUCUK = { Satis: 6, SonDurum: 4, Kod: 3, KodMetin: 3, UzunNo: 2, Saatli: 2, Hafta: 4, Kart: 3, Hareket: 3, MusteriG: 3, SiparisG: 4, Izin: 3, Siralama: 4, Sehir: 4, Kur: 1, Kurus: 999999 };
+const buyuk = (n) => ({ Sayac: 5000, UrunB: 5000, SiparisB: Math.ceil(n / 4), Detay: n, Karisik: n, Sirali: n });
+const HIZ_SEKMESI = '///$tab Hiz';
+
+async function tablolar(doc) {
+  const r = await doc.getTablesAndKeys({ qcx: 1000, qcy: 1000 }, { qcx: 0, qcy: 0 }, 30, true, false);
+  return Object.fromEntries((r.qtr || []).map((t) => [t.qName, t.qNoOfRows]));
+}
+/** Tabloları yazar; eksik ya da satır sayısı tutmayan tabloların listesini döndürür */
+function tabloDenetle(var_, olmali) {
+  const kotu = [];
+  yaz('=== YÜKLENEN TABLOLAR ===');
+  for (const [ad, n] of Object.entries(olmali)) {
+    const g = var_[ad];
+    const ok = g === n;
+    if (!ok) kotu.push(ad);
+    yaz(`${ok ? 'TAMAM ' : 'EKSİK '} ${ad.padEnd(10)} ${(g === undefined ? 'tablo yok' : `${bin(g)} satır`).padStart(18)}${ok ? '' : `   (olması gereken ${bin(n)})`}`);
+  }
+  yaz();
+  return kotu;
+}
+
+/** Script'i geçici app'e yükler. Yükleme sürerken Qlik'in ilerleme ve hata iletilerini toplar. */
+async function yukle(g, doc, script, eski = false) {
+  await doc.setScript(script);
+  const yazilan = await doc.getScript();
+  if (yazilan.replace(/\r/g, '').trim() !== script.replace(/\r/g, '').trim()) throw new Error(`Script app'e yazılamadı: gönderilen ${script.length}, app'te duran ${yazilan.length} karakter.`);
+  yaz(`Script app'e yazıldı (${bin(script.length)} karakter)`);
+  const ileti = [];
+  let bitti = false;
+  const topla = async () => {
+    const p = await g.getProgress(0);
+    for (const m of p?.qPersistentProgressMessages || []) if (m.qMessageParameters?.length) ileti.push(m.qMessageParameters.join(' '));
+    for (const e of p?.qErrorData || []) ileti.push(`HATA: ${e.qErrorString || ''} ${e.qLine || ''}`.trim());
+  };
+  const izle = (async () => {
+    while (!bitti) {
+      await topla().catch(() => undefined);
+      await bekle(500);
+    }
+  })();
+  const t = ms();
+  let r;
+  try {
+    // qMode 1: script'te hata olursa yükleme durur ve başarısız sayılır
+    r = await sureli(eski ? doc.doReload(1, false, false).then((qSuccess) => ({ qSuccess })) : doc.doReloadEx({ qMode: 1 }), 60, 'Yükleme');
+  } finally {
+    bitti = true;
+    await izle;
+  }
+  await topla().catch(() => undefined);
+  yaz(`Yükleme ${((ms() - t) / 1000).toFixed(1).replace('.', ',')} sn sürdü. Qlik'in yanıtı: ${r?.qSuccess ? 'başarılı' : 'BAŞARISIZ'}${r?.qNbrOfLoadedRows ? `, ${bin(r.qNbrOfLoadedRows)} satır` : ''}${r?.qEndedWithMemoryConstraint ? ', BELLEK SINIRINA TAKILDI' : ''}`);
+  return { basarili: !!r?.qSuccess, bellek: !!r?.qEndedWithMemoryConstraint, ileti };
+}
+async function yuklemeAyrintisi(doc, y) {
+  yaz('--- Yükleme ayrıntısı ---');
+  for (const v of ['ScriptErrorCount', 'ScriptErrorList', 'vSatir']) yaz(`${v}: ${await doc.evaluate(`=$(=Chr(39)&${v}&Chr(39))`).catch((e) => `okunamadı (${e.message})`)}`);
+  for (const m of y.ileti.slice(-60)) yaz(`  ${m}`);
+  if (!y.ileti.length) yaz('  (Qlik ilerleme iletisi vermedi)');
+  yaz();
 }
 
 async function dogruluk(doc, t) {
@@ -233,8 +301,9 @@ let sayac = 0;
 async function yeniDurum(doc) {
   if (!(await (await doc.getField('Sayac')).select(String(++sayac)))) throw new Error('Sayac seçilemedi');
 }
-async function olc(doc, v, boyutlu) {
-  const l = Array.isArray(v) ? v : [v];
+async function olc(doc, v, boyutlu, ek = '') {
+  const l = Array.isArray(v) ? [...v] : [v];
+  l[l.length - 1] += ek; // yalnız ölçünün metnine eklenir
   const t = ms();
   const h = await kup(doc, { boyut: boyutlu ? l.slice(0, -1) : [], olcu: [l[l.length - 1]] }, 50);
   const sure = ms() - t;
@@ -251,12 +320,17 @@ async function hiz(doc, t) {
     for (let k = 0; k < adlar.length; k++) {
       const a = adlar[(k + i) % adlar.length];
       await yeniDurum(doc);
-      const r = await olc(doc, t.v[a], t.boyutlu);
+      const r = await olc(doc, t.v[a], t.boyutlu, ` /*${sayac}*/`);
       sure[a].push(r.sure);
       son[a] = r;
     }
   }
   yaz(`${t.id}  [${t.kural}] ${t.ad}`);
+  const bos = adlar.filter((a) => son[a].sonuc === null);
+  if (bos.length) {
+    yaz(`     GEÇERSİZ: sonuç boş geldi (${bos.join(', ')}). Süre yazılmadı.`);
+    return;
+  }
   const enAz = Math.max(0.01, Math.min(...adlar.map((a) => ortanca(sure[a]))));
   for (const a of adlar) {
     const o = ortanca(sure[a]);
@@ -283,22 +357,30 @@ async function onbellek(doc, t) {
 }
 
 async function main() {
-  const [ortamId, satirArg] = process.argv.slice(2);
+  const arg = process.argv.slice(2);
+  const ai = arg.indexOf('--app');
+  const appId = ai >= 0 ? arg.splice(ai, 2)[1] : undefined;
+  if (ai >= 0 && !appId) throw new Error("--app'ten sonra app id'sini yazın.");
+  const [ortamId, satirArg] = arg;
   const cfg = loadConfig();
   const ortam = ortamId ? cfg.ortamlar.find((o) => o.id === ortamId) : undefined;
   if (!ortam) throw new Error(`Ortam id'si verin. Olanlar: ${cfg.ortamlar.map((o) => o.id).join(', ')}. Örnek: node kural-testi.js ${cfg.ortamlar[0]?.id ?? 'test'}`);
   const q = ortam.qlik;
   if (q.mode !== 'qlik') throw new Error('Bu ortam örnek veri kipinde (qlik.mode=mock).');
-  const satir = satirArg === undefined ? 5000000 : Number(satirArg);
+  let satir = satirArg === undefined ? 5000000 : Number(satirArg);
   if (!Number.isInteger(satir) || satir < 0) throw new Error(`Satır sayısı geçersiz: ${satirArg}`);
   const testler = JSON.parse(fs.readFileSync(path.join(__dirname, 'testler.json'), 'utf8'));
-  let script = fs.readFileSync(path.join(__dirname, 'test-veri.qvs'), 'utf8').replace(/^\uFEFF/, '');
-  if (!/LET vSatir = \d+;/.test(script)) throw new Error('test-veri.qvs içinde "LET vSatir = ...;" satırı bulunamadı');
-  script = script.replace(/LET vSatir = \d+;/, `LET vSatir = ${satir};`);
+  let script = '';
+  if (!appId) {
+    script = fs.readFileSync(path.join(__dirname, 'test-veri.qvs'), 'utf8').replace(/^\uFEFF/, '');
+    if (!/LET vSatir = \d+;/.test(script) || !script.includes(HIZ_SEKMESI)) throw new Error('test-veri.qvs beklenen biçimde değil; dosyayı yeniden kopyalayın.');
+    script = satir ? script.replace(/LET vSatir = \d+;/, `LET vSatir = ${satir};`) : script.slice(0, script.indexOf(HIZ_SEKMESI));
+    if (satir > 10000000) console.log(`UYARI: ${bin(satir)} satır çok bellek ister. 5.000.000 ölçüm için yeterlidir.`);
+  }
 
   const s = enigma.create({
     schema: iste(`enigma.js/schemas/${q.schemaVersion}.json`),
-    url: `${q.engineUrl.replace(/\/+$/, '')}/app/engineData/identity/kural-testi-${Date.now()}`,
+    url: `${q.engineUrl.replace(/\/+$/, '')}/app/${appId ? encodeURIComponent(appId) : 'engineData'}/identity/kural-testi-${Date.now()}`,
     suspendOnClose: false,
     createSocket: (u) => new WebSocket(u, { ...(/^wss:/.test(q.engineUrl) ? sertifikaOku(q) : {}), headers: kullaniciBasligi(q), rejectUnauthorized: q.rejectUnauthorized, handshakeTimeout: q.timeoutMs }),
   });
@@ -306,13 +388,30 @@ async function main() {
     const g = await sureli(s.open(), 1, 'Engine bağlantısı');
     yaz(`Kural testi, ${new Date().toLocaleString('tr-TR')}`);
     yaz(`Engine sürümü: ${(await g.engineVersion())?.qComponentVersion ?? 'okunamadı'}`);
-    yaz(`Satır sayısı: ${satir.toLocaleString('tr-TR')}\n`);
-    const doc = await sureli(g.createSessionApp(), 1, 'Geçici app açma');
-    await doc.setScript(script);
-    const t = ms();
-    const r = await sureli(doc.doReloadEx({}), 30, 'Yükleme');
-    if (!r?.qSuccess) throw new Error(`Örnek veri yüklenemedi. Script günlüğü: ${r?.qScriptLogFile || 'yok'}. test-veri.qvs dosyasını boş bir app'te elle yükleyip hatayı görebilirsiniz.`);
-    yaz(`Örnek veri yüklendi (${((ms() - t) / 1000).toFixed(0)} sn)\n`);
+    let doc;
+    if (appId) {
+      yaz('Yol: elle yüklenmiş app (script yazılmaz, yükleme yapılmaz)\n');
+      doc = await sureli(g.openDoc(appId), 5, 'App açma');
+      const v = await tablolar(doc);
+      satir = v.Detay || 0;
+      if (tabloDenetle(v, { ...KUCUK, ...(v.Detay === undefined ? {} : buyuk(satir)) }).length) throw new Error("App'teki tablolar eksik. test-veri.qvs'nin tamamını yapıştırıp yeniden yükleyin.");
+      if (!satir) yaz('Hız tabloları yok; yalnız doğruluk testleri çalışacak.\n');
+    } else {
+      yaz(`Yol: geçici app, istenen satır sayısı ${bin(satir)}`);
+      doc = await sureli(g.createSessionApp(), 1, 'Geçici app açma');
+      let y = await yukle(g, doc, script);
+      if (!Object.keys(await tablolar(doc)).length) {
+        // Gerçek sunucuda görüldü: DoReloadEx "başarılı" dönüp hiçbir tablo oluşturmayabiliyor
+        yaz('App boş kaldı. İkinci yükleme yöntemi (DoReload) deneniyor.');
+        await yuklemeAyrintisi(doc, y);
+        y = await yukle(g, doc, script, true);
+      }
+      const kotu = tabloDenetle(await tablolar(doc), { ...KUCUK, ...(satir ? buyuk(satir) : {}) });
+      if (!y.basarili || kotu.length) {
+        await yuklemeAyrintisi(doc, y);
+        throw new Error(`Örnek veri tam yüklenmedi, test başlatılmadı.${kotu.length ? ` İlk eksik tablo: ${kotu[0]}.` : ''}${y.bellek ? ' Bellek yetmedi, satır sayısını azaltın.' : ''} Bu dosyayı gönderin ve planın "Yol B" bölümüyle devam edin (--app).`);
+      }
+    }
 
     yaz('=== DOĞRULUK ===');
     yaz('TUTTU: beklediğim gibi. FARKLI: beklentim yanlış. KAYIT: önceden beklenti yazmadım, sonuç kaydedildi.\n');
@@ -343,8 +442,8 @@ async function main() {
           const l = [];
           for (const [ad, alanlar] of Object.entries(x.v)) {
             let b = 0;
-            for (const a of alanlar) b += Number((await doc.getFieldDescription(a)).qByteSize) || 0;
-            l.push(`${ad} ${Math.round(b / 1024).toLocaleString('tr-TR')} KB`);
+            for (const a of alanlar) b += Number((await doc.getFieldDescription(a)).qByteSize) || NaN;
+            l.push(`${ad} ${Number.isNaN(b) ? 'Qlik bayt bildirmedi' : `${bin(Math.round(b / 1024))} KB`}`);
           }
           yaz(`${x.id}  [${x.kural}] ${x.ad}: ${l.join(' / ')}`);
         } catch (e) {
@@ -352,6 +451,9 @@ async function main() {
         }
       }
     }
+  } catch (e) {
+    if (satirlar.length) satirlar.push(`HATA   ${e.message}`);
+    throw e;
   } finally {
     await s.close().catch(() => undefined);
     if (satirlar.length) {
@@ -15069,7 +15171,7 @@ SET ReferenceDay=4;
 SET MonthNames='Oca;Şub;Mar;Nis;May;Haz;Tem;Ağu;Eyl;Eki;Kas;Ara';
 SET CollationLocale='tr-TR';
 
-// Hız testinin satır sayısı. Yalnız doğruluk testleri için 0 yapın.
+// Hız testinin satır sayısı. Yalnız doğruluk testi yapacaksanız "Hiz" bölümünü (sekmesini) tümüyle silin.
 LET vSatir = 5000000;
 
 ///$tab Dogruluk
@@ -15213,8 +15315,6 @@ LET vSecim   = 1;
 Sayac:
 LOAD RecNo() as Sayac AutoGenerate 5000;
 
-IF $(vSatir) > 0 THEN
-
 UrunB:
 LOAD RecNo()-1 as B_UrunNo,
      If(Mod(RecNo(),10)=0,'Kredi ','Mevduat ') & RecNo() as B_UrunAd,
@@ -15257,8 +15357,6 @@ Karisik:
 LOAD B_MusteriNo as Q_Musteri, B_Tutar as Q_Tutar RESIDENT Detay;
 Sirali:
 NoConcatenate LOAD B_MusteriNo as Y_Musteri, B_Tutar as Y_Tutar RESIDENT Detay ORDER BY B_MusteriNo;
-
-END IF
 
 <<<<<<<<<< BUNDLE END: test-veri.qvs >>>>>>>>>>
 
