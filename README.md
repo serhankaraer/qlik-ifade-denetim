@@ -164,7 +164,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - **Açıklamalar** (`//` ve `/* */`) atılır: içlerindeki hesap, alan ve değişken bulgu üretmez, tekrar aramasında fark sayılmaz. Ekranda yazıldığı hali görünür.
 - **Aynı set mi:** tekrar arayan bütün kurallar (A10, C3, C12, D6, E12, G1-G4, I3) koşul ve değer sırasını, tırnak ve `$` farkını, `+` ve `*` ile birleşen setlerin sırasını yok sayar.
-- **A12** (3 ve daha derin If): çözüm koşulun neye baktığına göre yazılır. Satırdan bağımsızsa (değişken, seçim fonksiyonu) kod döndüren tek değişken ve hesap başına değişken, hazır taslağıyla; satırdaki değerse KPI tablosu; kod çevirmeyse script kolonu; bir hesabın eşiğiyse If kalabilir. Koşuldaki alan nesnenin boyutu değilse değerinin seçimden mi satırdan mı geldiği anlaşılamaz, bulgu bunu söyler. Bu If için A4, A6 ve A7 ayrıca yazılmaz. Toplamın içindeki If'ler derin de olsa A1-A3'te kalır.
+- **A14** (3 ve daha derin If): çözüm koşulun neye baktığına göre yazılır. Satırdan bağımsızsa (değişken, seçim fonksiyonu) kod döndüren tek değişken ve hesap başına değişken, hazır taslağıyla; satırdaki değerse KPI tablosu; kod çevirmeyse script kolonu; bir hesabın eşiğiyse If kalabilir. Koşuldaki alan nesnenin boyutu değilse değerinin seçimden mi satırdan mı geldiği anlaşılamaz, bulgu bunu söyler. Bu If için A4, A6 ve A7 ayrıca yazılmaz. Toplamın içindeki If'ler derin de olsa A1-A3'te kalır.
 - **H3** (eşittirli değişken): ölçünün tamamı değişkense Kritik, bir parçasıysa Uyarı.
 - **D7:** bir nesnede aynı ölçü tablosu ve aynı boyut için tek bulgu yazılır.
 - **D8:** yalnız `Sum` ve distinct olmayan `Count` için; Min, Max, Avg'da yazılmaz.

@@ -13,7 +13,7 @@ const LIMIT_AD: Record<keyof Limitler, [string, string]> = {
   esitlemeDeger: ['E1', 'Alanı alana eşitleme: bundan çok farklı değer varsa'],
   aramaDeger: ['E8', 'Jokerli arama: bundan çok farklı değer varsa Uyarı olur'],
   ifKademe: ['A4', 'İç içe If ile gruplama: en az kademe'],
-  derinIf: ['A12', 'Türüne göre çözüm yazılan derin If: en az kademe'],
+  derinIf: ['A14', 'Türüne göre çözüm yazılan derin If: en az kademe'],
   aggrNesne: ['C3', 'Aynı Aggr: en az nesne'],
   ayniNesne: ['G2', 'Birebir aynı ifade: en az nesne'],
 };

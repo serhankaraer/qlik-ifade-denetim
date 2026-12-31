@@ -272,7 +272,7 @@ export interface Karar {
 export interface Limitler {
   /** A4: kaç kademe iç içe If gruplama sayılır */
   ifKademe: number;
-  /** A12: kaç kademeden sonra derin sayılır */
+  /** A14: kaç kademeden sonra derin sayılır */
   derinIf: number;
   /** C3: aynı Aggr kaç nesnede olunca bulgu */
   aggrNesne: number;

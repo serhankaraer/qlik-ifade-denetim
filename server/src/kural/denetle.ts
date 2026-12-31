@@ -749,7 +749,7 @@ class Denetim {
     const { kosullar, sonuclar, kademe } = this.ifDallari(d);
     const kosulAlan = [...new Set(kosullar.flatMap((k) => this.alanlar(k, true)).map((a) => a.ad))];
     const kosulToplam = kosullar.some((k) => icerir(k, toplamMi));
-    if (kademe >= this.lim.derinIf && !this.kapali.has('A12')) {
+    if (kademe >= this.lim.derinIf && !this.kapali.has('A14')) {
       if (!c.tekSefer) this.derinIf(d, i, kosullar, sonuclar, kademe);
       return true;
     }
@@ -792,7 +792,7 @@ class Denetim {
     return [...l][0] ?? (i.acik.parcalar.some((p) => p.degisken && p.s < k.e && p.e > k.s) ? 'secim' : 'belirsiz');
   }
 
-  /** A12: derin If, koşullarının türüne göre. Bu If için A4, A6 ve A7 ayrıca yazılmaz */
+  /** A14: derin If, koşullarının türüne göre. Bu If için A4, A6 ve A7 ayrıca yazılmaz */
   private derinIf(d: Fn, i: Ifade, kosullar: Dugum[], sonuclar: Dugum[], kademe: number) {
     const hesap = sonuclar.filter((x) => icerir(x, toplamMi));
     const sabit = sonuclar.every((x) => sabitMi(x));
@@ -803,7 +803,7 @@ class Denetim {
       m.set(t, [...(m.get(t) ?? []), k]);
     }
     const bas = `${kademe} kademe iç içe If`;
-    const yaz = (kural: string, ek: Ek = {}) => this.bulgu('A12', i, d, kural, ek);
+    const yaz = (kural: string, ek: Ek = {}) => this.bulgu('A14', i, d, kural, ek);
     if (m.size > 1 || m.has('belirsiz')) {
       const ornek = (t: KosulTuru) => kes(this.kaynak(m.get(t)![0], i), 40);
       const parca = [...m].map(([t, l]) => `${l.length} koşul ${KOSUL_AD[t]} (${ornek(t)})`).join(', ');
