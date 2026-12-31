@@ -63,6 +63,16 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 
 5. `npm start`
 
+### Kural testi (isteğe bağlı)
+
+`kural-testi.js`, kuralların dayandığı Qlik davranışlarını gerçek Engine'de sınar. Örnek veriyi (`test-veri.qvs`) yalnız bağlantı boyunca bellekte yaşayan geçici bir app'e yükler, `testler.json` içindeki ifadeleri çalıştırır ve sonucu `kural-testi-sonuc.txt` dosyasına yazar. Var olan app'leri açmaz. Test ortamında çalıştırın; varsayılan 5.000.000 satır sunucuya yük bindirir.
+
+```bash
+npm run build
+node kural-testi.js test            # ortam id'si
+node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
+```
+
 ## Giriş ve yetki
 
 Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki uygulamada da aynı alanları kullanır, Task Akış'takini kopyalayabilirsiniz (`yetkiFile` ve `secretFile` yolları bu uygulamanın dosyalarını göstermeli).

@@ -4,3 +4,4 @@ server/public
 server/certs/*.pem
 server/config/local.json
 server/data
+kural-testi-sonuc.txt
