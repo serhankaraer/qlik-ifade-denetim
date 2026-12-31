@@ -4,13 +4,15 @@ import type { ReadInfo } from './qrs-tipleri';
 export interface QrsLister {
   /** GET /qrs/<uç>/full[?filter=…] */
   list<T>(endpoint: string, filter?: string): Promise<T[]>;
-  /** GET /qrs/<uç>/count */
-  count(endpoint: string): Promise<number>;
+  /** GET /qrs/<uç>/count[?filter=…] */
+  count(endpoint: string, filter?: string): Promise<number>;
   warn(message: string): void;
 }
 
 export interface SyncedOptions<T> {
   endpoint: string;
+  /** listenin tamamını daraltan sabit süzgeç */
+  filter?: string;
   /** saklanan alanlar */
   keys: (keyof T)[];
   /** filtrede kullanılan tarih alanları; ilk küme QRS'te çalışmazsa sıradaki denenir */
@@ -57,6 +59,10 @@ export class SyncedList<T extends { id: string }> {
     return [...(this.items?.values() ?? [])];
   }
 
+  private daralt(f: string) {
+    return this.opt.filter ? `(${this.opt.filter}) and (${f})` : f;
+  }
+
   private pick(x: T): T {
     const o = {} as T;
     for (const k of ['id' as keyof T, ...this.opt.keys]) if (x[k] !== undefined) o[k] = x[k];
@@ -72,7 +78,7 @@ export class SyncedList<T extends { id: string }> {
     const { endpoint } = this.opt;
     const part = full ? undefined : await this.readChanged(q, t0);
     if (part) return { endpoint, ms: Date.now() - t0, full: false, ...part };
-    const rows = await q.list<T>(endpoint);
+    const rows = await q.list<T>(endpoint, this.opt.filter);
     const next = new Map(rows.map((x) => [x.id, this.pick(x)]));
     const old = this.items;
     this.items = next;
@@ -88,7 +94,7 @@ export class SyncedList<T extends { id: string }> {
     const from = Math.min(last, now) - OVERLAP_MS;
     let rows: T[];
     try {
-      rows = await q.list<T>(this.opt.endpoint, dates.map((d) => after(d, from)).join(' or '));
+      rows = await q.list<T>(this.opt.endpoint, this.daralt(dates.map((d) => after(d, from)).join(' or ')));
     } catch (e) {
       return this.reject(q, (e as Error).message);
     }
@@ -105,7 +111,7 @@ export class SyncedList<T extends { id: string }> {
       if (!same(next.get(x.id), p)) changed = true;
       next.set(x.id, p);
     }
-    if ((await q.count(this.opt.endpoint).catch(() => -1)) !== next.size) return undefined;
+    if ((await q.count(this.opt.endpoint, this.opt.filter).catch(() => -1)) !== next.size) return undefined;
     this.items = next;
     return { rows: rows.length, changed };
   }

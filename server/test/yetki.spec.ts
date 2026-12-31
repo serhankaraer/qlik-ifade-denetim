@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { AccessPolicy, appGorur, ortamGorur, type YetkiKurali } from '../src/auth/access';
+import { AccessPolicy, appGorur, appRolu, ortamGorur, type YetkiKurali } from '../src/auth/access';
 import { loadConfig } from '../src/config';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yetki-'));
@@ -43,4 +43,12 @@ it('grubu olmayan ya da bozuk dosya: hiçbir şey görünmez; dosya değişince 
   fs.utimesSync(f, new Date(), new Date(Date.now() + 5000));
   expect(gorur('ali', ['G'], 'prod', 'Pano', 'Ops')).toBe(true);
   expect(gorur('ali', ['H'], 'prod', 'Pano', 'Ops')).toBe(false);
+});
+it('rol yalnız onu veren satırın app’lerinde geçer; yönetici ikisini de taşır', () => {
+  const { p } = kur({ gruplar: { G: { ortamlar: ['*'], streamler: ['Ops'], gelistirici: true }, O: { ortamlar: ['*'], streamler: ['*'], onaylayan: true }, Y: { ortamlar: ['*'], streamler: ['*'], yonetici: true } } });
+  const rol = (g: string[], stream: string) => appRolu(p.forUser('x', g), 'prod', { id: '1', ad: 'P', stream });
+  expect(rol(['G', 'O'], 'Finans')).toEqual({ isaretler: false, onaylar: true });
+  expect(rol(['G'], 'Ops')).toEqual({ isaretler: true, onaylar: false });
+  expect(rol(['G'], 'Finans')).toEqual({ isaretler: false, onaylar: false });
+  expect(rol(['Y'], 'Finans')).toEqual({ isaretler: true, onaylar: true });
 });

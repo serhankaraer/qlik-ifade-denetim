@@ -47,7 +47,7 @@ async function adim(ad, f) {
 
   const kaynak = await adim('Ayar ve sertifika', async () => ({ deger: new QlikKaynagi(q) }));
   if (!kaynak) return;
-  const liste = await adim('QRS: app listesi ve nesne sürümleri', async () => {
+  const liste = await adim('QRS: app listesi ve değişiklik zamanları', async () => {
     const r = await kaynak.liste();
     return { deger: r, yazi: `${r.appler.length} app, ${r.appler.filter((a) => a.published).length} yayımlanmış, son değiştireni bilinen ${r.appler.filter((a) => a.degistiren).length}${r.uyari ? `\n       UYARI: ${r.uyari}` : ''}` };
   });

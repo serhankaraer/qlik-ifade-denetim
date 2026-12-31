@@ -14,6 +14,10 @@ interface Props {
   value: string[];
   onChange: (v: string[]) => void;
   title?: string;
+  /** seçilen değerin düğmedeki yazısı; seçeneğin yazısında sayı varsa verilir */
+  etiket?: (v: string) => string;
+  /** uzun seçenekler için açılır listenin en az genişliği */
+  genislik?: number;
 }
 
 /** Bu kadar seçenekten sonra listenin üstünde arama kutusu çıkar */
@@ -21,7 +25,7 @@ const ARAMA_ESIGI = 8;
 const EN_AZ = 220;
 
 /** Birden çok seçime izin veren açılır süzgeç; seçilenlerden herhangi birine uyanlar listelenir */
-export function MultiSelect({ all, groups, value, onChange, title }: Props) {
+export function MultiSelect({ all, groups, value, onChange, title, etiket, genislik = EN_AZ }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [pos, setPos] = useState<React.CSSProperties>();
@@ -30,11 +34,11 @@ export function MultiSelect({ all, groups, value, onChange, title }: Props) {
 
   const options = groups.flatMap((g) => g.options);
   // seçili ama öbür süzgeçlere uymayan: kaldırılabilsin diye gösterilir
-  const eksik = value.filter((v) => !options.some((o) => o.value === v)).map((v) => ({ value: v, label: v }));
+  const eksik = value.filter((v) => !options.some((o) => o.value === v)).map((v) => ({ value: v, label: etiket?.(v) ?? v }));
   const shown = (eksik.length ? [{ label: 'Öbür süzgeçlere uymayan', options: eksik }, ...groups] : groups)
     .map((g) => ({ ...g, options: g.options.filter((o) => norm(o.label).includes(norm(q.trim()))) }))
     .filter((g) => g.options.length);
-  const labelOf = (v: string) => [...options, ...eksik].find((o) => o.value === v)!.label;
+  const labelOf = (v: string) => etiket?.(v) ?? [...options, ...eksik].find((o) => o.value === v)!.label;
 
   const close = () => (setOpen(false), setQ(''));
   // panellerin taşma sınırına takılmasın diye body'ye çizilir; altta yer yoksa yukarı açılır
@@ -44,9 +48,9 @@ export function MultiSelect({ all, groups, value, onChange, title }: Props) {
     const alt = window.innerHeight - r.bottom - 8;
     const ust = r.top - 8;
     const yukari = alt < 260 && ust > alt;
-    const width = Math.max(EN_AZ, r.width);
+    const width = Math.max(genislik, r.width);
     setPos({ width, left: Math.max(4, Math.min(r.left, window.innerWidth - width - 8)), maxHeight: Math.min(340, yukari ? ust : alt), ...(yukari ? { bottom: window.innerHeight - r.top + 2 } : { top: r.bottom + 2 }) });
-  }, [open]);
+  }, [open, genislik]);
   useEffect(() => {
     if (!open) return;
     const down = (e: MouseEvent) => {

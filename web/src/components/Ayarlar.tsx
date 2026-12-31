@@ -13,6 +13,7 @@ const LIMIT_AD: Record<keyof Limitler, [string, string]> = {
   esitlemeDeger: ['E1', 'Alanı alana eşitleme: bundan çok farklı değer varsa'],
   aramaDeger: ['E8', 'Jokerli arama: bundan çok farklı değer varsa Uyarı olur'],
   ifKademe: ['A4', 'İç içe If ile gruplama: en az kademe'],
+  derinIf: ['A14', 'Türüne göre çözüm yazılan derin If: en az kademe'],
   aggrNesne: ['C3', 'Aynı Aggr: en az nesne'],
   ayniNesne: ['G2', 'Birebir aynı ifade: en az nesne'],
 };
@@ -27,7 +28,9 @@ export function Ayarlar({ bilgi, onKapat, onKaydet }: { bilgi: KuralBilgisi; onK
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, [onKapat]);
-  const gruplar = [...new Set(bilgi.kurallar.map((k) => k.grup))];
+  // ayrıştırılamayan ifade kural değil, ayrı kategori: kapatılamaz
+  const kurallar = bilgi.kurallar.filter((k) => k.onem !== 'cozulemedi');
+  const gruplar = [...new Set(kurallar.map((k) => k.grup))];
   return (
     <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && onKapat()}>
       <div className="modal-ic" role="dialog" aria-label="Kural ayarları">
@@ -52,7 +55,7 @@ export function Ayarlar({ bilgi, onKapat, onKaydet }: { bilgi: KuralBilgisi; onK
               <h4>{g}</h4>
               <table className="tablo">
                 <tbody>
-                  {bilgi.kurallar.filter((k) => k.grup === g).map((k) => (
+                  {kurallar.filter((k) => k.grup === g).map((k) => (
                     <tr key={k.id} className={a.kapali.includes(k.id) ? 'kapali' : ''}>
                       <td><input type="checkbox" disabled={ro} aria-label={`${k.id} açık`} checked={!a.kapali.includes(k.id)} onChange={(e) => setA({ ...a, kapali: e.target.checked ? a.kapali.filter((x) => x !== k.id) : [...a.kapali, k.id] })} /></td>
                       <td className="kod">{k.id}</td>
@@ -68,7 +71,7 @@ export function Ayarlar({ bilgi, onKapat, onKaydet }: { bilgi: KuralBilgisi; onK
                           }}
                         >
                           <option value="">Varsayılan ({ONEM_AD[k.onem]})</option>
-                          {ONEMLER.map((o) => (
+                          {ONEMLER.filter((o) => o !== 'cozulemedi').map((o) => (
                             <option key={o} value={o}>Hep {ONEM_AD[o]}</option>
                           ))}
                         </select>
