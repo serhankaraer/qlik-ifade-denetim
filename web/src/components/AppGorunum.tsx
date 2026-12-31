@@ -25,12 +25,14 @@ interface Props {
   git: number;
   hubUrl?: string;
   onSec: (b: Bulgu) => void;
+  /** kural rehberini açar */
+  onKural: (id: string) => void;
   tam: boolean;
   onTam: () => void;
 }
 const DURUM = { genel: '', topluluk: 'topluluk sayfası', kisisel: 'kişisel sayfa' };
 
-export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen, secili, git, hubUrl, onSec, tam, onTam }: Props) {
+export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen, secili, git, hubUrl, onSec, onKural, tam, onTam }: Props) {
   const l = useMemo(() => bulguSuz(s, f, kural), [s, f, kural]);
   const nesneler = useMemo(() => nesneBazinda(s, l, duzen.sira).filter((g) => !g.nesne.grup), [s, l, duzen.sira]);
   const ifadeler = useMemo(() => ifadeBazinda(s, l, duzen.sira), [s, l, duzen.sira]);
@@ -269,7 +271,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             >
               {() => (
                 <>
-                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}.</p>
+                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {g.kural.onem !== 'cozulemedi' && <button className="link" onClick={() => onKural(g.kural.id)}>Kural bilgisi ve test sonucu</button>}</p>
                   <ul>
                     <Liste
                       l={g.l}
@@ -306,7 +308,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             >
               {() => (
                 <>
-                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}.</p>
+                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {g.kural.onem !== 'cozulemedi' && <button className="link" onClick={() => onKural(g.kural.id)}>Kural bilgisi ve test sonucu</button>}</p>
                   <ul><Liste l={g.bulgular} gor={g.bulgular.findIndex((b) => b.id === secili)} cizim={(b) => satir(b, true)} /></ul>
                 </>
               )}

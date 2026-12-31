@@ -4,6 +4,7 @@ import { AppGorunum, type Duzen, type Sekme } from './components/AppGorunum';
 import { AppListe, TumAppler } from './components/AppListe';
 import { Ayarlar } from './components/Ayarlar';
 import { BulguDetay } from './components/BulguDetay';
+import { KuralRehberi } from './components/KuralRehberi';
 import { Login } from './components/Login';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
@@ -35,6 +36,8 @@ export default function App() {
   const [git, setGit] = useState(0);
   const [suz, setSuz] = useState(BOS_APP_SUZGECI);
   const [ayarAcik, setAyarAcik] = useState(false);
+  /** kural rehberi: açık kural, boşsa liste */
+  const [rehber, setRehber] = useState<string>();
   const { lay, toggle, open, maximize, resize } = useLayout();
 
   const hataIsle = useCallback((e: unknown) => {
@@ -186,6 +189,7 @@ export default function App() {
             </>
           )}
         </div>
+        <button onClick={() => setRehber('')}>Kural rehberi</button>
         <button onClick={() => setAyarAcik(true)}>Kural ayarları</button>
         {me.user && (
           <div className="user">
@@ -211,7 +215,7 @@ export default function App() {
           ) : !app ? (
             <TumAppler liste={liste} suz={suz} dizin={dizin?.ortam === ortam ? dizin.d : undefined} f={f} setF={setF} kural={kural} onSec={(id, nesne) => (nesne && (setSekme(nesne.startsWith('alan:') ? 'alan' : 'nesne'), setF({ ...f, q: nesne })), appSec(id))} />
           ) : sonuc && sonuc.app.id === app ? (
-            <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} duzen={duzen} setDuzen={setDuzen} git={git} secili={secili} hubUrl={liste.hubUrl} onSec={(b) => (setSecili(b.id), open('right'))} tam={lay.max === 'canvas'} onTam={() => maximize('canvas')} />
+            <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} duzen={duzen} setDuzen={setDuzen} git={git} onKural={setRehber} secili={secili} hubUrl={liste.hubUrl} onSec={(b) => (setSecili(b.id), open('right'))} tam={lay.max === 'canvas'} onTam={() => maximize('canvas')} />
           ) : (
             <div className="empty">{sonucHata ?? 'Yükleniyor…'}</div>
           )}
@@ -223,13 +227,14 @@ export default function App() {
           <div className="panel right" style={{ width: lay.right.size }}>
             <PanelBtns side="right" tam={lay.max === 'right'} onCollapse={() => toggle('right')} onTam={() => maximize('right')} />
             <BulguDetay
-              s={sonuc!} b={bulgu} kural={kural} kim={me.user} onGit={bulguyaGit} hubUrl={liste?.hubUrl}
+              s={sonuc!} b={bulgu} kural={kural} kim={me.user} onGit={bulguyaGit} onKural={setRehber} hubUrl={liste?.hubUrl}
               onNesne={(id) => (setSekme('nesne'), setF({ ...BOS_SUZGEC, q: id }))}
               onDegisti={() => (setZorla((x) => x + 1), void listeOku())}
             />
           </div>
         ))}
       </div>
+      {rehber !== undefined && <KuralRehberi bilgi={bilgi} ilk={rehber} onKapat={() => setRehber(undefined)} />}
       {ayarAcik && (
         <Ayarlar
           bilgi={bilgi}

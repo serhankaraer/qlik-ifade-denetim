@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, dizinAppleri, dizinKurallari, dizinSuz, ifadeBazinda, isaretBazinda, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, say, sayfaBazinda, toplam, type Suzgec } from '../src/suz';
+import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, dizinAppleri, dizinKurallari, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, say, sayfaBazinda, sureYaz, toplam, type Suzgec } from '../src/suz';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -108,4 +108,14 @@ it('alan bulguları kural başına, en çok yer kaplayan önce; model işi kulla
   expect(ogeBazinda(x, x.bulgular, BOS_SUZGEC, x.bulgular)).toEqual([]);
   expect(modelBazinda(x, x.bulgular)[0].nesneler).toEqual(['n1', 'n2']);
   expect([baytYaz(500), baytYaz(5_000_000)]).toEqual(['500 bayt', '4,8 MB']);
+});
+
+it('kanıt: aynı test iki sürümde ölçüldüyse yan yana gelir', () => {
+  const k = (kosu: string, sonuc: string) => ({ kosu, test: 'T1', ad: 'x', satirlar: [{ rol: 'hatali' as const, ifade: 'A', sonuc }, ...(kosu === 'k2' ? [{ rol: 'dogru' as const, ifade: 'B', sonuc: '9' }] : [])] });
+  const d = { kosular: [{ id: 'k1', tarih: '', engine: '1' }, { id: 'k2', tarih: '', engine: '2' }], kurallar: { E13: { kanit: [k('k2', '5'), k('k1', '0')] } } };
+  const [t] = kanitGrupla(d, 'E13');
+  expect(t.kosular.map((x) => x.id)).toEqual(['k1', 'k2']);
+  expect(t.satirlar.map((s) => [s.ifade, ...s.deger.map((y) => y?.sonuc)])).toEqual([['A', '0', '5'], ['B', undefined, '9']]);
+  expect(kanitGrupla(d, 'A1')).toEqual([]);
+  expect([sureYaz(3), sureYaz(9512)]).toEqual(['3 ms', '9,51 sn']);
 });

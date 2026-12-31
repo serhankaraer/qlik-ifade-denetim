@@ -75,6 +75,19 @@ node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
 node kural-testi.js test 5000000 --test 2   # ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
 ```
 
+### Qlik sürüm geçişi testi
+
+`surum-testi.js` iki kural testini de çalıştırır, sonucu saklanan önceki koşuyla (`kural-referans.json`) karşılaştırır ve dayanağı değişen kuralları yazar. Rakamlar birebir, hızda yavaş ve hızlı yazım arasındaki fark karşılaştırılır.
+
+```bash
+npm run build
+node surum-testi.js test            # geçişten önce ve sonra; 10.000.000 satır, sunucuya yük bindirir
+node surum-testi.js test 0          # yalnız rakamlar, hız ölçülmez
+node surum-testi.js --onayla        # son sonuçları yeni karşılaştırma tabanı yapar
+```
+
+`--onayla`, `kural-kanit.json` dosyasını da yeniler: yeni sürümün sonuçları **Kural rehberi** ekranında eskisinin yanında görünür. Çıkış kodu 0: aynı, 2: değişen var, 1: hata.
+
 ## Giriş ve yetki
 
 Giriş qlik-task-akis ile aynıdır: `local.json` içindeki `auth` bölümü iki uygulamada da aynı alanları kullanır, Task Akış'takini kopyalayabilirsiniz (`yetkiFile` ve `secretFile` yolları bu uygulamanın dosyalarını göstermeli).
@@ -147,6 +160,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 - **Modele taşınacaklar:** script'te yapılacak iş, taslak satırı ve bu işle sadeleşecek nesne sayısı. En çok nesneyi etkileyen önce gelir.
 - **Alanlar:** veri modelindeki alanların ve tabloların bulguları (J1-J10), bellekte en çok yer kaplayan önce. Alanın tablosu, farklı değer sayısı ve bellekteki boyutu yazar.
 - **Bilinçli işaretleme:** geliştirici nedenini yazıp onaya gönderir. Onaylanana kadar hata sayılır. Onaylanınca hata sayılarından düşer; kendi kategorisinde "onaylı bilinçli" etiketiyle ve ayrıca **Bilinçliler** sekmesinde görünür. Reddedilirse hata olarak kalır. İşaret istenirse app'teki bütün aynı parçalara uygulanır; ifadenin o parçası değişirse düşer. 1.4 öncesi işaretler onay bekliyor sayılır.
+- **Kural rehberi:** her kuralın açıklaması, örneği, etkisi, aksiyonu ve gerçek Qlik'te ölçülen sonucu (hatalı ve önerilen yazımın rakamı, süresi, Engine sürümü). Bulgunun ayrıntısındaki **Kural bilgisi ve test sonucu** bağlantısıyla da açılır. Ölçülmeyen kuralda bu yazar. Sonuçlar kök klasördeki `kural-kanit.json` dosyasından okunur; dosya değişince yeniden başlatmak gerekmez.
 - **Kural ayarları:** kuralı kapatma, önemini değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
 
 ![Modele taşınacaklar](docs/02-model.png)
@@ -157,6 +171,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 ![İfade başına hatalar](docs/07-ifadeler.png)
 ![Bilinçliler ve onay](docs/08-bilincliler.png)
 ![Hata vermeden yanlış rakam üreten ifadeler](docs/09-gizli-hatalar.png)
+![Kural rehberi](docs/10-kural-rehberi.png)
 
 ## Kuralların çalışma biçimi
 
