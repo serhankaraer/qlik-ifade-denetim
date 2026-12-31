@@ -1,0 +1,160 @@
+// Qlik ifade denetimi: 2. test, örnek veri seti.
+// Dış kaynak istemez, bütün veri bu script içinde üretilir.
+SET ThousandSep='.';
+SET DecimalSep=',';
+SET DateFormat='DD.MM.YYYY';
+SET TimestampFormat='DD.MM.YYYY hh:mm:ss';
+SET FirstWeekDay=0;
+SET BrokenWeeks=0;
+SET ReferenceDay=4;
+SET MonthNames='Oca;Şub;Mar;Nis;May;Haz;Tem;Ağu;Eyl;Eki;Kas;Ara';
+SET CollationLocale='tr-TR';
+
+// Hız testinin satır sayısı (en az 20.000). Yalnız doğruluk testi yapacaksanız "Hiz" bölümünü tümüyle silin.
+LET vSatir = 5000000;
+
+///$tab Dogruluk
+Urunler:
+LOAD * INLINE [
+U_No,U_Urun
+1,A
+2,B
+3,A
+];
+
+// 4 numaralı kaydın sipariş numarası boş (NULL)
+Siparis:
+LOAD C_No, If(Len(Trim(C_Ham))>0, Num(C_Ham)) as C_Siparis, C_Tutar INLINE [
+C_No,C_Ham,C_Tutar
+1,1,100
+2,1,50
+3,2,60
+4,,30
+];
+
+Bolge:
+LOAD * INLINE [
+G_Bolge,G_Sube,G_X
+Kuzey,a,10
+Kuzey,b,30
+Güney,c,60
+];
+
+// Aylar bilerek 3, 1, 2 sırasıyla yükleniyor
+AySira:
+LOAD * INLINE [
+A_Ay,A_X
+3,30
+1,10
+2,20
+];
+
+IkiYil:
+LOAD * INLINE [
+Y_Yil,Y_Ay,Y_X
+2025,1,10
+2026,1,20
+2025,2,30
+];
+
+Gunler:
+LOAD Date(Date#(T_Ham,'YYYY-MM-DD')) as T_Tarih, T_X INLINE [
+T_Ham,T_X
+2026-01-05,10
+2026-01-20,20
+];
+
+MetinTutar:
+LOAD RecNo() as N_No, Text(N_Ham) as N_Metin INLINE [
+N_Ham
+100
+200 TL
+];
+
+BosAlan:
+LOAD P_No, P_A, If(Len(Trim(P_Ham))>0, Num(P_Ham)) as P_B, P_Kar, P_Ciro INLINE [
+P_No,P_A,P_Ham,P_Kar,P_Ciro
+1,10,5,10,100
+2,20,,5,10
+];
+
+IkiAlan:
+LOAD * INLINE [
+E_No,E_Sip,E_Tes,E_X
+1,1,1,10
+2,2,3,20
+3,3,2,40
+];
+
+// 3 numaralı kaydın müşterisi boş (NULL); 1 numaranın adında kesme işareti var
+Musteriler:
+LOAD M_No, If(Len(Trim(M_Ham))>0, M_Ham) as M_Ad, M_X;
+LOAD RecNo() as M_No, Pick(RecNo(), 'O' & Chr(39) & 'Neil', 'Ali', '') as M_Ham, Pick(RecNo(), 10, 20, 5) as M_X AutoGenerate 3;
+
+Subeler:
+LOAD RecNo() as S_Sube, 10 as S_X AutoGenerate 8;
+
+Tipler:
+LOAD * INLINE [
+H_N,H_X
+1,10
+2,20
+];
+
+///$tab Hiz
+// Sayac hiçbir tabloya bağlı değildir. Her ölçümden önce başka bir değeri seçilir; amaç önbelleği devre dışı bırakmak.
+Sayac:
+LOAD RecNo() as Sayac AutoGenerate 5000;
+
+LET vEsik = 500*$(vSatir)/20000;
+
+KpiAdlari:
+LOAD * INLINE [
+KpiAdi
+Ciro
+Adet
+];
+
+UrunB:
+LOAD RecNo()-1 as B_UrunNo, 'Grup ' & Mod(RecNo()-1,20) as B_UrunGrup AutoGenerate 5000;
+
+SiparisB:
+LOAD RecNo() as B_SiparisNo, 'Kanal ' & Mod(RecNo(),5) as B_SiparisKanal AutoGenerate Ceil($(vSatir)/4);
+
+Detay:
+LOAD *,
+     If(B_Kapanis>B_Hedef,1,0) as B_Gec,
+     If(B_Yas<25,'Genç',If(B_Yas<40,'Orta',If(B_Yas<60,'Olgun','İleri'))) as B_YasGrup,
+     B_Ad & ' ' & B_Soyad as B_AdSoyad,
+     SubField(B_Hesap,'-',2) as B_HesapSube,
+     Left(B_Hesap,2) as B_HesapTip,
+     Text(B_Tutar) as B_TutarMetin,
+     'Kanal ' & Mod(B_SiparisNo,5) as B_Kanal,
+     Date(MonthStart(B_Tarih),'YYYY-MM') as B_YilAy;
+LOAD RecNo() as B_No,
+     Ceil(RecNo()/4) as B_SiparisNo,
+     Mod(RecNo()*31,5000) as B_UrunNo,
+     Mod(RecNo()*104729,20000) as B_MusteriNo,
+     Mod(RecNo()*7919,1000) as B_Tutar,
+     1+Mod(RecNo(),5) as B_Adet,
+     Mod(RecNo()*3,4) as B_DurumNo,
+     Mod(RecNo()*11,100) as B_Kapanis,
+     Mod(RecNo()*17,90) as B_Hedef,
+     18+Mod(RecNo(),60) as B_Yas,
+     'Ad' & Mod(RecNo(),200) as B_Ad,
+     'Soyad' & Mod(Floor(RecNo()/200),500) as B_Soyad,
+     (10+Mod(RecNo(),50)) & '-' & Mod(RecNo(),2000) & '-' & Mod(RecNo(),7) as B_Hesap,
+     Date(MakeDate(2024,1,1)+Mod(RecNo()*13,1095)) as B_Tarih
+AutoGenerate $(vSatir);
+
+// Toplamı eşiği aşan müşteriler script'te sınıflanıyor
+MusteriB:
+LOAD B_MusteriNo, If(B_Toplam>$(vEsik),'Büyük','Küçük') as B_Sinif;
+LOAD B_MusteriNo, Sum(B_Tutar) as B_Toplam RESIDENT Detay GROUP BY B_MusteriNo;
+
+Ozet:
+LOAD B_MusteriNo as O_Musteri, B_YilAy as O_YilAy, Sum(B_Tutar) as O_Toplam RESIDENT Detay GROUP BY B_MusteriNo, B_YilAy;
+
+KpiDeger:
+LOAD 'Ciro' as K_Ad, B_Tutar as K_Deger RESIDENT Detay;
+CONCATENATE (KpiDeger) LOAD 'Adet' as K_Ad, B_Adet as K_Deger RESIDENT Detay;
