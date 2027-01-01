@@ -33237,7 +33237,7 @@ it('değişiklik satırları: yalnız değişenler, farkın yeri', () => {
     "resolveJsonModule": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "test", "scripts"]
+  "include": ["src/main.tsx", "src/**/*.d.ts", "test", "scripts"]
 }
 
 <<<<<<<<<< BUNDLE END: web/tsconfig.json >>>>>>>>>>
