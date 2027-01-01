@@ -4,6 +4,7 @@ import type { AppOzet, Bulgu, IfadeOzet, Kural, NesneOzet, Sonuc } from '../tipl
 import { BolumYazi } from './BulguDetay';
 import { Katmanli } from './Katmanli';
 import { Kopyala, Liste, OncelikNo, Onemli, Renkli, Sayilar } from './Parcalar';
+import { Ikon } from './Ikon';
 
 export type Sekme = 'nesne' | 'ifade' | 'oncelik' | 'kural' | 'model' | 'alan' | 'bilincli';
 /** Sıralama ve gruplama; süzgeç değildir, temizlenmez */
@@ -128,9 +129,9 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
           </span>
         </div>
         <div className="baslik-dugme">
-        <button onClick={onDene} title="Yazacağınız ifadeyi bu app'in değişkenleri ve modeliyle, nesneye koymadan denetler">İfade dene</button>
-        <button onClick={onOku} disabled={okunuyor} title="App'i Qlik'ten hemen yeniden okur; sonraki taramayı beklemez">{okunuyor ? 'Okunuyor…' : 'Yeniden oku'}</button>
-        <button className="pbtn" onClick={onTam} title={tam ? 'Tam ekrandan çık (Esc)' : 'Tam ekran'}>{tam ? '❐' : '⛶'}</button>
+        <button onClick={onDene} title="Yazacağınız ifadeyi bu app'in değişkenleri ve modeliyle, nesneye koymadan denetler"><Ikon ad="dene" />İfade dene</button>
+        <button onClick={onOku} disabled={okunuyor} title="App'i Qlik'ten hemen yeniden okur; sonraki taramayı beklemez"><Ikon ad="yenile" />{okunuyor ? 'Okunuyor…' : 'Yeniden oku'}</button>
+        <button className="pbtn" onClick={onTam} title={tam ? 'Tam ekrandan çık (Esc)' : 'Tam ekran'}><Ikon ad={tam ? 'kucult' : 'buyut'} /></button>
         </div>
       </div>
       {s.modelHata && (
@@ -143,13 +144,13 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
       {s.okunamayan && <div className="banner">{s.okunamayan.sayi} nesne okunamadı ({s.okunamayan.ilk}). Alan kuralları (J1-J3) bütün nesneleri görmeyi gerektirdiği için çalışmadı.</div>}
       <div className="toolbar">
         <div className="seg">
-          <button className={sekme === 'nesne' ? 'on' : ''} onClick={() => setSekme('nesne')}>Nesneler <span className="cnt">{nesneler.length}</span></button>
-          <button className={sekme === 'ifade' ? 'on' : ''} onClick={() => setSekme('ifade')}>İfadeler <span className="cnt">{sayiYaz(ifadeler.length)}</span></button>
-          <button className={sekme === 'oncelik' ? 'on' : ''} onClick={() => setSekme('oncelik')} title="Neyin önce düzeltileceği: fayda ve kolaylığa göre">{SINIF_AD.oncelik} <span className="cnt">{sayiYaz(oncelikler.reduce((t, g) => t + g.l.length, 0))}</span></button>
-          <button className={sekme === 'model' ? 'on' : ''} onClick={() => setSekme('model')}>Modele taşınacaklar <span className="cnt">{isler.length}</span></button>
-          <button className={sekme === 'alan' ? 'on' : ''} onClick={() => setSekme('alan')}>Alanlar <span className="cnt">{sayiYaz(alanlar.reduce((t, g) => t + g.l.length, 0))}</span></button>
-          <button className={sekme === 'kural' ? 'on' : ''} onClick={() => setSekme('kural')}>Kurallar <span className="cnt">{kurallar.length}</span></button>
-          <button className={sekme === 'bilincli' ? 'on' : ''} onClick={() => setSekme('bilincli')}>Bilinçliler <span className="cnt">{sayiYaz(isaretler.reduce((t, g) => t + g.bulgular.length, 0))}</span></button>
+          <button className={sekme === 'nesne' ? 'on' : ''} onClick={() => setSekme('nesne')}><Ikon ad="nesne" />Nesneler <span className="cnt">{nesneler.length}</span></button>
+          <button className={sekme === 'ifade' ? 'on' : ''} onClick={() => setSekme('ifade')}><Ikon ad="ifade" />İfadeler <span className="cnt">{sayiYaz(ifadeler.length)}</span></button>
+          <button className={sekme === 'oncelik' ? 'on' : ''} onClick={() => setSekme('oncelik')} title="Neyin önce düzeltileceği: fayda ve kolaylığa göre"><Ikon ad="oncelik" />{SINIF_AD.oncelik} <span className="cnt">{sayiYaz(oncelikler.reduce((t, g) => t + g.l.length, 0))}</span></button>
+          <button className={sekme === 'model' ? 'on' : ''} onClick={() => setSekme('model')}><Ikon ad="model" />Modele taşınacaklar <span className="cnt">{isler.length}</span></button>
+          <button className={sekme === 'alan' ? 'on' : ''} onClick={() => setSekme('alan')}><Ikon ad="alan" />Alanlar <span className="cnt">{sayiYaz(alanlar.reduce((t, g) => t + g.l.length, 0))}</span></button>
+          <button className={sekme === 'kural' ? 'on' : ''} onClick={() => setSekme('kural')}><Ikon ad="kural" />Kurallar <span className="cnt">{kurallar.length}</span></button>
+          <button className={sekme === 'bilincli' ? 'on' : ''} onClick={() => setSekme('bilincli')}><Ikon ad="onay" />Bilinçliler <span className="cnt">{sayiYaz(isaretler.reduce((t, g) => t + g.bulgular.length, 0))}</span></button>
         </div>
         {(sekme === 'nesne' || sekme === 'ifade') && (
           <label className="chk">Sırala <select value={duzen.sira} onChange={(e) => setDuzen({ ...duzen, sira: e.target.value as Sira })}>{(Object.keys(SIRA_AD) as Sira[]).map((x) => <option key={x} value={x}>{SIRA_AD[x]}</option>)}</select></label>
@@ -182,7 +183,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                   p.nesneler[0].nesne.sayfaId && (
                     <span className="sayfa-ek">
                       <code title="Sayfa id">{p.nesneler[0].nesne.sayfaId}</code>
-                      {hubUrl && <a href={sayfaAdresi(hubUrl, a.id, p.nesneler[0].nesne.sayfaId)} target="_blank" rel="noreferrer">Sayfayı aç</a>}
+                      {hubUrl && <a href={sayfaAdresi(hubUrl, a.id, p.nesneler[0].nesne.sayfaId)} target="_blank" rel="noreferrer"><Ikon ad="disari" boy={12} />Sayfayı aç</a>}
                     </span>
                   )
                 }
@@ -290,7 +291,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             >
               {() => (
                 <>
-                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {!sinifMi(g.kural.onem) && <button className="link" onClick={() => onKural(g.kural.id)}>Kural bilgisi ve test sonucu</button>}</p>
+                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {!sinifMi(g.kural.onem) && <button className="kucuk" onClick={() => onKural(g.kural.id)}><Ikon ad="kitap" boy={13} />Kural bilgisi ve test sonucu</button>}</p>
                   <ul>
                     <Liste
                       l={g.l}
@@ -329,7 +330,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             >
               {() => (
                 <>
-                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {!sinifMi(g.kural.onem) && <button className="link" onClick={() => onKural(g.kural.id)}>Kural bilgisi ve test sonucu</button>}</p>
+                  <p className="aciklama"><b>Etki:</b> {g.kural.etki}. <b>Aksiyon:</b> {g.kural.aksiyon}. {!sinifMi(g.kural.onem) && <button className="kucuk" onClick={() => onKural(g.kural.id)}><Ikon ad="kitap" boy={13} />Kural bilgisi ve test sonucu</button>}</p>
                   <ul><Liste l={g.bulgular} gor={g.bulgular.findIndex((b) => b.id === secili)} cizim={(b) => satir(b, true)} /></ul>
                 </>
               )}
@@ -438,7 +439,7 @@ function Grup({ bas, son, ek, acik, icinde, sinif = '', children }: { icinde?: b
     <div className={`grup ${sinif}`}>
       <div className="grup-bas">
         <button className="grup-ac" onClick={() => setA(!a)} aria-expanded={a}>
-          <span className="caret">{a ? '▾' : '▸'}</span>
+          <span className="caret"><Ikon ad={a ? 'asagi' : 'yana'} boy={13} /></span>
           <span className="grup-ad">{bas}</span>
         </button>
         {ek}

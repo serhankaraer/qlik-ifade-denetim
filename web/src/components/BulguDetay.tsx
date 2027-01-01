@@ -6,6 +6,7 @@ import type { Bulgu, IfadeOzet, Isaret, Kural, Oneri, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
 import { AcilanYazi, Katmanli, KatmanDugmeleri } from './Katmanli';
 import { Kopyala, Onemli, Renkli, Sayilar, Siniflar } from './Parcalar';
+import { Ikon } from './Ikon';
 
 export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti, onKural, deneme }: { /** yapıştırılan ifade: nesnesi ve bilinçli işareti yok */ deneme?: boolean; /** kural rehberini açar */ onKural: (id: string) => void; s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; kim: string; hubUrl?: string; /** orta panelde bulguya gider */ onGit: (b: Bulgu) => void; onNesne: (id: string) => void; onDegisti: () => void }) {
   if (!b) return <div className="details muted">Ayrıntısını görmek için listeden bir bulgu seçin.</div>;
@@ -24,7 +25,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
         <dd>
           {n?.alan ? `veri modeli ${n.tip === 'tablo' ? 'tablosu' : 'alanı'}` : n?.tip} {n && (!n.grup || n.grup === 'anaNesne') && <code className="muted">{n.id}</code>}
           {hubUrl && n && (!n.grup || n.grup === 'anaNesne') && n.id !== n.sayfaId && (
-            <> <a href={nesneAdresi(hubUrl, s.app.id, n.id)} target="_blank" rel="noreferrer" title="Yalnız bu nesneyi Qlik'te açar">Nesneyi aç</a></>
+            <> <a href={nesneAdresi(hubUrl, s.app.id, n.id)} target="_blank" rel="noreferrer" title="Yalnız bu nesneyi Qlik'te açar"><Ikon ad="disari" boy={12} />Nesneyi aç</a></>
           )}
         </dd>
         {n?.alan && n.tip === 'tablo' ? null : n?.alan ? (
@@ -61,17 +62,17 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
       {i && !deneme && <Otekiler s={s} b={b} kural={kural} onGit={onGit} />}
 
       <section className={`kart t-${b.onem}`}>
-      <h4>Bulgu</h4>
+      <h4><Ikon ad={b.onem} sinif={`onem-ikon ${b.onem}`} />Bulgu</h4>
       <p><Onemli o={b.onem} /> <b>{kisaAd(k)}</b> <span className="kod">{b.kural}</span></p>
       <Siniflar b={b} k={k} />
       {birlikte > 1 && <p className="muted">Tek düzeltmeyle {sayiYaz(birlikte)} nesne düzelir.</p>}
-      {k && !sinifMi(k.onem) && <p><button className="link" onClick={() => onKural(b.kural)}>Kural bilgisi ve test sonucu</button></p>}
+      {k && !sinifMi(k.onem) && <p><button className="kucuk" onClick={() => onKural(b.kural)}><Ikon ad="kitap" boy={13} />Kural bilgisi ve test sonucu</button></p>}
       <p>{b.aciklama}</p>
       <h4>{SINIF_AD.tur}</h4>
       <p>{k?.etki}.</p>
       </section>
       <section className="kart aksiyon">
-      <h4>Aksiyon</h4>
+      <h4><Ikon ad="aksiyon" />Aksiyon</h4>
       {b.tasinmaz && (
         <p className="not">
           {b.tasinmaz === 'secim' ? 'Bu parça seçime bağlı, modele taşınamaz.' : 'Hesap seçimden bağımsız ama app’te section access var ya da olup olmadığı bilinmiyor; modele taşınırsa kısıtlı kullanıcı bütün verinin toplamını görür.'} Script’e taşıma önerisi burada geçerli değil.
@@ -88,14 +89,14 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
       )}
       {b.oneri && (
         <>
-          <h4>Bu ifade için öneri</h4>
+          <h4><Ikon ad="oneri" />Bu ifade için öneri</h4>
           <pre className="ifade oneri"><Renkli metin={b.oneri} /></pre>
           <Kopyala metin={b.oneri} /> <span className="muted small">Uygulamadan önce eski ve yeni rakamı karşılaştırın.</span>
         </>
       )}
       {!!b.oneriler?.length && (
         <>
-          <h4>{b.oneriler.length > 1 ? 'Amacına göre öneriler' : 'Bu bulgu için öneri'}</h4>
+          <h4><Ikon ad="oneri" />{b.oneriler.length > 1 ? 'Amacına göre öneriler' : 'Bu bulgu için öneri'}</h4>
           {b.oneriler.length > 1 && <p className="muted small">Doğru yazım ifadenin amacına bağlı; duruma uyanı seçin.</p>}
           {b.oneriler.map((o, n) => <OneriKutusu key={n} o={o} />)}
           <p className="muted small">Uygulamadan önce eski ve yeni rakamı karşılaştırın.</p>
@@ -182,7 +183,7 @@ function Ifade({ i, b, tanim }: { i: IfadeOzet; b: Bulgu; tanim?: Record<string,
   const yer = son === 0 && !i.acik ? [b.bas, b.son] : n === son ? k.yer : undefined;
   return (
     <>
-      <h4>İfade</h4>
+      <h4><Ikon ad="ifade" />İfade</h4>
       {son > 0 && (
         <>
           <p className="muted small">{son === 1 ? 'Değişken var, tek katman.' : `İç içe değişken var, ${son} katman.`}{b.degisken ? ` Sorunlu parça ${b.degisken} değişkeninde.` : ''}</p>
@@ -210,7 +211,7 @@ function Otekiler({ s, b, kural, onGit }: { s: Sonuc; b: Bulgu; kural: Map<strin
     <div className="otekiler">
       <div className="otekiler-bas">
         <b>Bu ifadedeki bütün bulgular</b> <Sayilar s={say(l)} top />
-        <button className="link" aria-expanded={acik} onClick={() => setAcik(!acik)}>{acik ? 'Gizle' : 'Göster'}</button>
+        <button className="kucuk" aria-expanded={acik} onClick={() => setAcik(!acik)}><Ikon ad={acik ? 'asagi' : 'yana'} boy={13} />{acik ? 'Gizle' : 'Göster'}</button>
       </div>
       {acik && (
         <ul>
@@ -299,18 +300,18 @@ function KararKutusu({ s, b, kim, onDegisti }: { s: Sonuc; b: Bulgu; kim: string
       {bekliyor(b) && yetki.onaylar && !kendi && (
         <>
           <label>Onay ya da ret notu (isteğe bağlı)<textarea rows={2} value={not} onChange={(e) => setNot(e.target.value)} /></label>
-          <div className="row"><button className="primary" disabled={mesgul} onClick={() => yap('onayla')}>Onayla</button><button disabled={mesgul} onClick={() => yap('reddet')}>Reddet</button></div>
+          <div className="row"><button className="primary" disabled={mesgul} onClick={() => yap('onayla')}><Ikon ad="tamam" />Onayla</button><button disabled={mesgul} onClick={() => yap('reddet')}><Ikon ad="kapat" />Reddet</button></div>
         </>
       )}
-      {k && (yetki.isaretler || yetki.onaylar) && <button className="link" disabled={mesgul} onClick={() => yap('kaldir')}>İşareti kaldır</button>}
-      {isaretlenir && !acik && <div><button onClick={() => setAcik(true)} title="Bu bulgu bilerek böyle bırakıldıysa işaretleyin; onaylayan karar verir">{k ? 'Yeniden bilinçli işaretle' : 'Bilinçli olarak işaretle'}</button></div>}
+      {k && (yetki.isaretler || yetki.onaylar) && <button className="kucuk" disabled={mesgul} onClick={() => yap('kaldir')}><Ikon ad="temizle" boy={13} />İşareti kaldır</button>}
+      {isaretlenir && !acik && <div><button onClick={() => setAcik(true)} title="Bu bulgu bilerek böyle bırakıldıysa işaretleyin; onaylayan karar verir"><Ikon ad="onay" />{k ? 'Yeniden bilinçli işaretle' : 'Bilinçli olarak işaretle'}</button></div>}
       {isaretlenir && acik && (
         <>
           <label>Neden böyle bırakıldı?<textarea rows={2} value={not} onChange={(e) => setNot(e.target.value)} autoFocus /></label>
           {ayni > 1 && (
             <label className="chk"><input type="checkbox" checked={kapsam === 'app'} onChange={(e) => setKapsam(e.target.checked ? 'app' : 'nesne')} /> App'teki {ayni} aynı parçanın hepsini işaretle</label>
           )}
-          <div className="row"><button className="primary" disabled={mesgul || !not.trim()} onClick={() => yap('isaretle')}>Onaya gönder</button><button onClick={() => setAcik(false)}>Vazgeç</button></div>
+          <div className="row"><button className="primary" disabled={mesgul || !not.trim()} onClick={() => yap('isaretle')}><Ikon ad="gonder" />Onaya gönder</button><button onClick={() => setAcik(false)}><Ikon ad="kapat" />Vazgeç</button></div>
           <p className="muted small">Onaylanana kadar hata sayılır. Onaylanınca sayılardan düşer, kendi kategorisinde etiketiyle ve Bilinçliler sekmesinde görünür. İfade ya da kullandığı bir değişken değişirse işaret yeniden onaya düşer; onaylayan eski ve yeni halini görür.</p>
         </>
       )}

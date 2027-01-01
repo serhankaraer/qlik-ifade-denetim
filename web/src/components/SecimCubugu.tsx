@@ -8,6 +8,7 @@ import { DegerKutusu, DegerListesi } from './DegerListesi';
 import { Mozaik } from './Mozaik';
 import { SinifAciklamasi } from './SinifAciklamasi';
 import { SuzgecPenceresi } from './SuzgecPenceresi';
+import { Ikon } from './Ikon';
 
 interface Props {
   secim: Secim;
@@ -59,14 +60,14 @@ export function SecimCubugu({ onRehber, geri, ileri, ...p }: Props & { /** yapı
     { ad: 'Bilinçliler', yazi: kapsam.sonuc && f.onayliHaric && 'onaylılar hariç', kaldir: () => setSecim({ ...secim, f: { ...f, onayliHaric: false } }) },
   ].filter((x) => x.yazi);
   const secimVar = !!gorunen.length || !!yazili.length;
-  const carpi = (ad: string, kaldir: () => void) => <button className="secim-x" title={`${ad} seçimini kaldır`} aria-label={`${ad} seçimini kaldır`} onClick={kaldir}>×</button>;
-  const temizle = secimVar && <button className="link" onClick={() => setSecim({ ...BOS_SECIM, suz: { ...BOS_SECIM.suz, sira: suz.sira } })}>Tümünü temizle</button>;
+  const carpi = (ad: string, kaldir: () => void) => <button className="secim-x" title={`${ad} seçimini kaldır`} aria-label={`${ad} seçimini kaldır`} onClick={kaldir}><Ikon ad="kapat" boy={13} /></button>;
+  const temizle = secimVar && <button className="temizle" title="Bütün seçimleri ve aramaları kaldırır; geri alınabilir" onClick={() => setSecim({ ...BOS_SECIM, suz: { ...BOS_SECIM.suz, sira: suz.sira } })}><Ikon ad="temizle" />Tümünü temizle</button>;
   return (
     <div className="secimler" role="group" aria-label="Seçimler">
-      <button className={`suzgec-dugme ${pencere ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={pencere} title="Süzülebilen bütün alanlar" onClick={() => setPencere(!pencere)}>Süzgeçler</button>
+      <button className={`suzgec-dugme ${pencere ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={pencere} title="Süzülebilen bütün alanlar" onClick={() => setPencere(!pencere)}><Ikon ad="suzgec" />Süzgeçler</button>
       <span className="adimlar">
-        <button disabled={!geri} title="Son seçimi geri al" aria-label="Seçimi geri al" onClick={geri}>↶</button>
-        <button disabled={!ileri} title="Geri alınan seçimi yeniden uygula" aria-label="Seçimi ileri al" onClick={ileri}>↷</button>
+        <button disabled={!geri} title="Son seçimi geri al" aria-label="Seçimi geri al" onClick={geri}><Ikon ad="geri" /></button>
+        <button disabled={!ileri} title="Geri alınan seçimi yeniden uygula" aria-label="Seçimi ileri al" onClick={ileri}><Ikon ad="ileri" /></button>
       </span>
       <div className="secim-liste">
         {!secimVar && <span className="muted">Seçim yok</span>}
@@ -122,7 +123,7 @@ function Alanlar({ l, secim, setSecim, kapsam, onRehber }: Props & { l: Alan[]; 
     const kapali = dar.includes(id);
     return (
       <span className="kutu-ad">
-        <button className="daralt" aria-expanded={!kapali} title={kapali ? `${ad} değerlerini aç` : `${ad} değerlerini daralt`} onClick={() => cevir(id)}><span className="caret">{kapali ? '▸' : '▾'}</span><b>{ad}</b></button>
+        <button className="daralt" aria-expanded={!kapali} title={kapali ? `${ad} değerlerini aç` : `${ad} değerlerini daralt`} onClick={() => cevir(id)}><span className="caret"><Ikon ad={kapali ? 'yana' : 'asagi'} boy={13} /></span><b>{ad}</b></button>
         {!kapali && ek}
         {kapali && secili && <span className="dar-secim" title={secili}>{secili}</span>}
       </span>
@@ -132,16 +133,16 @@ function Alanlar({ l, secim, setSecim, kapsam, onRehber }: Props & { l: Alan[]; 
     <>
       <div className="alan-bas">
         <input type="search" className="alan-ara" placeholder="Alan ara…" aria-label="Alan ara" value={q} onChange={(e) => setQ(e.target.value)} />
-        {!!gorunen.length && <button onClick={() => darYaz(hepsiDar ? dar.filter((x) => !gorunen.includes(x)) : [...new Set([...dar, ...gorunen])])}>{hepsiDar ? 'Hepsini aç' : 'Hepsini daralt'}</button>}
+        {!!gorunen.length && <button onClick={() => darYaz(hepsiDar ? dar.filter((x) => !gorunen.includes(x)) : [...new Set([...dar, ...gorunen])])}><Ikon ad={hepsiDar ? 'hepsiAc' : 'hepsiDar'} />{hepsiDar ? 'Hepsini aç' : 'Hepsini daralt'}</button>}
       </div>
       <Mozaik enAz={210}>
         {uyan.map((a) => (
           <div key={a.id} className={`liste-kutusu alan-${a.id}`} role="group" aria-label={a.ad}>
             <DegerListesi
               l={a.degerler} sec={a.sec} temizle={a.temizle} dar={dar.includes(a.id)}
-              baslik={baslik(a.id, a.ad, a.secili.length ? a.yazi : '', <>{sinifAlani(a.id) && <button className="bilgi" aria-expanded={bilgi === a.id} aria-label={`${a.ad} ne demek?`} title={SINIF_BILGI[a.id].soru} onClick={() => setBilgi(bilgi === a.id ? '' : a.id)}>ⓘ</button>} <span className="muted small">{a.secili.length > 1 ? a.yazi : a.degerler.length}</span></>)}
+              baslik={baslik(a.id, a.ad, a.secili.length ? a.yazi : '', <>{sinifAlani(a.id) && <button className="bilgi" aria-expanded={bilgi === a.id} aria-label={`${a.ad} ne demek?`} title={SINIF_BILGI[a.id].soru} onClick={() => setBilgi(bilgi === a.id ? '' : a.id)}><Ikon ad="bilgi" boy={14} /></button>} <span className="muted small">{a.secili.length > 1 ? a.yazi : a.degerler.length}</span></>)}
             />
-            {bilgi === a.id && !dar.includes(a.id) && <div className="sinif-aciklama small"><SinifAciklamasi a={a.id as SinifAlani} /><button className="link" onClick={(e) => (e.currentTarget.blur(), onRehber())}>Hepsi kural rehberinde</button></div>}
+            {bilgi === a.id && !dar.includes(a.id) && <div className="sinif-aciklama small"><SinifAciklamasi a={a.id as SinifAlani} /><button className="kucuk" onClick={(e) => (e.currentTarget.blur(), onRehber())}><Ikon ad="kitap" boy={13} />Hepsi kural rehberinde</button></div>}
           </div>
         ))}
         {!!isaretler.length && (

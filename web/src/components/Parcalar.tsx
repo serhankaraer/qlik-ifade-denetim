@@ -2,8 +2,9 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { isaretle, renklendir, type RenkParcasi } from '../renk';
 import { ONCELIK_AD, ONEM_AD, ONEMLER, oncelikNedeni, SINIF_AD, sayiYaz, sinifYazilari, toplam, type OnemSayisi } from '../suz';
 import type { Bulgu, Kural, Onem } from '../tipler';
+import { Ikon } from './Ikon';
 
-export const Onemli = ({ o, kisa }: { o: Onem; kisa?: boolean }) => <span className={`onem ${o}`}>{kisa ? '' : ONEM_AD[o]}</span>;
+export const Onemli = ({ o, kisa }: { o: Onem; kisa?: boolean }) => (kisa ? <span className="onem-tek" title={ONEM_AD[o]}><Ikon ad={o} sinif={`onem-ikon ${o}`} /></span> : <span className={`onem ${o}`}><Ikon ad={o} boy={13} />{ONEM_AD[o]}</span>);
 
 /** Bulgunun bütün sınıfları tek satırda */
 export const Siniflar = ({ b, k }: { b: Bulgu; k?: Kural }) => <dl className="siniflar">{sinifYazilari(b, k).map(([ad, v]) => <div key={ad}><dt>{ad}</dt><dd>{v}</dd></div>)}</dl>;
@@ -60,7 +61,7 @@ export function Kopyala({ metin }: { metin: string }) {
         }
       }}
     >
-      {ok ? 'Kopyalandı' : 'Kopyala'}
+      <Ikon ad={ok ? 'tamam' : 'kopya'} boy={13} />{ok ? 'Kopyalandı' : 'Kopyala'}
     </button>
   );
 }
@@ -74,7 +75,7 @@ export function Liste<T>({ l, cizim, adim = 200, gor = -1 }: { l: T[]; cizim: (x
       {l.slice(0, n).map(cizim)}
       {l.length > n && (
         <button className="daha" onClick={() => setN(n + adim)}>
-          {sayiYaz(l.length - n)} kayıt daha
+          <Ikon ad="asagi" />{sayiYaz(l.length - n)} kayıt daha
         </button>
       )}
     </>

@@ -4,6 +4,7 @@ import { dizinKurallari, dizinSirala, type AramaSatiri, type HataTuru, type Suzu
 import { appSuzgeciVar, ONEM_AD, ONEMLER, sayiYaz, sifir, SINIF_AD, tonu, topla, toplam, zaman, type AppSira, type AppSuzgeci, type OnemSayisi, type Suzgec } from '../suz';
 import { kisaAd } from './AppGorunum';
 import { Liste, Sayilar } from './Parcalar';
+import { Ikon, type IkonAdi } from './Ikon';
 
 const durumYazi = (a: AppOzet) =>
   a.durum === 'okunuyor' ? 'okunuyor…' : a.durum === 'beklemede' ? (a.okundu ? 'yenilenecek' : 'sırada') : a.durum === 'hata' ? 'okunamadı' : a.eski ? (a.istek ? 'değişti, Yeniden oku ile yenilenir' : 'değişti, sonraki okumada yenilenir') : '';
@@ -12,7 +13,7 @@ export function AppListe({ liste, l, acik, suzgecli, suz, setSuz, secili, onSec,
   const disarida = acik && !l.some((a) => a.id === acik.id) ? acik : undefined;
   return (
     <div className="side">
-      <div className="ptitle">App'ler</div>
+      <div className="ptitle"><Ikon ad="app" boy={16} />App'ler</div>
       <div className="filters">
         <input type="search" placeholder="App, stream, sahip, son değiştiren ara" value={suz.q} onChange={(e) => setSuz({ ...suz, q: e.target.value })} />
         <div className="row alt-satir">
@@ -23,7 +24,7 @@ export function AppListe({ liste, l, acik, suzgecli, suz, setSuz, secili, onSec,
             <option value="ad">Ada göre</option>
           </select>
         </div>
-        <button onClick={onYayimsiz} title="Kendi çalışma alanınızdaki app'i yayımlamadan önce denetler">Yayımlanmamış app denetle</button>
+        <button onClick={onYayimsiz} title="Kendi çalışma alanınızdaki app'i yayımlamadan önce denetler"><Ikon ad="ara" />Yayımlanmamış app denetle</button>
       </div>
       <ul className="list">
         <li className={secili ? '' : 'on'} onClick={() => onSec('')}>
@@ -103,22 +104,22 @@ export function TumAppler({ liste, suzulmus, dizin, f, setF, kural, onSec }: { l
   // dizin gelene kadar app özetindeki sayılar
   const as = (a: AppOzet) => appSay.get(a.id)?.sayi ?? (!dizin ? a.sayilar : a.sayilar && SIFIR);
   const top = topla(uyan);
-  const kutu = [['App', appler.length], ['Hatalı nesne', uyan.length], ['Toplam hata', toplam(top)], ...ONEMLER.map((o) => [ONEM_AD[o], top[o], o]), ['Onay bekleyen', uyan.reduce((n, x) => n + x.b.reduce((t, y) => t + y[3], 0), 0)]] as [string, number, string?][];
+  const kutu = [['App', appler.length, 'app'], ['Hatalı nesne', uyan.length, 'nesne'], ['Toplam hata', toplam(top), 'toplam'], ...ONEMLER.map((o) => [ONEM_AD[o], top[o], o, o]), ['Onay bekleyen', uyan.reduce((n, x) => n + x.b.reduce((t, y) => t + y[3], 0), 0), 'saat']] as [string, number, IkonAdi, string?][];
   return (
     <div className="icerik">
       <div className="kutular">
-        {kutu.map(([ad, n, c]) => (
+        {kutu.map(([ad, n, ikon, c]) => (
           <div key={ad} className={`kutu ${c ? `t-${c}` : ''}`}>
             <b>{sayiYaz(n)}</b>
-            <span>{ad}</span>
+            <span><Ikon ad={ikon} boy={13} />{ad}</span>
           </div>
         ))}
       </div>
       <div className="toolbar">
         <div className="seg">
-          <button className={g === 'app' ? 'on' : ''} onClick={() => setG('app')}>App'ler <span className="cnt">{sayiYaz(appler.length)}</span></button>
-          <button className={g === 'nesne' ? 'on' : ''} onClick={() => setG('nesne')}>Nesneler <span className="cnt">{sayiYaz(nesneler.length)}</span></button>
-          <button className={g === 'kural' ? 'on' : ''} onClick={() => setG('kural')}>Hata türleri <span className="cnt">{sayiYaz(kurallar.length)}</span></button>
+          <button className={g === 'app' ? 'on' : ''} onClick={() => setG('app')}><Ikon ad="app" />App'ler <span className="cnt">{sayiYaz(appler.length)}</span></button>
+          <button className={g === 'nesne' ? 'on' : ''} onClick={() => setG('nesne')}><Ikon ad="nesne" />Nesneler <span className="cnt">{sayiYaz(nesneler.length)}</span></button>
+          <button className={g === 'kural' ? 'on' : ''} onClick={() => setG('kural')}><Ikon ad="kural" />Hata türleri <span className="cnt">{sayiYaz(kurallar.length)}</span></button>
         </div>
         <input className="ara" type="search" placeholder="Nesne, sayfa ya da hata türü ara" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
         <span className="muted small">{g === 'app' ? 'App açılınca süzgeç orada da geçerli olur' : g === 'nesne' ? 'Satıra tıklayınca nesne kendi app’inde açılır' : 'Satıra tıklayınca hata türü süzgece eklenir ya da çıkar'}</span>

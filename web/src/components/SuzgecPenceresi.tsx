@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Ikon } from './Ikon';
 
 /** Arkadaki ekranı kilitlemeyen yüzen pencere: başlığından taşınır, kenarlarından boyutlandırılır; yeri ve boyutu tarayıcıda kalır */
 interface Yer {
@@ -82,9 +83,9 @@ export function SuzgecPenceresi({ baslik, onKapat, children }: { baslik: React.R
       }}
     >
       <div className="pencere-bas" {...tut('')}>
-        <b>Süzgeçler</b>
+        <b><Ikon ad="suzgec" />Süzgeçler</b>
         {baslik}
-        <button className="secim-x" title="Kapat (Esc)" aria-label="Süzgeçleri kapat" onClick={onKapat}>×</button>
+        <button className="secim-x" title="Kapat (Esc)" aria-label="Süzgeçleri kapat" onClick={onKapat}><Ikon ad="kapat" /></button>
       </div>
       <div className="pencere-ic">{children}</div>
       {KENARLAR.map((k) => <div key={k} className={`tutamac ${k}`} {...tut(k)} />)}

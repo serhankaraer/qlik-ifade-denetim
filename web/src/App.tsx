@@ -15,6 +15,7 @@ import { listeSuz, listeSuzgeci } from './indeks';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, suzgecVar, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
 import { CollapsedStrip, PanelBtns, Splitter, useLayout } from './ui/Layout';
+import { Ikon } from './components/Ikon';
 
 const oku = (): Record<string, string> => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 
@@ -216,17 +217,17 @@ export default function App() {
           {t && (
             <>
               Qlik: <b>{zaman(t.sonOkuma) || 'okunuyor'}</b> <span className="muted">{t.dakika ? `${t.dakika} dakikada bir, yalnız değişen app'ler` : 'yalnız açılışta'}</span>
-              {t.uyari && <div className="muted" title={t.uyari}>nesne değişiklik zamanı yerine app'inki kullanılıyor ⓘ</div>}
+              {t.uyari && <div className="muted" title={t.uyari}>nesne değişiklik zamanı yerine app'inki kullanılıyor <Ikon ad="bilgi" boy={12} /></div>}
               {!!t.hesaplanan && <div className="muted">{t.hesaplanan} app'in bulguları hazırlanıyor, sayıları birazdan görünür</div>}
               {t.kalan > 0 && <div className="warnc">{t.kalan} app okunuyor ya da sırada{t.okunan.length ? `: ${t.okunan.join(', ')}` : ''}</div>}
             </>
           )}
         </div>
-        <button onClick={() => setRehber('')}>Kural rehberi</button>
-        <button onClick={() => setAyarAcik(true)}>Kural ayarları</button>
+        <button onClick={() => setRehber('')}><Ikon ad="kitap" />Kural rehberi</button>
+        <button onClick={() => setAyarAcik(true)}><Ikon ad="ayar" />Kural ayarları</button>
         {me.user && (
           <div className="user">
-            {me.user} <button className="link" onClick={() => logout().then(cikis, hataIsle)}>Çıkış</button>
+            {me.user} <button className="kucuk" onClick={() => logout().then(cikis, hataIsle)}><Ikon ad="cikis" boy={13} />Çıkış</button>
           </div>
         )}
       </header>
@@ -254,7 +255,7 @@ export default function App() {
           ) : sonuc && sonuc.app.id === app ? (
             <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} duzen={duzen} setDuzen={setDuzen} git={git} onKural={setRehber} secili={secili} hubUrl={liste.hubUrl} onSec={(b) => (setSecili(b.id), open('right'))} tam={lay.max === 'canvas'} onTam={() => maximize('canvas')} ozet={ozet} onOku={() => void okut(app)} onDene={() => setDeneAcik(true)} />
           ) : (
-            <div className="empty">{sonucHata ?? 'Yükleniyor…'}{ozet?.durum === 'hata' && <>&nbsp;<button onClick={() => void okut(app)}>Yeniden oku</button></>}</div>
+            <div className="empty">{sonucHata ?? 'Yükleniyor…'}{ozet?.durum === 'hata' && <>&nbsp;<button onClick={() => void okut(app)}><Ikon ad="yenile" />Yeniden oku</button></>}</div>
           )}
         </main>
         {sag && <Splitter dir="v" size={lay.right.size} sign={-1} collapsed={lay.right.col} onResize={(n) => resize('right', n)} onToggle={() => toggle('right')} title="Ayrıntı" />}

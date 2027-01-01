@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ayarKaydet, type KuralBilgisi } from '../api';
 import { FAYDA_AD, KOLAYLIK_AD, ONEM_AD, ONEMLER, sinifMi, SINIF_AD } from '../suz';
 import type { DenetimAyari, Limitler } from '../tipler';
+import { Ikon } from './Ikon';
 
 const LIMIT_AD: Record<keyof Limitler, [string, string]> = {
   tabloKolon: ['I1', 'Hesaplama koşulu istenen tablo: en az kolon'],
@@ -46,7 +47,7 @@ export function Ayarlar({ bilgi, onKapat, onKaydet }: { bilgi: KuralBilgisi; onK
       <div className="modal-ic ayarlar" role="dialog" aria-label="Kural ayarları">
         <div className="baslik">
           <h2>Kural ayarları</h2>
-          <button onClick={onKapat}>Kapat</button>
+          <button onClick={onKapat}><Ikon ad="kapat" />Kapat</button>
         </div>
         <div className="kaydir">
           <p className="muted">Ayarlar bütün ortam ve app'ler için geçerlidir. Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.{ro ? ' Yalnız yönetici değiştirebilir.' : ''}</p>
@@ -99,7 +100,7 @@ export function Ayarlar({ bilgi, onKapat, onKaydet }: { bilgi: KuralBilgisi; onK
         {!ro && (
           <div className="alt">
             {hata && <span className="red">{hata}</span>}
-            <button onClick={() => setA(bilgi.varsayilan)}>Varsayılana dön</button>
+            <button onClick={() => setA(bilgi.varsayilan)}><Ikon ad="geri" />Varsayılana dön</button>
             <button
               className="primary"
               disabled={mesgul}
