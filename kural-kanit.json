@@ -17,6 +17,15 @@
    "engine": "12.2386.21",
    "satir": 10000000,
    "not": "Sonuç dosyasının ekran fotoğrafından aktarıldı."
+  },
+  {
+   "id": "k3",
+   "test": 1,
+   "ad": "Önbellek ve Range testi",
+   "tarih": "2027-01-01",
+   "engine": "12.2386.21",
+   "satir": 10000000,
+   "not": "Yalnız P40-P45. Sonuç dosyasının ekran fotoğrafından aktarıldı."
   }
  ],
  "kurallar": {
@@ -905,16 +914,155 @@
    ]
   },
   "A15": {
-   "olcum": "olculmedi",
-   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; formüller hem toplamda hem detayda çalışır. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.",
+   "olcum": "olculdu",
+   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; asıl maliyet, satır adına göre formül seçen Pick ya da If'in her satırda bütün hesapları çalıştırmasıdır. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.",
    "ornek": {
     "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
     "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
    },
-   "sonuc": "İlk ölçümde RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Yalnız filtresi farklı dört düz toplamda fark ölçülemeyecek kadar küçüktü (P33). Tamamen farklı hesaplar ve pivot kalıbı henüz ölçülmedi (P40-P42). Seçilmeyen hesabın da çalıştığı If ve Pick için A6 testinde görüldü.",
-   "veri": "",
+   "sonuc": "Tamamen farklı üç hesapta RangeSum, aynı hesapları + ile toplamakla aynı sürdü: RangeSum'ın kendi yükü yok, içindeki bütün hesaplar çalışıyor (P40). Pivotta toplam satırı için detaydaki formülleri aynen yeniden yazmak süreyi yalnız %4 artırdı (P41). Satırlar yalnız filtreyle ayrılınca bu yazım düz toplamdan 2,1 kat uzun sürdü (P42). RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Ara toplam satırı ölçülmedi.",
+   "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
-   "kanit": []
+   "kanit": [
+    {
+     "kosu": "k3",
+     "test": "P40",
+     "ad": "RangeSum içinde birbirinden tamamen farklı üç hesap",
+     "tur": "hiz",
+     "kosul": "",
+     "satirlar": [
+      {
+       "rol": "referans",
+       "ad": "Yalnız 1. hesap",
+       "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo))",
+       "sonuc": "49.999,5",
+       "ms": 422,
+       "ilkMs": 401,
+       "enAzMs": 401,
+       "enCokMs": 429
+      },
+      {
+       "rol": "referans",
+       "ad": "Yalnız 2. hesap",
+       "ifade": "Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy))",
+       "sonuc": "2",
+       "ms": 680,
+       "ilkMs": 675,
+       "enAzMs": 672,
+       "enCokMs": 722,
+       "kat": 0.6206
+      },
+      {
+       "rol": "referans",
+       "ad": "Yalnız 3. hesap",
+       "ifade": "Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)",
+       "sonuc": "2.500.000",
+       "ms": 4,
+       "ilkMs": 22,
+       "enAzMs": 3,
+       "enCokMs": 22,
+       "kat": 105.5
+      },
+      {
+       "rol": "referans",
+       "ad": "RangeSum(1, 2, 3)",
+       "ifade": "RangeSum(Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo))",
+       "sonuc": "2.550.001,5",
+       "ms": 1136,
+       "ilkMs": 1121,
+       "enAzMs": 1098,
+       "enCokMs": 1191,
+       "kat": 0.3715
+      },
+      {
+       "rol": "referans",
+       "ad": "1 + 2 + 3",
+       "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo)) + Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)) + Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)",
+       "sonuc": "2.550.001,5",
+       "ms": 1136,
+       "ilkMs": 1128,
+       "enAzMs": 1123,
+       "enCokMs": 1153,
+       "kat": 0.3715
+      }
+     ],
+     "yorum": ""
+    },
+    {
+     "kosu": "k3",
+     "test": "P41",
+     "ad": "Pivot kalıbı: satırlar tamamen farklı hesaplar",
+     "tur": "hiz",
+     "kosul": "",
+     "satirlar": [
+      {
+       "rol": "hatali",
+       "ad": "Toplam satırında RangeSum",
+       "ifade": "If(Dimensionality()=0, RangeSum(Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)), Pick(Match(ValueList('A','B','C'),'A','B','C'), Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)))",
+       "boyutlar": [
+        "=ValueList('A','B','C')"
+       ],
+       "sonuc": "2.550.001,5 (3 satır)",
+       "ms": 4652,
+       "ilkMs": 4889,
+       "enAzMs": 4527,
+       "enCokMs": 4889
+      },
+      {
+       "rol": "referans",
+       "ad": "Yalnız detay",
+       "ifade": "Pick(Match(ValueList('A','B','C'),'A','B','C'), Max(Aggr(Sum(B_Tutar), B_MusteriNo)), Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy)), Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo))",
+       "boyutlar": [
+        "=ValueList('A','B','C')"
+       ],
+       "sonuc": "49.999,5 (3 satır)",
+       "ms": 4453,
+       "ilkMs": 4453,
+       "enAzMs": 4324,
+       "enCokMs": 4527,
+       "kat": 1
+      }
+     ],
+     "yorum": ""
+    },
+    {
+     "kosu": "k3",
+     "test": "P42",
+     "ad": "Pivot kalıbı: satırlar yalnız filtreyle ayrılıyor",
+     "tur": "hiz",
+     "kosul": "",
+     "satirlar": [
+      {
+       "rol": "hatali",
+       "ad": "Toplam satırında RangeSum",
+       "ifade": "If(Dimensionality()=0, RangeSum(Sum({<B_Durum*={'Açık'}>} B_Tutar), Sum({<B_Durum*={'Kapalı'}>} B_Tutar), Sum({<B_Durum*={'Beklemede'}>} B_Tutar), Sum({<B_Durum*={'İptal'}>} B_Tutar)), Sum(B_Tutar))",
+       "boyutlar": [
+        "B_Durum"
+       ],
+       "sonuc": "4.999.950.000,000163 (4 satır)",
+       "ms": 50,
+       "ilkMs": 116,
+       "enAzMs": 50,
+       "enCokMs": 116
+      },
+      {
+       "rol": "dogru",
+       "ad": "Düz toplam",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_Durum"
+       ],
+       "sonuc": "4.999.950.000 (4 satır)",
+       "ms": 24,
+       "ilkMs": 24,
+       "enAzMs": 24,
+       "enCokMs": 24,
+       "kat": 2.083
+      }
+     ],
+     "yorum": ""
+    }
+   ]
   },
   "B1": {
    "olcum": "olculdu",
@@ -1342,13 +1490,13 @@
    ]
   },
   "C3": {
-   "olcum": "kismen",
-   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Aggr birebir aynı yazılmışsa Qlik ara tabloyu aynı seçimde bir kez kurar; dışındaki hesap farklı olsa da öteki ifade onu önbellekten alır. Bir boşluk farkı bile yeniden hesaplatır.",
+   "olcum": "olculdu",
+   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Aggr birebir aynı yazılmışsa Qlik ara tabloyu aynı seçimde bir kez kurar; dışındaki hesap ya da grafiğin boyutu farklı olsa da öteki ifade onu önbellekten alır. Bir boşluk farkı bile yeniden hesaplatır.",
    "ornek": {
     "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)",
     "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)"
    },
-   "sonuc": "İki ağır Aggr'ın toplamı, parçaları önce ayrı nesnelerde hesaplanmışsa yaklaşık 40 kat hızlı geldi (P35). Parçaları master measure yapmak aynı sonucu verdi (P38); kazanç master measure'dan değil, aynı yazımdan geliyor. Aynı Aggr tek ifadede iki kez yazılınca süre artmadı (P36). Ölçüm boyutsuz nesnede yapıldı. G1 testinde birebir kopya, farklı boşluklu kopyadan 1.774 kat hızlı geldi.",
+   "sonuc": "Aggr önce başka boyutlu bir grafikte hesaplanmışsa, onu kullanan ikinci grafik 37 kat hızlı geldi; yalnız boşluğu farklıysa kazanç olmadı (P44). İki ağır Aggr'ın toplamında da kazanç yaklaşık 40 kattı (P35) ve parçaları master measure yapmak bunu değiştirmedi (P38): kazanç aynı yazımdan geliyor. Aynı Aggr tek ifadede iki kez yazılınca süre artmadı (P36).",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -1389,6 +1537,85 @@
        "sonuc": "",
        "ms": 143,
        "kat": 37.22
+      }
+     ],
+     "yorum": ""
+    },
+    {
+     "kosu": "k3",
+     "test": "P44",
+     "ad": "Boyutlu grafikte aynı Aggr başka bir ifadenin içinde",
+     "tur": "hiz",
+     "kosul": "",
+     "satirlar": [
+      {
+       "rol": "referans",
+       "ad": "Baştan",
+       "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "13.999,72 (36 satır)",
+       "ms": 5402,
+       "ilkMs": 5330,
+       "enAzMs": 5188,
+       "enCokMs": 5474,
+       "kat": 1
+      },
+      {
+       "rol": "dogru",
+       "ad": "Parça önce aynı boyutla hesaplanmış",
+       "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "13.999,72 (36 satır)",
+       "ms": 144,
+       "ilkMs": 137,
+       "enAzMs": 137,
+       "enCokMs": 297,
+       "kat": 37.01
+      },
+      {
+       "rol": "dogru",
+       "ad": "Parça önce boyutsuz hesaplanmış",
+       "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "13.999,72 (36 satır)",
+       "ms": 141,
+       "ilkMs": 136,
+       "enAzMs": 136,
+       "enCokMs": 142,
+       "kat": 37.8
+      },
+      {
+       "rol": "dogru",
+       "ad": "Parça önce başka boyutla hesaplanmış",
+       "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "13.999,72 (36 satır)",
+       "ms": 146,
+       "ilkMs": 140,
+       "enAzMs": 140,
+       "enCokMs": 153,
+       "kat": 36.51
+      },
+      {
+       "rol": "hatali",
+       "ad": "Parça önce farklı boşlukla yazılmış",
+       "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)) * 2",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "13.999,72 (36 satır)",
+       "ms": 5330,
+       "ilkMs": 5333,
+       "enAzMs": 5295,
+       "enCokMs": 5375
       }
      ],
      "yorum": ""
@@ -2695,7 +2922,7 @@
     "yanlis": "Boyut Siparis tablosundan (2,5 milyon satır), ölçü SiparisDetay tablosundan",
     "dogru": "Script: Kanal alanını ApplyMap ile detay tablosuna getir"
    },
-   "sonuc": "2,5 milyon satırlık tablodan gelen boyut, aynı tablodakinden 14 kat, 5.000 satırlık tablodan gelenden 6,2 kat uzun sürdü.",
+   "sonuc": "2,5 milyon satırlık tablodan gelen boyut, aynı tablodakinden 14 kat, 5.000 satırlık tablodan gelenden 6,2 kat uzun sürdü. Seçimde de aynısı görüldü: seçim ve ilk grafik, büyük tablodan seçince üç küçük tablo öteden seçmeye göre 3,6 kat uzun sürdü (P45).",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -2746,6 +2973,113 @@
        "enAzMs": 9,
        "enCokMs": 18,
        "kat": 14.14
+      }
+     ],
+     "yorum": ""
+    },
+    {
+     "kosu": "k3",
+     "test": "P45",
+     "ad": "Seçimden sonra kayıt bulma süresi",
+     "tur": "hiz",
+     "kosul": "",
+     "satirlar": [
+      {
+       "rol": "referans",
+       "ad": "Seçim yok",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "4.999.950.000,000001 (36 satır)",
+       "ms": 26,
+       "ilkMs": 25,
+       "enAzMs": 25,
+       "enCokMs": 29
+      },
+      {
+       "rol": "referans",
+       "ad": "Aynı tablo: seçim + ilk grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.500.678.533 (36 satır)",
+       "ms": 41,
+       "ilkMs": 60,
+       "enAzMs": 41,
+       "enCokMs": 60,
+       "kat": 0.6341
+      },
+      {
+       "rol": "referans",
+       "ad": "Aynı tablo: aynı seçimde sonraki grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.500.721.642,499999 (36 satır)",
+       "ms": 19,
+       "ilkMs": 18,
+       "enAzMs": 18,
+       "enCokMs": 19,
+       "kat": 1
+      },
+      {
+       "rol": "referans",
+       "ad": "Bağlı büyük tablo: seçim + ilk grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.500.033.919,4 (36 satır)",
+       "ms": 138,
+       "ilkMs": 218,
+       "enAzMs": 135,
+       "enCokMs": 218,
+       "kat": 0.1884
+      },
+      {
+       "rol": "referans",
+       "ad": "Bağlı büyük tablo: aynı seçimde sonraki grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.500.024.909,5 (36 satır)",
+       "ms": 22,
+       "ilkMs": 20,
+       "enAzMs": 20,
+       "enCokMs": 25,
+       "kat": 1
+      },
+      {
+       "rol": "referans",
+       "ad": "Üç tablo öteden: seçim + ilk grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.603.916.160,000006 (36 satır)",
+       "ms": 38,
+       "ilkMs": 36,
+       "enAzMs": 36,
+       "enCokMs": 39,
+       "kat": 0.6842
+      },
+      {
+       "rol": "referans",
+       "ad": "Üç tablo öteden: aynı seçimde sonraki grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.607.958.240,000008 (36 satır)",
+       "ms": 20,
+       "ilkMs": 19,
+       "enAzMs": 19,
+       "enCokMs": 23,
+       "kat": 1
       }
      ],
      "yorum": ""
@@ -4790,7 +5124,7 @@
     "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)",
     "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde"
    },
-   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Aggr'sız hesapta önbellek yalnız nesnenin tamamı aynıysa tuttu: boyut, yandaki ölçü ya da sayı biçimi değişince yeniden hesaplandı (P37, P39).",
+   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Aggr'sız hesapta önbellek yalnız nesnenin tamamı aynıysa tuttu: boyut, yandaki ölçü ya da sayı biçimi değişince yeniden hesaplandı (P37, P39). Parçaları önceden hesaplanmış iki ağır hesabın toplamı da baştan hesaplandı (P43). Aggr'da durum farklıdır, bkz. C3.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -4831,6 +5165,48 @@
        "sonuc": "",
        "ms": 143,
        "kat": 37.22
+      }
+     ],
+     "yorum": ""
+    },
+    {
+     "kosu": "k3",
+     "test": "P43",
+     "ad": "Aggr'sız iki ağır hesabın toplamı parçaların önbelleğini kullanıyor mu",
+     "tur": "hiz",
+     "kosul": "",
+     "satirlar": [
+      {
+       "rol": "referans",
+       "ad": "Baştan",
+       "ifade": "Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))",
+       "sonuc": "500.860.000,000102",
+       "ms": 5365,
+       "ilkMs": 5600,
+       "enAzMs": 5042,
+       "enCokMs": 5600
+      },
+      {
+       "rol": "referans",
+       "ad": "Parçaları önce ayrı hesaplanmış",
+       "ifade": "Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))",
+       "sonuc": "500.860.000,000102",
+       "ms": 5349,
+       "ilkMs": 5459,
+       "enAzMs": 5006,
+       "enCokMs": 5536,
+       "kat": 1
+      },
+      {
+       "rol": "referans",
+       "ad": "Birebir aynısı ikinci kez",
+       "ifade": "Count(distinct B_KodA&'|'&B_KodB) + Sum(If(WildMatch(B_UrunAd,'*Kredi*'), B_Tutar))",
+       "sonuc": "500.860.000,000102",
+       "ms": 3,
+       "ilkMs": 15,
+       "enAzMs": 3,
+       "enCokMs": 15,
+       "kat": 1788
       }
      ],
      "yorum": ""

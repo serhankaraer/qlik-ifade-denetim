@@ -73,7 +73,7 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 npm run build
 node kural-testi.js test            # ortam id'si
 node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
-node kural-testi.js test 10000000 --yalniz P40-P45   # yalnız seçilen hız testleri
+node kural-testi.js test 10000000 --yalniz P46-P48   # yalnız seçilen hız testleri
 node kural-testi.js test 5000000 --test 2   # ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
 ```
 
@@ -258,17 +258,17 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
 
-**Önbellek ve benzer ifadeler (10M satır, Engine 12.2386.21, ilk ölçüm):**
+**Önbellek ve benzer ifadeler (10M satır, Engine 12.2386.21):**
 
 - Aggr'ın ara tablosu, birebir aynı yazılmışsa başka bir ifadenin içinde de önbellekten gelir (P35). Parçaları master measure yapmanın ayrı bir etkisi yok, kazanç aynı yazımdan geliyor (P38). Bu yüzden C3, ortak Aggr'ı tek değişkene almayı önerir; yazımı farklıysa iki nesne yeter, aynıysa ayardaki sınır geçerlidir.
 - Aggr'sız ölçüde önbellek yalnız nesnenin tamamı aynıysa tuttu: başka boyut, yandaki ölçü ya da sayı biçimi yeniden hesaplattı (P37, P39). Bu yüzden Aggr'sız ifadeyi hız için parçalamak önerilmez.
-- Açık olanlar: Aggr'sız ağır parçaların toplamı (P43) ve boyutlu grafikte ortak Aggr (P44).
-- P45, kayıtları yarıya indiren bir seçimden sonra kayıt bulma süresini hesaptan ayırır: aynı tablodaki alan, bağlı büyük tablo ve üç tablo öteden seçim.
-
+- Ortak Aggr, grafiklerin boyutu farklı olsa da önbellekten geldi (P44: 5,4 sn yerine 0,15 sn). Yalnız boşluğu farklı yazılınca baştan hesaplandı. Aggr'sız iki ağır hesabın toplamı, parçaları önceden hesaplanmış olsa da baştan hesaplandı (P43).
+- Seçimden sonra kayıtları bulmak (P45): aynı tabloda yaklaşık 20 ms, 2,5 milyon satırlık bağlı tablodan 115 ms, üç küçük tablo öteden 20 ms. Belirleyici olan tablo sayısı değil, aradaki tablonun büyüklüğü.
+- Bu süreler geniş seçim içindir. Seçim kayıtları binlere indirdiğinde ne olduğunu P46 (ağır hesaplar ve seçimi kaldıran set'ler), P47 (pivotta `Pick`) ve P48 (kayıt bulma) ölçer; henüz çalıştırılmadı.
 
 **Range fonksiyonları, A15 (1.11):**
 
-- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. RangeOnly'de seçilmeyen ağır hesabın da çalıştığı ölçüldü (P34); yalnız filtresi farklı düz toplamlarda belirgin fark görülmedi (P33). Henüz ölçülmeyenler: P40 (tamamen farklı hesaplar), P41 ve P42 (pivot kalıbı). Pivot testleri genel toplam satırını ölçer, ara toplamı ölçmez.
+- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. RangeOnly'de seçilmeyen ağır hesabın da çalıştığı ölçüldü (P34); yalnız filtresi farklı düz toplamlarda belirgin fark görülmedi (P33). Tamamen farklı hesaplarda `RangeSum` ile `+` aynı sürdü (P40). Pivot testleri genel toplam satırını ölçer, ara toplamı ölçmez.
 - **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
 - **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
 - **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.
@@ -277,7 +277,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
   - Satırlar yalnız filtre değeriyle ayrılıyorsa: satır adını filtre değerine bağlayan script tablosu ve tek hesap; model değişmeyecekse toplamdaki hesapların birleşmiş hali.
   - Hesaplar farklı ama toplanabiliyorsa özet tablo taslağı, toplanamıyorsa nedeni.
   - Detaydaki bir hesap toplamda aynı şekilde yoksa ya da yazımı farklıysa bulgu bunu da söyler.
-  - Hız kazancı ölçülmedi.
+  - Ölçüldü: detaydaki formülleri toplamda birebir yeniden yazmanın ek yükü %4 (P41); yalnız filtreyle ayrılan satırlarda düz toplam 2 kat hızlı (P42). Asıl kazanç, detaydaki `Pick`'i kaldıran model önerisindedir; o kazanç ölçülmedi.
 - Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.
 
 ### Seçime bağlı ifadeler modele taşınmaz
