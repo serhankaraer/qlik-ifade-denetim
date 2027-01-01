@@ -200,3 +200,18 @@ it('satıra göre hesap seçmede Aggr varsa Kritik (A7)', () => {
   expect(a7("Pick(Match(KpiAdi,'a','b'), Sum(Tutar), Count(No))")).toEqual(['uyari']);
   expect(a7("Pick(Match(KpiAdi,'a','b'), Sum(Tutar), Max(Aggr(Sum(Tutar), No)))")).toEqual(['kritik']);
 });
+
+it.each([
+  ['Sum(Aggr(Sum({<Durum=>} Tutar), No))', 'C4', 'kritik'],
+  ['Sum(Aggr(Sum({1} Tutar), No))', 'C4', 'kritik'],
+  ['Sum(Aggr(Sum(Tutar), No))', 'C4', 'uyari'],
+  ['Sum(Aggr(Sum({<Ay=>} Tutar), No))', 'C4', 'uyari'],
+  ["Sum(Aggr(Sum({<Durum={'A'}>} Tutar), No))", 'C4', 'uyari'],
+  ["Count({<Durum=>} distinct Hash128(No))", 'B4', 'kritik'],
+  ["Count(distinct Hash128(No))+Sum({<Durum=>} Tutar)", 'B4', 'uyari'],
+  ['{<Durum=>} Sum(Aggr(Sum(Tutar), No))', 'C4', 'uyari'],
+])('set seçimi kaldırıyorsa ağır hesap Kritik: %s', (x, kural, onem) => {
+  const b = bul(x).bulgular.find((y) => y.kural === kural);
+  expect(b?.onem).toBe(onem);
+  expect(!!b?.aciklama.includes('hızlandırmaz')).toBe(onem === 'kritik');
+});

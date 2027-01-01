@@ -286,6 +286,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
   - `Match`, `MixMatch`, `WildMatch`: karşılaştırılan değerleri hesap olanlar.
   - Koşulla çarparak seçme: `(v=1)*Sum(A)+(v=2)*Sum(B)`. Qlik'te doğru -1 olduğu için `$(=If(…))` önerisi işareti korur.
   - `and`/`or`: seçime bakan koşulun yanında Aggr'lı koşul.
+- **Set seçimi kaldırıyorsa** (1.13.1): B3, B4, C1, C4, C5 ve D11 bulguları ile içinde Aggr olan E9, `{1…}` ya da `<Alan=>` altında Kritik olur ve nedeni bulguda yazar; zaten Kritik olan B2'ye yalnız not düşülür. Dayanağı P46. Yalnız dönem alanı boşaltılmışsa (`<Ay=>`) yükseltilmez: önceki dönem hesabında olağandır ve öteki seçimler kayıtları yine daraltır. İfadenin başına yazılan set, içteki Aggr'a geçip geçmediği ölçülmediği için sayılmaz. Önem Kural ayarları'ndan sabitlenmişse o geçerlidir.
 - **Eski `NumSum`, `NumAvg`, `NumCount`, `NumMax`, `NumMin`** Range gibi incelenir (1.13).
 - **Satıra göre hesap seçme** (A7, A14): hesaplardan birinde Aggr varsa Kritik (1.13), çünkü seçilmeyen ağır hesabın da çalıştığı ölçüldü (P04).
 - Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.

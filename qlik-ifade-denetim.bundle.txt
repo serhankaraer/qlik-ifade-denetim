@@ -17796,6 +17796,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
   - `Match`, `MixMatch`, `WildMatch`: karşılaştırılan değerleri hesap olanlar.
   - Koşulla çarparak seçme: `(v=1)*Sum(A)+(v=2)*Sum(B)`. Qlik'te doğru -1 olduğu için `$(=If(…))` önerisi işareti korur.
   - `and`/`or`: seçime bakan koşulun yanında Aggr'lı koşul.
+- **Set seçimi kaldırıyorsa** (1.13.1): B3, B4, C1, C4, C5 ve D11 bulguları ile içinde Aggr olan E9, `{1…}` ya da `<Alan=>` altında Kritik olur ve nedeni bulguda yazar; zaten Kritik olan B2'ye yalnız not düşülür. Dayanağı P46. Yalnız dönem alanı boşaltılmışsa (`<Ay=>`) yükseltilmez: önceki dönem hesabında olağandır ve öteki seçimler kayıtları yine daraltır. İfadenin başına yazılan set, içteki Aggr'a geçip geçmediği ölçülmediği için sayılmaz. Önem Kural ayarları'ndan sabitlenmişse o geçerlidir.
 - **Eski `NumSum`, `NumAvg`, `NumCount`, `NumMax`, `NumMin`** Range gibi incelenir (1.13).
 - **Satıra göre hesap seçme** (A7, A14): hesaplardan birinde Aggr varsa Kritik (1.13), çünkü seçilmeyen ağır hesabın da çalıştığı ölçüldü (P04).
 - Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.
@@ -20206,6 +20207,8 @@ interface Ifade {
 }
 /** Bulguya eklenecek öneri ya da neden yazılamadığı */
 type OneriEki = Pick<Ek, 'oneriler' | 'oneriYok'>;
+/** Kayıt sayısıyla ağırlaşan Aggr ve metin işleme bulguları: set seçimi kaldırıyorsa Kritik */
+const AGIR = new Set(['B2', 'B3', 'B4', 'C1', 'C4', 'C5', 'D11']);
 const tekOneri = (metin: string, uyari?: string, ad?: string, duz?: boolean): OneriEki => ({ oneriler: [{ parcalar: [{ ad, metin, duz }], uyari }] });
 type KosulTuru = 'secim' | 'satir' | 'esik' | 'belirsiz';
 const KOSUL_AD: Record<KosulTuru, string> = { secim: 'seçime ya da değişkene bakıyor', satir: 'satırdaki değere bakıyor', esik: 'bir hesabın sonucuna bakıyor', belirsiz: 'için kaynak belirsiz' };
@@ -20436,6 +20439,13 @@ class Denetim {
     // goster() yer tutucuları uzattığı için ekrandaki konum yeniden hesaplanır
     const bas = goster(i.acik.metin.slice(0, d.s), i.acik.yt).length;
     const tasinmaz = ek.is && this.tasinmaz(ek.is, d, i);
+    if (AGIR.has(kural) || (kural === 'E9' && /\baggr\s*\(/i.test(metin))) {
+      const kalkan = this.kaldirilanSecim(d, i);
+      if (kalkan) {
+        ek = { ...ek, onem: 'kritik' };
+        aciklama += ` Set ${kalkan}; kullanıcının bu seçimi hesabı hızlandırmaz.`;
+      }
+    }
     this.ekle(kural, i.nesne.id, i.no, parca, aciklama, { ...ek, is: tasinmaz ? undefined : ek.is, tasinmaz, kimlik: ek.kimlik ?? this.normMetin(metin, i) }, { bas, son: bas + parca.length, degisken: kapsayan?.degisken });
   }
 
@@ -20451,6 +20461,28 @@ class Denetim {
       if (this.tanimlar.get(m[0])?.trimStart().startsWith('=') && !this.model?.var(m[0])) return 'secim';
     }
     return undefined;
+  }
+  /**
+   * Ağır hesabın seti seçimi kaldırıyor mu: {1…} ya da <Alan=>. Dar seçimde 9 ms süren Aggr, seçim kaldırılınca 5,5 sn sürdü (P46).
+   * Yalnız dönem alanı boşaltılmışsa (<Ay=>) sayılmaz: önceki dönem hesabında olağandır, öteki seçimler kayıtları yine daraltır
+   */
+  private kaldirilanSecim(d: { s: number; e: number }, i: Ifade): string | undefined {
+    const neden = (k?: Kume): string | undefined => {
+      if (k?.terimler.some((t) => t.kimlik === '1')) return '{1} ile bütün seçimleri yok sayıyor';
+      const alanlar = [...new Set((k?.terimler ?? []).flatMap((t) => t.d).filter((x) => !x.ogeler.length && x.alanYt === undefined && !zamanAdi(x.alan) && ['degil', undefined].includes(this.model?.tarihTuru(x.alan))).map((x) => x.alan))];
+      return alanlar.length ? `${alanlar.join(', ')} seçimini kaldırıyor` : undefined;
+    };
+    let out: string | undefined;
+    const gez = (x: Dugum, ust?: string): void => {
+      if (out || x.e < d.s || x.s > d.e) return;
+      const kendi = x.k === 'kumeli' || toplamMi(x) ? neden(x.kume) : undefined;
+      // Aggr'ın dışındaki set içteki toplama geçmez; kayıtları okuyan içteki toplamdır
+      const gecerli = x.k === 'kumeli' ? (kendi ?? ust) : toplamMi(x) ? (kendi ?? (x.kume ? undefined : ust)) : ust;
+      if (toplamMi(x) && gecerli && !x.a.some((y) => icerir(y, (z) => fnMi(z, 'aggr')))) out = gecerli;
+      else cocuklar(x).forEach((y) => gez(y, fnMi(x, 'aggr') ? undefined : gecerli));
+    };
+    gez(i.kok);
+    return out;
   }
   /** {1} ya da yalnız sabit değerli {1<…>} */
   private secimsizKume(k?: Kume): boolean {
@@ -27792,6 +27824,21 @@ it('satıra göre hesap seçmede Aggr varsa Kritik (A7)', () => {
   const a7 = (x: string) => bul(x).bulgular.filter((b) => b.kural === 'A7').map((b) => b.onem);
   expect(a7("Pick(Match(KpiAdi,'a','b'), Sum(Tutar), Count(No))")).toEqual(['uyari']);
   expect(a7("Pick(Match(KpiAdi,'a','b'), Sum(Tutar), Max(Aggr(Sum(Tutar), No)))")).toEqual(['kritik']);
+});
+
+it.each([
+  ['Sum(Aggr(Sum({<Durum=>} Tutar), No))', 'C4', 'kritik'],
+  ['Sum(Aggr(Sum({1} Tutar), No))', 'C4', 'kritik'],
+  ['Sum(Aggr(Sum(Tutar), No))', 'C4', 'uyari'],
+  ['Sum(Aggr(Sum({<Ay=>} Tutar), No))', 'C4', 'uyari'],
+  ["Sum(Aggr(Sum({<Durum={'A'}>} Tutar), No))", 'C4', 'uyari'],
+  ["Count({<Durum=>} distinct Hash128(No))", 'B4', 'kritik'],
+  ["Count(distinct Hash128(No))+Sum({<Durum=>} Tutar)", 'B4', 'uyari'],
+  ['{<Durum=>} Sum(Aggr(Sum(Tutar), No))', 'C4', 'uyari'],
+])('set seçimi kaldırıyorsa ağır hesap Kritik: %s', (x, kural, onem) => {
+  const b = bul(x).bulgular.find((y) => y.kural === kural);
+  expect(b?.onem).toBe(onem);
+  expect(!!b?.aciklama.includes('hızlandırmaz')).toBe(onem === 'kritik');
 });
 
 <<<<<<<<<< BUNDLE END: server/test/range.spec.ts >>>>>>>>>>

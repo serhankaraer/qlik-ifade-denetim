@@ -68,6 +68,8 @@ interface Ifade {
 }
 /** Bulguya eklenecek öneri ya da neden yazılamadığı */
 type OneriEki = Pick<Ek, 'oneriler' | 'oneriYok'>;
+/** Kayıt sayısıyla ağırlaşan Aggr ve metin işleme bulguları: set seçimi kaldırıyorsa Kritik */
+const AGIR = new Set(['B2', 'B3', 'B4', 'C1', 'C4', 'C5', 'D11']);
 const tekOneri = (metin: string, uyari?: string, ad?: string, duz?: boolean): OneriEki => ({ oneriler: [{ parcalar: [{ ad, metin, duz }], uyari }] });
 type KosulTuru = 'secim' | 'satir' | 'esik' | 'belirsiz';
 const KOSUL_AD: Record<KosulTuru, string> = { secim: 'seçime ya da değişkene bakıyor', satir: 'satırdaki değere bakıyor', esik: 'bir hesabın sonucuna bakıyor', belirsiz: 'için kaynak belirsiz' };
@@ -298,6 +300,13 @@ class Denetim {
     // goster() yer tutucuları uzattığı için ekrandaki konum yeniden hesaplanır
     const bas = goster(i.acik.metin.slice(0, d.s), i.acik.yt).length;
     const tasinmaz = ek.is && this.tasinmaz(ek.is, d, i);
+    if (AGIR.has(kural) || (kural === 'E9' && /\baggr\s*\(/i.test(metin))) {
+      const kalkan = this.kaldirilanSecim(d, i);
+      if (kalkan) {
+        ek = { ...ek, onem: 'kritik' };
+        aciklama += ` Set ${kalkan}; kullanıcının bu seçimi hesabı hızlandırmaz.`;
+      }
+    }
     this.ekle(kural, i.nesne.id, i.no, parca, aciklama, { ...ek, is: tasinmaz ? undefined : ek.is, tasinmaz, kimlik: ek.kimlik ?? this.normMetin(metin, i) }, { bas, son: bas + parca.length, degisken: kapsayan?.degisken });
   }
 
@@ -313,6 +322,28 @@ class Denetim {
       if (this.tanimlar.get(m[0])?.trimStart().startsWith('=') && !this.model?.var(m[0])) return 'secim';
     }
     return undefined;
+  }
+  /**
+   * Ağır hesabın seti seçimi kaldırıyor mu: {1…} ya da <Alan=>. Dar seçimde 9 ms süren Aggr, seçim kaldırılınca 5,5 sn sürdü (P46).
+   * Yalnız dönem alanı boşaltılmışsa (<Ay=>) sayılmaz: önceki dönem hesabında olağandır, öteki seçimler kayıtları yine daraltır
+   */
+  private kaldirilanSecim(d: { s: number; e: number }, i: Ifade): string | undefined {
+    const neden = (k?: Kume): string | undefined => {
+      if (k?.terimler.some((t) => t.kimlik === '1')) return '{1} ile bütün seçimleri yok sayıyor';
+      const alanlar = [...new Set((k?.terimler ?? []).flatMap((t) => t.d).filter((x) => !x.ogeler.length && x.alanYt === undefined && !zamanAdi(x.alan) && ['degil', undefined].includes(this.model?.tarihTuru(x.alan))).map((x) => x.alan))];
+      return alanlar.length ? `${alanlar.join(', ')} seçimini kaldırıyor` : undefined;
+    };
+    let out: string | undefined;
+    const gez = (x: Dugum, ust?: string): void => {
+      if (out || x.e < d.s || x.s > d.e) return;
+      const kendi = x.k === 'kumeli' || toplamMi(x) ? neden(x.kume) : undefined;
+      // Aggr'ın dışındaki set içteki toplama geçmez; kayıtları okuyan içteki toplamdır
+      const gecerli = x.k === 'kumeli' ? (kendi ?? ust) : toplamMi(x) ? (kendi ?? (x.kume ? undefined : ust)) : ust;
+      if (toplamMi(x) && gecerli && !x.a.some((y) => icerir(y, (z) => fnMi(z, 'aggr')))) out = gecerli;
+      else cocuklar(x).forEach((y) => gez(y, fnMi(x, 'aggr') ? undefined : gecerli));
+    };
+    gez(i.kok);
+    return out;
   }
   /** {1} ya da yalnız sabit değerli {1<…>} */
   private secimsizKume(k?: Kume): boolean {
