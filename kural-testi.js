@@ -225,7 +225,9 @@ async function hiz(doc, t) {
       let secimSuresi = 0;
       if (z) {
         const t0 = ms();
-        if (!(await alan.select(`<=${(z.sinir === 'N/8' ? Math.floor(yapi.satir / 8) : z.sinir) + ++secimNo}`))) throw new Error(`${z.alan} alanında seçim yapılamadı`);
+        // pencere: her seferinde yan yana, aynı genişlikte başka bir aralık (dar seçim)
+        const bas = (z.sinir === 'N/8' ? Math.floor(yapi.satir / 8) : z.sinir) + ++secimNo * (z.pencere || 1);
+        if (!(await alan.select(z.pencere ? `>=${bas}<=${bas + z.pencere - 1}` : `<=${bas}`))) throw new Error(`${z.alan} alanında seçim yapılamadı`);
         if (z.dahil) secimSuresi = ms() - t0;
       }
       // tekrar: ifade aynı seçimde ikinci kez hesaplanır, ikincisi ölçülür (önbellek kullanılabiliyor mu)

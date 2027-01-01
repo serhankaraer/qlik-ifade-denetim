@@ -73,7 +73,7 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 npm run build
 node kural-testi.js test            # ortam id'si
 node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
-node kural-testi.js test 10000000 --yalniz P40-P45   # yalnız seçilen hız testleri
+node kural-testi.js test 10000000 --yalniz P46-P48   # yalnız seçilen hız testleri
 node kural-testi.js test 5000000 --test 2   # ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
 ```
 
@@ -264,6 +264,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - Aggr'sız ölçüde önbellek yalnız nesnenin tamamı aynıysa tuttu: başka boyut, yandaki ölçü ya da sayı biçimi yeniden hesaplattı (P37, P39). Bu yüzden Aggr'sız ifadeyi hız için parçalamak önerilmez.
 - Ortak Aggr, grafiklerin boyutu farklı olsa da önbellekten geldi (P44: 5,4 sn yerine 0,15 sn). Yalnız boşluğu farklı yazılınca baştan hesaplandı. Aggr'sız iki ağır hesabın toplamı, parçaları önceden hesaplanmış olsa da baştan hesaplandı (P43).
 - Seçimden sonra kayıtları bulmak (P45): aynı tabloda yaklaşık 20 ms, 2,5 milyon satırlık bağlı tablodan 115 ms, üç küçük tablo öteden 20 ms. Belirleyici olan tablo sayısı değil, aradaki tablonun büyüklüğü.
+- Bu süreler geniş seçim içindir. Seçim kayıtları binlere indirdiğinde ne olduğunu P46 (ağır hesaplar ve seçimi kaldıran set'ler), P47 (pivotta `Pick`) ve P48 (kayıt bulma) ölçer; henüz çalıştırılmadı.
 
 **Range fonksiyonları, A15 (1.11):**
 
