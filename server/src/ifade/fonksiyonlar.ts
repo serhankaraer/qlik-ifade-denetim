@@ -24,7 +24,10 @@ export const TUR_CEVIRME = k('num# date# time# timestamp# interval# money# text'
 export const SATIRLAR_ARASI = k('above below top bottom before after first last');
 /** Verilen bütün değerlere bakan fonksiyonlar */
 export const RANGE = k(`rangemax rangemaxstring rangemin rangeminstring rangemode rangeonly rangesum rangecount rangemissingcount rangenullcount rangenumericcount
-  rangetextcount rangeavg rangecorrel rangefractile rangekurtosis rangeskew rangestdev rangeirr rangenpv rangexirr rangexnpv`);
+  rangetextcount rangeavg rangecorrel rangefractile rangekurtosis rangeskew rangestdev rangeirr rangenpv rangexirr rangexnpv
+  numsum numavg numcount nummax nummin`);
+/** İlk uygun değeri döndürenler; öteki değerler yine de hesaplanıyor olabilir (P49) */
+export const YEDEK = k('alt coalesce');
 export const RENK = k('rgb argb hsl colormix1 colormix2 colormaphue colormapjet syscolor');
 export const SECIM = k(`getselectedcount getpossiblecount getexcludedcount getalternativecount getnotselectedcount getfieldselections
   getcurrentselections getactivesheetid getobjectfield getobjectdimension getobjectmeasure objectid`);

@@ -166,3 +166,37 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
     expect(p(`If(Dimensionality()=0, Sum(Tutar), RangeSum(Sum(Tutar), Sum(Kar), Sum(Ciro)))`)[0].aciklama).toContain('3 ayrı hesap');
   });
 });
+
+it.each([
+  ['Alt(If(vS=1, Sum(Tutar)), If(vS=2, Count(No)))', "$(=If(vS=1, 'Sum(Tutar)', If(vS=2, 'Count(No)', 'Null()')))"],
+  ['Coalesce(If(vS=1, Sum(Tutar)), If(vS=2, Count(No)), 0)', "$(=If(vS=1, 'Sum(Tutar)', If(vS=2, 'Count(No)', '0')))"],
+  ['(vS=1)*Sum(Tutar)+(vS=2)*Sum(Kar)', "$(=If(vS=1, '-Sum(Tutar)', If(vS=2, '-Sum(Kar)', '0')))"],
+  ['-(vS=1)*Sum(Tutar)-(vS=2)*(Sum(Kar)+Sum(Ciro))', "$(=If(vS=1, 'Sum(Tutar)', If(vS=2, '(Sum(Kar)+Sum(Ciro))', '0')))"],
+  ['(vS=1)*(Sum(Kar)+Sum(Ciro))+(vS=2)*Sum(Kar)*2', "$(=If(vS=1, '-(Sum(Kar)+Sum(Ciro))', If(vS=2, '-Sum(Kar)*2', '0')))"],
+  ['fabs(vS=1)*Sum(Tutar)+fabs(vS=2)*Sum(Kar)', "$(=If(vS=1, 'Sum(Tutar)', If(vS=2, 'Sum(Kar)', '0')))"],
+])('Alt, Coalesce ve koşulla çarpma: %s', (x, y) => {
+  const b = a15(x);
+  expect(b).toHaveLength(1);
+  expect(b[0]).toMatchObject({ onem: 'bilgi', aciklama: expect.stringContaining('ölçülmedi') });
+  expect(oneri(x)!.parcalar[0].metin).toBe(y);
+});
+it('Alt, Coalesce, Match: yedek hesaplar; Aggr varsa Uyarı, öneri yerine nedeni', () => {
+  const agir = 'Max(Aggr(Sum(Tutar), No))';
+  for (const x of [`Alt(Sum(Kar), ${agir})`, `Coalesce(Sum(Kar), ${agir}, 0)`, `Match(Sum(Kar), ${agir}, Sum(Ciro))`, 'Alt(Sum(Kar), Sum(Tutar), Sum(Ciro))']) {
+    const b = a15(x);
+    expect(b).toHaveLength(1);
+    expect([b[0].onem, b[0].oneriler, !!b[0].oneriYok]).toEqual([x.includes('Aggr') ? 'uyari' : 'bilgi', undefined, true]);
+  }
+});
+it('and/or: seçime bakan koşul Aggr’lı koşulu atlatmaz', () => {
+  const b = a15('If(vS=1 and Max(Aggr(Sum(Tutar), No))>5, 1, 0)');
+  expect(b).toHaveLength(1);
+  expect(b[0].onem).toBe('uyari');
+});
+it('eski NumSum da Range sayılır', () => expect(a15('NumSum(Sum(Tutar), Sum(Kar), Count(No))')).toHaveLength(1));
+it.each(['Alt(Sum(Tutar), 0)', 'Coalesce(Sum(Tutar), Sum(Tutar), 0)', 'Alt(Sum(Tutar), Sum(Kar))', "Match(KpiAdi, 'a', 'b')", 'Sum(Alt(Tutar, Kar, Ciro))', '$(=Alt(Max(Tip), Max(No), Max(Kar)))', '(vS=1)*Sum(Tutar)+Sum(Kar)', 'Sum(Tutar)*2+Sum(Kar)*3', 'If(vS=1 and Sum(Tutar)>5, 1, 0)'])('benzerleri çıkmaz: %s', (x) => expect(a15(x)).toEqual([]));
+it('satıra göre hesap seçmede Aggr varsa Kritik (A7)', () => {
+  const a7 = (x: string) => bul(x).bulgular.filter((b) => b.kural === 'A7').map((b) => b.onem);
+  expect(a7("Pick(Match(KpiAdi,'a','b'), Sum(Tutar), Count(No))")).toEqual(['uyari']);
+  expect(a7("Pick(Match(KpiAdi,'a','b'), Sum(Tutar), Max(Aggr(Sum(Tutar), No)))")).toEqual(['kritik']);
+});

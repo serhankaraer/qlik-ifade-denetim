@@ -463,12 +463,12 @@
   },
   "A7": {
    "olcum": "olculdu",
-   "aciklama": "Satırdaki KPI adına göre farklı formül seçilen tabloda motor bütün formülleri her satır için hesaplayabilir. KPI adı ve değeri modelde satır olarak tutulursa ekranda tek bir toplam yeter.",
+   "aciklama": "Satırdaki KPI adına göre farklı formül seçilen tabloda motor yalnız satıra ait olanı değil, öteki formülleri de çalıştırır; içlerinde Aggr varsa bedeli büyür. KPI adı ve değeri modelde satır olarak tutulursa ekranda tek bir toplam yeter.",
    "ornek": {
     "yanlis": "Pick(Match(KpiAdi,'Ciro','Adet'), Sum(Tutar), Count(No))",
     "dogru": "Model: KpiAdi ve KpiDeger kolonlu tablo. Ölçü: Sum(KpiDeger)"
    },
-   "sonuc": "Değer tablosu, Pick+Match'ten 4,9 kat hızlı çalıştı. Testte yalnız iki KPI vardı; KPI sayısı arttıkça ne olduğu ölçülmedi.",
+   "sonuc": "Değer tablosu, Pick+Match'ten 4,9 kat hızlı çalıştı. Testte yalnız iki KPI vardı; KPI sayısı arttıkça ne olduğu ölçülmedi. Seçilmeyen ağır hesabın da çalıştığı A6 testinde, satırsız bir nesnede görüldü (P04).",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -915,12 +915,12 @@
   },
   "A15": {
    "olcum": "olculdu",
-   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; asıl maliyet, satır adına göre formül seçen Pick ya da If'in her satırda bütün hesapları çalıştırmasıdır. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez.",
+   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; asıl maliyet, satır adına göre formül seçen Pick ya da If'in her satırda bütün hesapları çalıştırmasıdır. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez. Alt ve Coalesce'ın yedek hesapları, Match'in karşılaştırdığı hesaplar, (vSecim=1)*Sum(A)+(vSecim=2)*Sum(B) gibi koşulla çarpma ve and/or ile bağlanan ağır koşullar da bu kurala yazılır.",
    "ornek": {
     "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
     "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
    },
-   "sonuc": "Tamamen farklı üç hesapta RangeSum, aynı hesapları + ile toplamakla aynı sürdü: RangeSum'ın kendi yükü yok, içindeki bütün hesaplar çalışıyor (P40). Pivotta toplam satırı için detaydaki formülleri aynen yeniden yazmak süreyi yalnız %4 artırdı (P41). Satırlar yalnız filtreyle ayrılınca bu yazım düz toplamdan 2,1 kat uzun sürdü (P42). RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Ara toplam satırı ölçülmedi.",
+   "sonuc": "Tamamen farklı üç hesapta RangeSum, aynı hesapları + ile toplamakla aynı sürdü: RangeSum'ın kendi yükü yok, içindeki bütün hesaplar çalışıyor (P40). Pivotta toplam satırı için detaydaki formülleri aynen yeniden yazmak süreyi yalnız %4 artırdı (P41). Satırlar yalnız filtreyle ayrılınca bu yazım düz toplamdan 2,1 kat uzun sürdü (P42). RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Ara toplam satırı ölçülmedi. Alt, Coalesce, Match, koşulla çarpma ve and/or henüz ölçülmedi (testleri P49 ve P50).",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
