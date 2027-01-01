@@ -60,7 +60,7 @@ export const Degerler = ({ l, sec }: { l: Deger[]; sec: (v: string) => void }) =
   ));
 
 /** Alanın bütün değerleri: arama, temizle, liste */
-export function DegerListesi({ l, sec, temizle, baslik }: { l: Deger[]; sec: (v: string) => void; temizle: () => void; /** pencerede alanın adı */ baslik?: React.ReactNode }) {
+export function DegerListesi({ l, sec, temizle, baslik, dar }: { /** yalnız başlık görünür */ dar?: boolean; l: Deger[]; sec: (v: string) => void; temizle: () => void; /** pencerede alanın adı */ baslik?: React.ReactNode }) {
   const [q, setQ] = useState('');
   // imleç listedeyken sıra değişmez: tıklanan değer altından kaçmasın. Renkler hemen, sıra imleç çıkınca değişir
   const icinde = useRef(false);
@@ -77,11 +77,11 @@ export function DegerListesi({ l, sec, temizle, baslik }: { l: Deger[]; sec: (v:
         {baslik ?? (ara || <span className="muted small">{secili ? `${secili} seçili` : `${l.length} değer`}</span>)}
         <button type="button" className="link small" disabled={!secili} onClick={temizle}>temizle</button>
       </div>
-      {baslik && ara && <div className="msel-head">{ara}</div>}
-      <div className="msel-list" onPointerEnter={() => (icinde.current = true)} onPointerLeave={() => ((icinde.current = false), yenile((x) => x + 1))}>
+      {!dar && baslik && ara && <div className="msel-head">{ara}</div>}
+      {!dar && <div className={`msel-list ${baslik && ara ? 'sabit' : ''}`} onPointerEnter={() => (icinde.current = true)} onPointerLeave={() => ((icinde.current = false), yenile((x) => x + 1))}>
         <Degerler l={uyan} sec={sec} />
         {!uyan.length && <div className="muted small pad">Değer yok</div>}
-      </div>
+      </div>}
     </>
   );
 }

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { alanBazinda, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifDegerleri, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
 import { dizinAppleri, dizinKurallari, dizinSay, dizinSirala, dizinSuz, listeSuz, listeSuzgeci } from '../src/indeks';
 import { BOS_SECIM, degerler, degerSec, secimSayilari, type Kapsam, type Secim } from '../src/secim';
+import { dose } from '../src/components/Mozaik';
+import { gecmisBasla, gecmisYaz, geriAl, ileriAl } from '../src/gecmis';
 import { boyutla, sigdir } from '../src/components/SuzgecPenceresi';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 
@@ -72,6 +74,25 @@ describe('süzgeç ve gruplama', () => {
   });
   it('her sınıflandırma değerinin açıklaması var', () => {
     for (const x of SINIF_ALANLARI) expect(Object.keys(SINIF_BILGI[x].degerler)).toEqual(sinifDegerleri(x));
+  });
+  it('mozaik: kutu en kısa sütuna gelir, araya boşluk girmez', () => {
+    expect(dose([100, 40, 60, 50], 2, 10)).toEqual({ yer: [{ sutun: 0, ust: 0 }, { sutun: 1, ust: 0 }, { sutun: 1, ust: 50 }, { sutun: 0, ust: 110 }], boy: 160 });
+    expect(dose([], 3, 10)).toEqual({ yer: [], boy: 0 });
+  });
+  it('seçim geçmişi: geri, ileri, yeni seçim ileriyi siler, art arda yazılan arama tek adım, sıralama adım değil', () => {
+    const s0: Secim = BOS_SECIM;
+    const f = (x: Partial<Suzgec>): Secim => ({ ...s0, f: { ...BOS_SUZGEC, ...x } });
+    let g = gecmisBasla(s0);
+    for (const x of [f({ onem: ['kritik'] }), f({ onem: ['kritik'], q: 'a' }), f({ onem: ['kritik'], q: 'ab' }), s0]) g = gecmisYaz(g, x);
+    expect(g.geri).toHaveLength(3);
+    expect(geriAl(g).simdi.f).toMatchObject({ onem: ['kritik'], q: 'ab' });
+    const iki = geriAl(geriAl(g));
+    expect(iki.simdi.f).toMatchObject({ onem: ['kritik'], q: '' });
+    expect(ileriAl(ileriAl(iki)).simdi).toEqual(s0);
+    expect(gecmisYaz(iki, iki.simdi)).toBe(iki);
+    expect(gecmisYaz(iki, { ...iki.simdi, suz: { ...iki.simdi.suz, sira: 'ad' } })).toBe(iki);
+    expect(gecmisYaz(iki, f({ onem: ['uyari'] })).ileri).toEqual([]);
+    expect(gecmisYaz(gecmisYaz(gecmisBasla(s0), f({ q: 'a' })), s0).geri).toEqual([]);
   });
   it('süzgeç penceresi: karşı kenar sabit, en küçük boyut, ekrandan taşmaz', () => {
     const y = { x: 100, y: 100, w: 600, h: 400 };

@@ -10,6 +10,7 @@ import { Login } from './components/Login';
 import { SecimCubugu } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
 import { BOS_SECIM, secimSayilari, type Kapsam, type Secim } from './secim';
+import { useGecmis } from './gecmis';
 import { listeSuz, listeSuzgeci } from './indeks';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, suzgecVar, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
@@ -185,6 +186,8 @@ export default function App() {
 
   const suzgecler = { secim: { suz, f }, setSecim: (s: Secim) => (setSuz(s.suz), setF(s.f)), kapsam, kural, evren, sayilar };
 
+  const { geri, ileri } = useGecmis({ suz, f }, suzgecler.setSecim, ortam);
+
   if (giris) return <Login mode={giris.mode} onDone={async () => location.reload()} />;
   if (!me || !bilgi) return <div className="empty">{hata ?? 'Yükleniyor…'}</div>;
   const t = liste?.tarama;
@@ -230,7 +233,7 @@ export default function App() {
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
-      {liste && <SecimCubugu {...suzgecler} onRehber={() => setRehber(SINIF_BOLUMU)} />}
+      {liste && <SecimCubugu {...suzgecler} geri={geri} ileri={ileri} onRehber={() => setRehber(SINIF_BOLUMU)} />}
       <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />

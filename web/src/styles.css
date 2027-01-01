@@ -327,15 +327,12 @@ button.bilgi { border: none; background: none; padding: 0 2px; color: #2f6db5; l
 .pencere-bas { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; background: #eef3f9; border-bottom: 1px solid #d5dce5; border-radius: 10px 10px 0 0; cursor: move; touch-action: none; user-select: none; }
 .pencere-bas > b { flex: 1; } .pencere .link { color: #2f6db5; }
 .pencere-bas .secim-x { padding: 4px 8px; }
-.pencere-ic { flex: 1; min-height: 0; overflow: auto; padding: 10px 14px 14px; container-type: inline-size; }
-.pencere h4 { margin: 12px 0 6px; font-size: 12px; color: #52606d; }
+.pencere-ic { flex: 1; min-height: 0; overflow: auto; padding: 10px 14px 14px; }
 .pencere .alan-ara { width: 100%; max-width: 320px; }
 .pencere .chk { display: block; padding: 2px 0; }
-.kutu-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 10px; align-items: start; }
 .liste-kutusu { display: flex; flex-direction: column; min-width: 0; border: 1px solid #d5dce5; border-radius: 6px; overflow: hidden; }
 .liste-kutusu .msel-list { max-height: 250px; }
 .kutu-ad { flex: 1; min-width: 0; }
-@container (min-width: 420px) { .liste-kutusu.alan-kural, .liste-kutusu:has(.sinif-aciklama) { grid-column: span 2; } }
 .tutamac { position: absolute; touch-action: none; }
 .tutamac.n, .tutamac.s { left: 10px; right: 10px; height: 8px; cursor: ns-resize; } .tutamac.e, .tutamac.w { top: 10px; bottom: 10px; width: 8px; cursor: ew-resize; }
 .tutamac.n, .tutamac.ne, .tutamac.nw { top: -4px; } .tutamac.s, .tutamac.se, .tutamac.sw { bottom: -4px; }
@@ -368,3 +365,12 @@ button.bilgi { border: none; background: none; padding: 0 2px; color: #2f6db5; l
 .kart { margin: 12px 0; padding: 8px 12px 10px; border: 1px solid var(--rozet); border-left: 4px solid var(--cizgi); border-radius: 6px; background: var(--zemin); } .kart h4:first-child { margin-top: 0; }
 .kart.aksiyon { --zemin: #eff6ee; --rozet: #cde3cc; --cizgi: #8dbd8b; }
 .secim .msel { background: none; }
+.adimlar { flex: none; display: flex; margin: 0 2px 0 -6px; } .adimlar button { width: 32px; padding: 3px 0; font-size: 17px; line-height: 1.2; } .adimlar button:first-child { border-radius: 6px 0 0 6px; } .adimlar button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; } .adimlar button:disabled { opacity: 1; color: #a3adb8; background: #f3f5f7; }
+.alan-bas { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; } .alan-bas .alan-ara { flex: 0 1 320px; } .alan-bas button { flex: none; margin-left: auto; }
+.mozaik { position: relative; } .mozaik > div { position: absolute; }
+.liste-kutusu { background: #fff; } .liste-kutusu .msel-list.sabit { height: 250px; } .liste-kutusu .msel-head { background: #f3f6f9; min-height: 32px; } .liste-kutusu .msel-head:last-child { border-bottom: none; }
+.alan-kural .deger span { white-space: normal; }
+.kutu-ad { display: flex; align-items: center; gap: 4px; }
+.daralt { flex: none; display: flex; align-items: center; gap: 4px; border: none; background: none; padding: 0; } .daralt:hover { background: none; color: #2f6db5; }
+.dar-secim { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #007a3a; color: #fff; border-radius: 4px; padding: 0 7px; font-size: 12px; }
+.isaretler { padding: 6px 10px; }
