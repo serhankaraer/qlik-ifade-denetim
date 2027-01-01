@@ -196,8 +196,8 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 ![İfadelerde arama](docs/17-ifadelerde-arama.png)
 
 - **Satırlar:** *Fonksiyon kullanımları* görünümünde her satır bir fonksiyonun tek kullanımıdır (`Sum(If(Match(...)))` üç satırdır). *Set koşulları* görünümünde her satır set analysis içindeki tek koşuldur (`Yil={2025}`). İki görünüm aynı seçimleri paylaşır.
-- **Süzgeçler:** fonksiyon, parametre, içerik, set analysis, set koşulu, aynı ifadede, yer ve app bölümleri. Değerlerin yanında kaç kez geçtikleri yazar; her seçim öteki alanların değerlerini ve sayılarını günceller. 200'den çok değeri olan listede en sık geçenler görünür, kalanı arama kutusuyla bulunur. Alan tanımları: `server/src/ifade/arama-alanlari.ts`.
-- **Aynı ifadede:** "Şunların hepsi geçsin" ve "Şunlar geçmesin" ifadenin bütününe bakar, fonksiyonların iç içe olması gerekmez.
+- **Süzgeçler:** fonksiyon, parametre, içerik, set analysis, set koşulu, aynı ifadede, yer ve app alanları, Süzgeçler penceresindeki gibi boşluksuz döşenmiş kutularda. Değerlerin yanında kaç kez geçtikleri yazar; her seçim öteki alanların değerlerini ve sayılarını günceller. 200'den çok değeri olan listede en sık geçenler görünür, kalanı arama kutusuyla bulunur. Alan tanımları: `server/src/ifade/arama-alanlari.ts`.
+- **Aynı ifadede:** *Aynı ifadede geçsin* (seçilenlerin hepsi) ve *Aynı ifadede geçmesin* ifadenin bütününe bakar, fonksiyonların iç içe olması gerekmez.
 - **Birden çok set koşulu seçimi** aynı koşulda aranır: alan `Yil`, tür `Dinamik` seçilince Yil koşulu dinamik olan fonksiyonlar gelir.
 
 Neyin nasıl sayıldığı:

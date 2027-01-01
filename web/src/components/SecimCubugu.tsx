@@ -142,8 +142,8 @@ function Alanlar({ l, secim, setSecim, kapsam, onRehber }: Props & { l: Alan[]; 
 }
 
 /** Pencerenin içi: süzülebilen bütün alanlar boşluksuz döşenmiş liste kutularında; her biri başlığına daraltılabilir */
-export function AlanKutulari({ l, bolumler, baslikli, ek, dar, setDar, bilgi: aciklama }: {
-  l: Alan[]; bolumler: string[]; /** bölümler başlıklarıyla ayrı ayrı */ baslikli?: boolean; ek?: (ara: (x: string) => boolean) => EkKutu[]; dar: string[]; setDar: (v: string[]) => void; bilgi: (id: string) => { soru: string; icerik: React.ReactNode } | undefined;
+export function AlanKutulari({ l, bolumler, ek, dar, setDar, bilgi: aciklama }: {
+  l: Alan[]; bolumler: string[]; ek?: (ara: (x: string) => boolean) => EkKutu[]; dar: string[]; setDar: (v: string[]) => void; bilgi: (id: string) => { soru: string; icerik: React.ReactNode } | undefined;
 }) {
   const [q, setQ] = useState('');
   /** açıklaması görünen alan */
@@ -188,7 +188,7 @@ export function AlanKutulari({ l, bolumler, baslikli, ek, dar, setDar, bilgi: ac
         <input type="search" className="alan-ara" placeholder="Alan ara…" aria-label="Alan ara" value={q} onChange={(e) => setQ(e.target.value)} />
         {!!gorunen.length && <button onClick={() => setDar(hepsiDar ? dar.filter((x) => !gorunen.includes(x)) : [...new Set([...dar, ...gorunen])])}><Ikon ad={hepsiDar ? 'hepsiAc' : 'hepsiDar'} />{hepsiDar ? 'Hepsini aç' : 'Hepsini daralt'}</button>}
       </div>
-      {baslikli ? uyan.map((x) => <section key={x.b} className="alan-bolum"><h4>{x.b}</h4><Mozaik enAz={210}>{x.l.map(kutu)}</Mozaik></section>) : <Mozaik enAz={210}>{[...uyan.flatMap((x) => x.l.map(kutu)), ...ekler.map(ekKutu)]}</Mozaik>}
+      <Mozaik enAz={210}>{[...uyan.flatMap((x) => x.l.map(kutu)), ...ekler.map(ekKutu)]}</Mozaik>
       {!gorunen.length && <div className="muted small pad">Alan yok</div>}
     </>
   );

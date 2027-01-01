@@ -396,7 +396,6 @@ input[type=search] { padding-left: 28px; background: #fff url("data:image/svg+xm
 .user .kisi { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ifadelerde arama */
-.alan-bolum + .alan-bolum { margin-top: 14px; } .alan-bolum h4 { margin: 0 0 6px; color: #3e4c59; }
 .arama { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; }
 .arama-ust { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 14px; border-bottom: 1px solid #dde3ea; }
 .arama-q { flex: 0 1 300px; min-width: 160px; }
@@ -409,3 +408,5 @@ input[type=search] { padding-left: 28px; background: #fff url("data:image/svg+xm
 .arama-yer { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; } .arama-yer i { font-style: normal; }
 .arama-dugme { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .arama-not { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: #52606d; }
+.kutu-ad .daralt { min-width: 0; } .kutu-ad .daralt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kutu-ad > .muted { flex: none; }
+.liste-kutusu .msel-head { min-height: 38px; } .liste-kutusu .msel-head > .kucuk:disabled { display: none; }

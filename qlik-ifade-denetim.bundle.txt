@@ -17927,8 +17927,8 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 ![İfadelerde arama](docs/17-ifadelerde-arama.png)
 
 - **Satırlar:** *Fonksiyon kullanımları* görünümünde her satır bir fonksiyonun tek kullanımıdır (`Sum(If(Match(...)))` üç satırdır). *Set koşulları* görünümünde her satır set analysis içindeki tek koşuldur (`Yil={2025}`). İki görünüm aynı seçimleri paylaşır.
-- **Süzgeçler:** fonksiyon, parametre, içerik, set analysis, set koşulu, aynı ifadede, yer ve app bölümleri. Değerlerin yanında kaç kez geçtikleri yazar; her seçim öteki alanların değerlerini ve sayılarını günceller. 200'den çok değeri olan listede en sık geçenler görünür, kalanı arama kutusuyla bulunur. Alan tanımları: `server/src/ifade/arama-alanlari.ts`.
-- **Aynı ifadede:** "Şunların hepsi geçsin" ve "Şunlar geçmesin" ifadenin bütününe bakar, fonksiyonların iç içe olması gerekmez.
+- **Süzgeçler:** fonksiyon, parametre, içerik, set analysis, set koşulu, aynı ifadede, yer ve app alanları, Süzgeçler penceresindeki gibi boşluksuz döşenmiş kutularda. Değerlerin yanında kaç kez geçtikleri yazar; her seçim öteki alanların değerlerini ve sayılarını günceller. 200'den çok değeri olan listede en sık geçenler görünür, kalanı arama kutusuyla bulunur. Alan tanımları: `server/src/ifade/arama-alanlari.ts`.
+- **Aynı ifadede:** *Aynı ifadede geçsin* (seçilenlerin hepsi) ve *Aynı ifadede geçmesin* ifadenin bütününe bakar, fonksiyonların iç içe olması gerekmez.
 - **Birden çok set koşulu seçimi** aynı koşulda aranır: alan `Yil`, tür `Dinamik` seçilince Yil koşulu dinamik olan fonksiyonlar gelir.
 
 Neyin nasıl sayıldığı:
@@ -19430,22 +19430,22 @@ export const ARAMA_ALANLARI: AramaAlani[] = [
     ['kume', 'Küme sayısı', { sayi: true, aciklama: '{<…>+<…>} iki kümedir' }],
     ['kumeop', 'Kümeler arası işleç', { coklu }],
     ['kimlik', 'Set tanımlayıcısı', { coklu, aciklama: '$, 1, yer imi ya da alternatif durum' }],
-    ['kosulsay', 'Koşul sayısı', { sayi: true, aciklama: 'Kaldırılan seçimler de sayılır' }],
+    ['kosulsay', 'Set koşulu sayısı', { sayi: true, aciklama: 'Kaldırılan seçimler de sayılır' }],
     ['kaldirsay', 'Kaldırılan seçim sayısı', { sayi: true, aciklama: '<Alan=> biçimindeki koşullar' }],
   ]),
   ...alan('Set koşulu', 'kosul', [
     ['kalan', 'Koşulun alanı'],
     ['kop', 'Koşul işleci'],
     ['ktur', 'Statik / dinamik', { aciklama: 'Dinamik: değeri $ açılımından, başka alandan, P(), E() ya da hesaplamalı aramadan gelir' }],
-    ['kdtur', 'Değer türü', { coklu }],
-    ['kyazim', 'Değerin yazımı', { coklu, aciklama: "'tek tırnak' birebir metin, \"çift tırnak\" aramadır" }],
-    ['kdsay', 'Değer sayısı', { sayi: true }],
-    ['kdeger', 'Değer', { coklu, aciklama: 'İfadede yazan değer; alanın verisi okunmaz' }],
+    ['kdtur', 'Koşul değeri türü', { coklu }],
+    ['kyazim', 'Koşul değeri yazımı', { coklu, aciklama: "'tek tırnak' birebir metin, \"çift tırnak\" aramadır" }],
+    ['kdsay', 'Koşul değeri sayısı', { sayi: true }],
+    ['kdeger', 'Koşul değeri', { coklu, aciklama: 'İfadede yazan değer; alanın verisi okunmaz' }],
     ['kic', 'Koşulun yeri'],
   ]),
   ...alan('Aynı ifadede', 'ifade', [
-    ['birlikte', 'Şunların hepsi geçsin', { coklu, kip: 'hepsi', aciklama: 'Seçilen fonksiyonların tümü aynı ifadede geçer, iç içe olmaları gerekmez' }],
-    ['haric', 'Şunlar geçmesin', { coklu, kip: 'hic' }],
+    ['birlikte', 'Aynı ifadede geçsin', { coklu, kip: 'hepsi', aciklama: 'Seçilen fonksiyonların tümü aynı ifadede geçer, iç içe olmaları gerekmez' }],
+    ['haric', 'Aynı ifadede geçmesin', { coklu, kip: 'hic' }],
     ['ealan', 'Geçen alan', { coklu, aciklama: 'Fonksiyon dışında ve set koşulunda yazılanlar da' }],
     ['edegisken', 'Geçen değişken', { coklu, aciklama: 'Başka değişkenin içinden gelenler de' }],
   ]),
@@ -33888,7 +33888,7 @@ export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: P
       <Cubuk
         l={l} yazili={[{ ad: 'İfadede', yazi: tirnakli(simdi.q), kaldir: () => setD((x) => metinYaz({ ...x, metin: undefined }, '')) }]} temizle={() => setD(temizle)} onPencere={setPencere} onAlan={setAcikAlan}
         geri={d.geri.length ? () => setD(geriAl) : undefined} ileri={d.ileri.length ? () => setD(ileriAl) : undefined}
-        pencere={<AlanKutulari l={l} bolumler={ARAMA_BOLUMLERI} baslikli dar={dar} setDar={(v) => (setDar(v), localStorage.setItem(DAR, JSON.stringify(v)))} bilgi={(id) => { const a = ARAMA_ALANI.get(id)?.aciklama; return a ? { soru: a, icerik: a } : undefined; }} />}
+        pencere={<AlanKutulari l={l} bolumler={ARAMA_BOLUMLERI} dar={dar} setDar={(v) => (setDar(v), localStorage.setItem(DAR, JSON.stringify(v)))} bilgi={(id) => { const a = ARAMA_ALANI.get(id)?.aciklama; return a ? { soru: a, icerik: a } : undefined; }} />}
       />
       <div className="arama" aria-busy={bekliyor}>
         <div className="arama-ust">
@@ -34636,8 +34636,8 @@ function Alanlar({ l, secim, setSecim, kapsam, onRehber }: Props & { l: Alan[]; 
 }
 
 /** Pencerenin içi: süzülebilen bütün alanlar boşluksuz döşenmiş liste kutularında; her biri başlığına daraltılabilir */
-export function AlanKutulari({ l, bolumler, baslikli, ek, dar, setDar, bilgi: aciklama }: {
-  l: Alan[]; bolumler: string[]; /** bölümler başlıklarıyla ayrı ayrı */ baslikli?: boolean; ek?: (ara: (x: string) => boolean) => EkKutu[]; dar: string[]; setDar: (v: string[]) => void; bilgi: (id: string) => { soru: string; icerik: React.ReactNode } | undefined;
+export function AlanKutulari({ l, bolumler, ek, dar, setDar, bilgi: aciklama }: {
+  l: Alan[]; bolumler: string[]; ek?: (ara: (x: string) => boolean) => EkKutu[]; dar: string[]; setDar: (v: string[]) => void; bilgi: (id: string) => { soru: string; icerik: React.ReactNode } | undefined;
 }) {
   const [q, setQ] = useState('');
   /** açıklaması görünen alan */
@@ -34682,7 +34682,7 @@ export function AlanKutulari({ l, bolumler, baslikli, ek, dar, setDar, bilgi: ac
         <input type="search" className="alan-ara" placeholder="Alan ara…" aria-label="Alan ara" value={q} onChange={(e) => setQ(e.target.value)} />
         {!!gorunen.length && <button onClick={() => setDar(hepsiDar ? dar.filter((x) => !gorunen.includes(x)) : [...new Set([...dar, ...gorunen])])}><Ikon ad={hepsiDar ? 'hepsiAc' : 'hepsiDar'} />{hepsiDar ? 'Hepsini aç' : 'Hepsini daralt'}</button>}
       </div>
-      {baslikli ? uyan.map((x) => <section key={x.b} className="alan-bolum"><h4>{x.b}</h4><Mozaik enAz={210}>{x.l.map(kutu)}</Mozaik></section>) : <Mozaik enAz={210}>{[...uyan.flatMap((x) => x.l.map(kutu)), ...ekler.map(ekKutu)]}</Mozaik>}
+      <Mozaik enAz={210}>{[...uyan.flatMap((x) => x.l.map(kutu)), ...ekler.map(ekKutu)]}</Mozaik>
       {!gorunen.length && <div className="muted small pad">Alan yok</div>}
     </>
   );
@@ -35865,7 +35865,6 @@ input[type=search] { padding-left: 28px; background: #fff url("data:image/svg+xm
 .user .kisi { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ifadelerde arama */
-.alan-bolum + .alan-bolum { margin-top: 14px; } .alan-bolum h4 { margin: 0 0 6px; color: #3e4c59; }
 .arama { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; }
 .arama-ust { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 14px; border-bottom: 1px solid #dde3ea; }
 .arama-q { flex: 0 1 300px; min-width: 160px; }
@@ -35878,6 +35877,8 @@ input[type=search] { padding-left: 28px; background: #fff url("data:image/svg+xm
 .arama-yer { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; } .arama-yer i { font-style: normal; }
 .arama-dugme { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .arama-not { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: #52606d; }
+.kutu-ad .daralt { min-width: 0; } .kutu-ad .daralt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kutu-ad > .muted { flex: none; }
+.liste-kutusu .msel-head { min-height: 38px; } .liste-kutusu .msel-head > .kucuk:disabled { display: none; }
 
 <<<<<<<<<< BUNDLE END: web/src/styles.css >>>>>>>>>>
 

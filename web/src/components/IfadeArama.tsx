@@ -136,7 +136,7 @@ export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: P
       <Cubuk
         l={l} yazili={[{ ad: 'İfadede', yazi: tirnakli(simdi.q), kaldir: () => setD((x) => metinYaz({ ...x, metin: undefined }, '')) }]} temizle={() => setD(temizle)} onPencere={setPencere} onAlan={setAcikAlan}
         geri={d.geri.length ? () => setD(geriAl) : undefined} ileri={d.ileri.length ? () => setD(ileriAl) : undefined}
-        pencere={<AlanKutulari l={l} bolumler={ARAMA_BOLUMLERI} baslikli dar={dar} setDar={(v) => (setDar(v), localStorage.setItem(DAR, JSON.stringify(v)))} bilgi={(id) => { const a = ARAMA_ALANI.get(id)?.aciklama; return a ? { soru: a, icerik: a } : undefined; }} />}
+        pencere={<AlanKutulari l={l} bolumler={ARAMA_BOLUMLERI} dar={dar} setDar={(v) => (setDar(v), localStorage.setItem(DAR, JSON.stringify(v)))} bilgi={(id) => { const a = ARAMA_ALANI.get(id)?.aciklama; return a ? { soru: a, icerik: a } : undefined; }} />}
       />
       <div className="arama" aria-busy={bekliyor}>
         <div className="arama-ust">
