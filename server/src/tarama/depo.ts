@@ -35,8 +35,10 @@ function yol(dir: string, klasor: string, id: string) {
 export const appYolu = (dir: string, id: string) => yol(dir, 'app', id);
 /** hesaplanmış denetim sonucu; silinirse yeniden hesaplanır */
 export const sonucYolu = (dir: string, id: string) => yol(dir, 'sonuc', id);
+/** ifade arama ekranının kaynağı, sonuçla birlikte yazılır */
+export const kullanimYolu = (dir: string, id: string) => yol(dir, 'kullanim', id);
 
-/** <dataDir>/<ortam>/app/<id>.json, sonuc/<id>.json ve kararlar.json */
+/** <dataDir>/<ortam>/app/<id>.json, kullanim/<id>.json, sonuc/<id>.json ve kararlar.json */
 export class Depo {
   constructor(readonly dir: string) {}
   idler(): string[] {
@@ -55,7 +57,7 @@ export class Depo {
     jsonYaz(appYolu(this.dir, id), k);
   }
   sil(id: string) {
-    for (const f of [appYolu, sonucYolu]) fs.rmSync(f(this.dir, id), { force: true });
+    for (const f of [appYolu, sonucYolu, kullanimYolu]) fs.rmSync(f(this.dir, id), { force: true });
   }
   kararlar(): Kararlar {
     return jsonOku<Kararlar>(path.join(this.dir, 'kararlar.json')) ?? {};

@@ -1,9 +1,10 @@
 import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import { kullanimCikar } from '../ifade/kullanim';
 import { denetle, type DenetimCiktisi } from '../kural/denetle';
 import type { AppIcerik, DenetimAyari, HamNesne, Sonuc } from '../tipler';
-import { appYolu, metinYaz, sonucYolu, type Kayit, KAYIT_SURUMU, jsonOku } from './depo';
+import { appYolu, kullanimYolu, metinYaz, sonucYolu, type Kayit, KAYIT_SURUMU, jsonOku } from './depo';
 
 export interface Deneme {
   ifade: string;
@@ -35,15 +36,17 @@ const KOD = (() => {
   return h.digest('base64url').slice(0, 12);
 })();
 
+/** Diskteki sonucun hangi okumaya, ayara ve koda ait olduğu */
+export const sonucAnahtari = (okundu: string, ayar: DenetimAyari) => JSON.stringify([KOD, KAYIT_SURUMU, okundu, ayar]);
+
 /** Diskteki sonuç geçerliyse onu, değilse yeni hesaplananı JSON olarak verir. undefined: app'in kaydı yok */
 export function calistir(is: Is): string | undefined {
-  const anahtar = (okundu: string) => JSON.stringify([KOD, KAYIT_SURUMU, okundu, is.ayar]);
   const dosya = sonucYolu(is.dir, is.id);
   if (!is.dene) {
     try {
       const x = fs.readFileSync(dosya, 'utf8');
       const n = x.indexOf('\n');
-      if (n > 0 && x.slice(0, n) === anahtar(is.okundu)) return x.slice(n + 1);
+      if (n > 0 && x.slice(0, n) === sonucAnahtari(is.okundu, is.ayar) && fs.existsSync(kullanimYolu(is.dir, is.id))) return x.slice(n + 1);
     } catch {
       /* henüz hesaplanmamış */
     }
@@ -61,7 +64,9 @@ export function calistir(is: Is): string | undefined {
   const json = JSON.stringify(s);
   if (!is.dene) {
     try {
-      metinYaz(dosya, `${anahtar(k.okundu)}\n${json}`);
+      const anahtar = sonucAnahtari(k.okundu, is.ayar);
+      metinYaz(kullanimYolu(is.dir, is.id), `${anahtar}\n${JSON.stringify(kullanimCikar(ic, c))}`);
+      metinYaz(dosya, `${anahtar}\n${json}`);
     } catch {
       /* disk dolu ya da kilitli: sonuç yine döner, sonraki açılışta yeniden hesaplanır */
     }

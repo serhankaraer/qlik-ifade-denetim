@@ -189,6 +189,30 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 ![Hata vermeden yanlış rakam üreten ifadeler](docs/09-gizli-hatalar.png)
 ![Kural rehberi](docs/10-kural-rehberi.png)
 
+## İfadelerde arama (1.19)
+
+Üst çubuktaki **İfadelerde ara** düğmesi, kullanıcının gördüğü bütün app'lerin ifadelerinde arama ekranını açar. Arama yazıda değil ayrıştırılmış ifadededir: "Match kaç yerde 4 parametreyle kullanılmış", "hangi set koşulları dinamik", "Sum içinde If geçen ama Aggr geçmeyen ifadeler" gibi sorulara yanıt verir.
+
+![İfadelerde arama](docs/17-ifadelerde-arama.png)
+
+- **Satırlar:** *Fonksiyon kullanımları* görünümünde her satır bir fonksiyonun tek kullanımıdır (`Sum(If(Match(...)))` üç satırdır). *Set koşulları* görünümünde her satır set analysis içindeki tek koşuldur (`Yil={2025}`). İki görünüm aynı seçimleri paylaşır.
+- **Süzgeçler:** fonksiyon, parametre, içerik, set analysis, set koşulu, aynı ifadede, yer ve app bölümleri. Değerlerin yanında kaç kez geçtikleri yazar; her seçim öteki alanların değerlerini ve sayılarını günceller. 200'den çok değeri olan listede en sık geçenler görünür, kalanı arama kutusuyla bulunur. Alan tanımları: `server/src/ifade/arama-alanlari.ts`.
+- **Aynı ifadede:** "Şunların hepsi geçsin" ve "Şunlar geçmesin" ifadenin bütününe bakar, fonksiyonların iç içe olması gerekmez.
+- **Birden çok set koşulu seçimi** aynı koşulda aranır: alan `Yil`, tür `Dinamik` seçilince Yil koşulu dinamik olan fonksiyonlar gelir.
+
+Neyin nasıl sayıldığı:
+
+- Yorumlar hiçbir aramada çıkmaz.
+- Değişkenin ve ana öğenin içindeki fonksiyonlar tanımında bir kez sayılır, yanında kaç ifadede ve nesnede kullanıldığı yazar. Değişkenden gelen set koşulu, fonksiyon ararken kullanıldığı fonksiyonda da bulunur. Tanımı tek başına okunamayan değişkenin içi kullanıldığı yerde sayılır.
+- `$(=…)` ile seçilen metinler (`$(=If(x,'Sum(A)','Sum(B)'))`) ayrıştırılır, *Yazıldığı yer* alanında "Metin içinden" görünür. `$()` dışındaki tırnaklı metin ifade sayılmaz, Qlik de çalıştırmaz.
+- Metni çalışırken üretilen ve ayrıştırılamayan ifadeler ekranın üstünde sayılır; sayılar onlar için eksiktir.
+- Fonksiyonu olmayan ifadeler ve düz alan boyutları "(fonksiyon yok)" satırıdır; alan ve değişken aramasında bulunurlar.
+- "Bulgusu var" süzgeci bilinçli işaretlenen bulguları da bulgu sayar.
+
+Dizin denetimle birlikte diske yazılır (`kullanim/<app>.json`), ilk aramada belleğe alınır ve 30 dakika aranmayınca bırakılır. Üretilmiş 300 app, 52 bin ifade ve 315 bin kullanımda ilk açılış yaklaşık 3 sn, sonraki aramalar 0,1-0,4 sn, açık süzgeç kutularının tamamı 0,7 sn sürdü; bellek yaklaşık 400 MB. Süre kullanım sayısıyla orantılı artar. 1.19'a geçince bütün app'ler diskteki kayıttan bir kez yeniden denetlenir, Qlik'e gidilmez.
+
+`Sum(If(*, *))` gibi kalıpla arama henüz yoktur.
+
 ## Kuralların çalışma biçimi
 
 İfade önce ağaca çevrilir, kurallar ağaca bakar; metin araması yapılmaz. `$(vDegisken)` içeriği açılır, ekranda hem açılmış hem yazıldığı hali görünür. İfade uzunluğu kuralı yoktur.

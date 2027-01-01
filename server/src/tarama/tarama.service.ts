@@ -7,8 +7,9 @@ import { KURAL, SINIF } from '../kural/katalog';
 import { QlikKaynagi } from '../qlik/engine';
 import type { AppKaydi, Kaynak } from '../qlik/kaynak';
 import { MockKaynak } from '../qlik/mock';
-import type { AdayApp, AppListesi, AppOzet, AramaDizini, AramaNesnesi, DenetimAyari, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
+import type { AdayApp, AppListesi, AppOzet, AramaDizini, AramaNesnesi, DenetimAyari, IfadeAramaIstegi, IfadeAramaSonucu, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
 import { esle, gorunum, isaretKaldir, isaretKoy, kararla, type AppKararlari } from './isaret';
+import { Arayici } from './arayici';
 import { Denetci } from './denetci';
 import type { Deneme, HamSonuc } from './denetim-isi';
 import { ayarOku, ayarYaz, Depo, KAYIT_SURUMU, type Kararlar, type Kayit } from './depo';
@@ -82,6 +83,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('Tarama');
   private readonly ortamlar = new Map<string, OrtamDurumu>();
   private readonly denetci = new Denetci();
+  private readonly arayici = new Arayici();
   private ayar: DenetimAyari;
   private kapandi = false;
 
@@ -115,7 +117,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy() {
     this.kapandi = true;
     for (const st of this.ortamlar.values()) clearTimeout(st.zamanlayici);
-    await this.denetci.kapat();
+    await Promise.all([this.denetci.kapat(), this.arayici.kapat()]);
   }
   private kur(st: OrtamDurumu) {
     const d = st.cfg.tarama.dakika;
@@ -307,6 +309,12 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     const appler: AramaDizini['appler'] = {};
     for (const d of this.st(ortam).appler.values()) if (d.arama?.length && gorur(this.appOzeti(d))) appler[d.kayit.id] = d.arama;
     return { appler };
+  }
+  /** İfadelerde arama: yalnız kullanıcının gördüğü app'lere bakılır, değer listeleri de onlardan gelir */
+  ifadeAra(ortam: string, gorur: Gorur, istek: IfadeAramaIstegi): Promise<IfadeAramaSonucu> {
+    const o = this.st(ortam);
+    const appler = [...o.appler.values()].map((d) => this.appOzeti(d)).filter(gorur).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).map(({ id, ad, stream, sahip, degistiren, okundu }) => ({ id, ad, stream, sahip, degistiren, okundu }));
+    return this.arayici.ara({ dir: o.depo.dir, ayar: this.ayar, appler, istek });
   }
   app(ortam: string, id: string, gorur: Gorur): AppOzet | undefined {
     const d = this.st(ortam).appler.get(id);

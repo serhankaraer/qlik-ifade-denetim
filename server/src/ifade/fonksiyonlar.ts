@@ -45,3 +45,51 @@ export const ESKI: Record<string, string> = {
   vrank: 'Rank', year2date: 'YearToDate', wildmatch5: 'WildMatch', color: 'RGB ya da ColorMix1',
   qliktechblue: 'RGB(8,18,90)', qliktechgray: 'RGB(158,148,137)', qlikviewversion: 'EngineVersion', productversion: 'EngineVersion', qvuser: 'OSUser',
 };
+
+/** Ekranda görünen yazımlar (Qlik belgelerindeki gibi); listede olmayan fonksiyon ifadede yazıldığı gibi görünür */
+const YAZIMLAR = `Sum Min Max Only Mode FirstSortedValue Count NumericCount TextCount NullCount MissingCount Avg Median Fractile FractileExc StDev StErr StEyx Correl Skew
+  Kurtosis Concat MinString MaxString IRR XIRR NPV XNPV Aggr If Pick Match MixMatch WildMatch Class Alt Coalesce Null IsNull EmptyIsNull Dual ValueList ValueLoop
+  SubField Left Mid Right Replace Trim LTrim RTrim Upper Lower Capitalize Index TextBetween KeepChar PurgeChar Len Repeat FindOneOf SubStringCount Chr Ord ApplyCodepage Evaluate
+  Year Month Day Week WeekDay WeekYear Hour Minute Second MonthName MonthStart MonthEnd MonthsName MonthsStart MonthsEnd YearName YearStart YearEnd QuarterName QuarterStart
+  QuarterEnd WeekName WeekStart WeekEnd DayName DayStart DayEnd DayNumberOfQuarter DayNumberOfYear InYear InYearToDate InQuarter InQuarterToDate InMonth InMonthToDate InMonths
+  InMonthsToDate InWeek InWeekToDate InLunarWeek InLunarWeekToDate InDay InDayToTime YearToDate AddMonths AddYears NetWorkDays FirstWorkDate LastWorkDate Age LunarWeekStart
+  LunarWeekEnd LunarWeekName SetDateYear SetDateYearMonth MakeDate MakeWeekDate MakeTime TimeZone ConvertToLocalTime Today Now UTC LocalTime GMT ReloadTime
+  Num Num# Date Date# Time Time# Timestamp Timestamp# Interval Interval# Money Money# Text IsNum IsText
+  Above Below Top Bottom Before After First Last RowNo ColumnNo NoOfRows NoOfColumns Column Dimensionality SecondaryDimensionality Rank HRank VRank
+  RangeMax RangeMaxString RangeMin RangeMinString RangeMode RangeOnly RangeSum RangeCount RangeMissingCount RangeNullCount RangeNumericCount RangeTextCount RangeAvg RangeCorrel
+  RangeFractile RangeKurtosis RangeSkew RangeStDev RangeIRR RangeNPV RangeXIRR RangeXNPV NumSum NumAvg NumCount NumMax NumMin
+  RGB ARGB HSL ColorMix1 ColorMix2 ColorMapHue ColorMapJet SysColor Color Red Green Blue Gray LightGray DarkGray LightRed LightGreen LightBlue Cyan LightCyan Magenta LightMagenta Yellow
+  Black White Brown
+  GetSelectedCount GetPossibleCount GetExcludedCount GetAlternativeCount GetNotSelectedCount GetFieldSelections GetCurrentSelections GetCurrentField GetActiveSheetId GetObjectField GetObjectDimension GetObjectMeasure ObjectId StateName
+  FieldValueCount FieldIndex FieldValue OSUser DocumentTitle DocumentName DocumentPath EngineVersion ProductVersion ComputerName InObject ClientPlatform GetRegistryString IsPartialReload Author
+  Round Floor Ceil Frac Fabs Mod Div Even Odd Sign Sqrt Sqr Pow Exp Log Log10 Exp10 Sin Cos Tan ASin ACos ATan ATan2 Fact Combin Permut Rand Pi E True False BitCount
+  Hash128 Hash160 Hash256 JsonGet JsonSet ExtractRegEx MatchRegEx ReplaceRegEx IndexRegEx CountRegEx SubFieldRegEx IsRegEx IsJson LevenshteinDist
+  GeoAggrGeometry GeoBoundingBox GeoCountVertex GeoGetBoundingBox GeoGetPolygonCenter GeoInvProjectGeometry GeoMakePoint GeoProject GeoProjectGeometry GeoReduceGeometry
+  KMeans2D KMeansND KMeansCentroid2D KMeansCentroidND STL_Trend STL_Seasonal STL_Residual NormDist NormInv ChiDist ChiInv TDist TInv FDist FInv BlackAndSchole FV nPer Pmt PV Rate
+  ApplyMap Exists Peek Previous Lookup RecNo IterNo AutoNumber`;
+const YAZIM = new Map(YAZIMLAR.trim().split(/\s+/).map((x) => [x.toLowerCase(), x]));
+export const fnYazimi = (ad: string) => YAZIM.get(ad.toLowerCase());
+/** Qlik'in bildiği fonksiyon mu */
+export const fnBilinir = (ad: string) => YAZIM.has(ad) || TOPLAM.has(ad) || DESEN.has(ad) || YALNIZ_SCRIPT.has(ad) || ad in ESKI;
+
+const KOSULLU = k('if pick match mixmatch wildmatch wildmatch5 class alt coalesce null isnull emptyisnull');
+const BICIM = k('num date time timestamp interval money text dual isnum istext');
+const ZAMAN = k('today now utc localtime gmt reloadtime maketime');
+const KONUM = k('rowno columnno noofrows noofcolumns column dimensionality secondarydimensionality rank hrank vrank');
+const SAYISAL = k('round floor ceil frac fabs mod div even odd sign sqrt sqr pow exp log log10 exp10 sin cos tan asin acos atan atan2 fact combin permut rand pi e true false bitcount');
+const RENKLER = /^(light|dark)?(red|green|blue|gray|cyan|magenta|yellow|black|white|brown)$|^color$/;
+/** Arama ekranındaki fonksiyon türü */
+export function fnTuru(ad: string): string {
+  if (ad === 'aggr') return 'Aggr';
+  if (TOPLAM.has(ad)) return 'Toplama';
+  if (KOSULLU.has(ad)) return 'Koşul ve seçme';
+  if (RANGE.has(ad)) return 'Range';
+  if (SATIRLAR_ARASI.has(ad) || KONUM.has(ad)) return 'Satırlar arası ve konum';
+  if (TARIH.has(ad) || ZAMAN.has(ad)) return 'Tarih ve zaman';
+  if (BICIM.has(ad) || TUR_CEVIRME.has(ad)) return 'Biçim ve tür çevirme';
+  if (METIN.has(ad) || DESEN.has(ad) || ad === 'chr' || ad === 'ord') return 'Metin';
+  if (RENK.has(ad) || RENKLER.test(ad)) return 'Renk';
+  if (SECIM.has(ad) || ALAN_BILGI.has(ad)) return 'Seçim ve alan';
+  if (SAYISAL.has(ad)) return 'Sayı';
+  return fnBilinir(ad) ? 'Diğer' : 'Bilinmeyen ad';
+}

@@ -1,7 +1,7 @@
 # qlik-ifade-denetim bundle
 #
 # Geri açmak için: node unbundle.js qlik-ifade-denetim.bundle.txt [hedef-klasör]
-# 117 dosya
+# 127 dosya
 
 <<<<<<<<<< BUNDLE FILE: .gitignore >>>>>>>>>>
 node_modules
@@ -10074,13 +10074,13 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package-lock.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "qlik-ifade-denetim",
-      "version": "1.18.0",
+      "version": "1.19.0",
       "license": "UNLICENSED",
       "workspaces": [
         "web",
@@ -16902,7 +16902,7 @@ function askHidden(q) {
     },
     "server": {
       "name": "qid-server",
-      "version": "1.18.0",
+      "version": "1.19.0",
       "dependencies": {
         "@nestjs/common": "^11.2.12",
         "@nestjs/core": "^11.2.12",
@@ -16950,7 +16950,7 @@ function askHidden(q) {
     },
     "web": {
       "name": "qid-web",
-      "version": "1.18.0",
+      "version": "1.19.0",
       "dependencies": {
         "react": "^19.3.1",
         "react-dom": "^19.3.1"
@@ -17709,7 +17709,7 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "private": true,
   "description": "Qlik Sense app'lerindeki ifadeleri veri yüklemeden okur, ayrıştırır ve 100 kuralla denetler",
   "license": "UNLICENSED",
@@ -17919,6 +17919,30 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 ![Bilinçliler ve onay](docs/08-bilincliler.png)
 ![Hata vermeden yanlış rakam üreten ifadeler](docs/09-gizli-hatalar.png)
 ![Kural rehberi](docs/10-kural-rehberi.png)
+
+## İfadelerde arama (1.19)
+
+Üst çubuktaki **İfadelerde ara** düğmesi, kullanıcının gördüğü bütün app'lerin ifadelerinde arama ekranını açar. Arama yazıda değil ayrıştırılmış ifadededir: "Match kaç yerde 4 parametreyle kullanılmış", "hangi set koşulları dinamik", "Sum içinde If geçen ama Aggr geçmeyen ifadeler" gibi sorulara yanıt verir.
+
+![İfadelerde arama](docs/17-ifadelerde-arama.png)
+
+- **Satırlar:** *Fonksiyon kullanımları* görünümünde her satır bir fonksiyonun tek kullanımıdır (`Sum(If(Match(...)))` üç satırdır). *Set koşulları* görünümünde her satır set analysis içindeki tek koşuldur (`Yil={2025}`). İki görünüm aynı seçimleri paylaşır.
+- **Süzgeçler:** fonksiyon, parametre, içerik, set analysis, set koşulu, aynı ifadede, yer ve app bölümleri. Değerlerin yanında kaç kez geçtikleri yazar; her seçim öteki alanların değerlerini ve sayılarını günceller. 200'den çok değeri olan listede en sık geçenler görünür, kalanı arama kutusuyla bulunur. Alan tanımları: `server/src/ifade/arama-alanlari.ts`.
+- **Aynı ifadede:** "Şunların hepsi geçsin" ve "Şunlar geçmesin" ifadenin bütününe bakar, fonksiyonların iç içe olması gerekmez.
+- **Birden çok set koşulu seçimi** aynı koşulda aranır: alan `Yil`, tür `Dinamik` seçilince Yil koşulu dinamik olan fonksiyonlar gelir.
+
+Neyin nasıl sayıldığı:
+
+- Yorumlar hiçbir aramada çıkmaz.
+- Değişkenin ve ana öğenin içindeki fonksiyonlar tanımında bir kez sayılır, yanında kaç ifadede ve nesnede kullanıldığı yazar. Değişkenden gelen set koşulu, fonksiyon ararken kullanıldığı fonksiyonda da bulunur. Tanımı tek başına okunamayan değişkenin içi kullanıldığı yerde sayılır.
+- `$(=…)` ile seçilen metinler (`$(=If(x,'Sum(A)','Sum(B)'))`) ayrıştırılır, *Yazıldığı yer* alanında "Metin içinden" görünür. `$()` dışındaki tırnaklı metin ifade sayılmaz, Qlik de çalıştırmaz.
+- Metni çalışırken üretilen ve ayrıştırılamayan ifadeler ekranın üstünde sayılır; sayılar onlar için eksiktir.
+- Fonksiyonu olmayan ifadeler ve düz alan boyutları "(fonksiyon yok)" satırıdır; alan ve değişken aramasında bulunurlar.
+- "Bulgusu var" süzgeci bilinçli işaretlenen bulguları da bulgu sayar.
+
+Dizin denetimle birlikte diske yazılır (`kullanim/<app>.json`), ilk aramada belleğe alınır ve 30 dakika aranmayınca bırakılır. Üretilmiş 300 app, 52 bin ifade ve 315 bin kullanımda ilk açılış yaklaşık 3 sn, sonraki aramalar 0,1-0,4 sn, açık süzgeç kutularının tamamı 0,7 sn sürdü; bellek yaklaşık 400 MB. Süre kullanım sayısıyla orantılı artar. 1.19'a geçince bütün app'ler diskteki kayıttan bir kez yeniden denetlenir, Qlik'e gidilmez.
+
+`Sum(If(*, *))` gibi kalıpla arama henüz yoktur.
 
 ## Kuralların çalışma biçimi
 
@@ -18180,7 +18204,7 @@ QMC > Certificates > Export (Platform-independent PEM, şifresiz) ile alınan `r
 <<<<<<<<<< BUNDLE FILE: server/package.json >>>>>>>>>>
 {
   "name": "qid-server",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "private": true,
   "description": "qlik-ifade-denetim backend: app'leri veri yüklemeden okur, ifadeleri denetler, arayüzü sunar (NestJS)",
   "scripts": {
@@ -18246,9 +18270,10 @@ import { parseCookies, SessionSigner } from '../auth/session';
 import type { AppConfig } from '../config';
 import { VARSAYILAN_AYAR } from '../kural/denetle';
 import { kanitOku } from '../kural/kanit';
+import { ARAMA_ALANI } from '../ifade/arama-alanlari';
 import { KURAL, KURALLAR, SINIF } from '../kural/katalog';
 import { APP_CONFIG, TaramaService, type Gorur } from '../tarama/tarama.service';
-import type { AppOzet, AppYetkisi, Sonuc } from '../tipler';
+import type { AppOzet, AppYetkisi, IfadeAramaIstegi, Sonuc } from '../tipler';
 
 interface Kim {
   user: string;
@@ -18382,6 +18407,13 @@ export class DenetimController {
     return this.gonder(req, res, this.tarama.arama(o, this.gorur(k, o)));
   }
 
+  @Post('ifade-ara')
+  async ifadeAra(@Req() req: Request, @Res() res: Response, @Body() b: Record<string, unknown>) {
+    const k = await this.kim(req, typeof b?.ortam === 'string' ? b.ortam : undefined);
+    const o = this.ortam(k, typeof b?.ortam === 'string' ? b.ortam : undefined);
+    return this.gonder(req, res, await this.tarama.ifadeAra(o, this.gorur(k, o), aramaIstegi(b ?? {})));
+  }
+
   private async sonuc(k: Kim, ortam: string | undefined, app: string): Promise<Sonuc> {
     const o = this.ortam(k, ortam);
     const s = await this.tarama.sonuc(o, this.appId(k, o, app));
@@ -18482,6 +18514,20 @@ export class DenetimController {
   health() {
     return { ok: true };
   }
+}
+
+/** Dışarıdan gelen aramayı doğrular; bilinmeyen alan ve fazla değer atılır */
+function aramaIstegi(b: Record<string, unknown>): IfadeAramaIstegi {
+  const yazi = (x: unknown) => (typeof x === 'string' ? x.slice(0, 500) : undefined);
+  const alanlar = (x: unknown) => Object.entries(x && typeof x === 'object' ? x : {}).filter(([id]) => ARAMA_ALANI.has(id));
+  const metinler = (x: unknown) => (Array.isArray(x) ? x : []).filter((y): y is string => typeof y === 'string').slice(0, 500);
+  const son = b.son as { alan?: unknown; deger?: unknown } | undefined;
+  const alan = yazi(son?.alan);
+  return {
+    gorunum: b.gorunum === 'kosul' ? 'kosul' : 'fn', secim: Object.fromEntries(alanlar(b.secim).map(([id, v]) => [id, metinler(v)])), q: yazi(b.q), alanlar: metinler(b.alanlar),
+    ara: Object.fromEntries(alanlar(b.ara).map(([id, v]) => [id, yazi(v) ?? ''])), bas: Number(b.bas) || 0, enCok: typeof b.enCok === 'number' ? b.enCok : undefined,
+    son: alan && ARAMA_ALANI.has(alan) && typeof son?.deger === 'string' ? { alan, deger: son.deger } : undefined,
+  };
 }
 
 <<<<<<<<<< BUNDLE END: server/src/api/denetim.controller.ts >>>>>>>>>>
@@ -19337,6 +19383,97 @@ export function kes(x: string, n = 60) {
 
 <<<<<<<<<< BUNDLE END: server/src/ifade/agac.ts >>>>>>>>>>
 
+<<<<<<<<<< BUNDLE FILE: server/src/ifade/arama-alanlari.ts >>>>>>>>>>
+/** İfade arama ekranının süzgeç alanları: sunucu sayar, arayüz gösterir (tek kaynak) */
+export type AramaBolumu = 'Fonksiyon' | 'Parametre' | 'İçerik' | 'Set analysis' | 'Set koşulu' | 'Aynı ifadede' | 'Yer' | 'App';
+/** app, ifade: satırın bulunduğu yer · fn: fonksiyon kullanımı · kosul: set analysis içindeki tek koşul */
+export type AramaSeviyesi = 'app' | 'ifade' | 'fn' | 'kosul';
+export interface AramaAlani {
+  id: string;
+  ad: string;
+  bolum: AramaBolumu;
+  seviye: AramaSeviyesi;
+  /** bir satırda birden çok değeri olabilir */
+  coklu?: true;
+  /** hepsi: seçilenlerin tümü geçmeli · hic: seçilenlerin hiçbiri geçmemeli. Yoksa seçilenlerden biri yeter */
+  kip?: 'hepsi' | 'hic';
+  aciklama?: string;
+  /** değerler sayı sırasıyla */
+  sayi?: true;
+}
+const alan = (bolum: AramaBolumu, seviye: AramaSeviyesi, l: [id: string, ad: string, ek?: Partial<AramaAlani>][]): AramaAlani[] => l.map(([id, ad, ek]) => ({ id, ad, bolum, seviye, ...ek }));
+const coklu = true as const;
+
+export const ARAMA_ALANLARI: AramaAlani[] = [
+  ...alan('Fonksiyon', 'fn', [
+    ['fn', 'Fonksiyon'],
+    ['tur', 'Fonksiyon türü'],
+    ['nit', 'Niteleyici', { coklu, aciklama: 'distinct, total gibi sözcükler; parametre sayısına girmez' }],
+    ['derin', 'Derinlik', { sayi: true, aciklama: '1: en dıştaki fonksiyon' }],
+    ['dis', 'Dışındaki fonksiyon', { coklu, aciklama: 'Fonksiyonu saran bütün fonksiyonlar, yalnız bir üstteki değil' }],
+    ['ic', 'İçindeki fonksiyon', { coklu, aciklama: 'Her derinlikte; değişkenden gelenler de sayılır' }],
+    ['kaynak', 'Yazıldığı yer', { aciklama: 'Doğrudan, $(=…) açılımında, $(=…) ile seçilen metinde ya da set içindeki aramada' }],
+  ]),
+  ...alan('Parametre', 'fn', [
+    ['psay', 'Parametre sayısı', { sayi: true, aciklama: 'Set ifadesi ve niteleyiciler sayılmaz' }],
+    ...[1, 2, 3, 4].flatMap((n): [string, string, Partial<AramaAlani>?][] => [
+      [`p${n}`, n < 4 ? `${n}. parametre` : '4. ve sonraki parametreler', n < 4 ? {} : { coklu }],
+      [`p${n}t`, n < 4 ? `${n}. parametrenin türü` : '4. ve sonrakilerin türü', n < 4 ? {} : { coklu }],
+    ]),
+  ]),
+  ...alan('İçerik', 'fn', [
+    ['alan', 'Parantezindeki alan', { coklu, aciklama: 'Set koşulundaki alanlar Set koşulu bölümündedir' }],
+    ['degisken', 'Parantezindeki değişken', { coklu }],
+  ]),
+  ...alan('Set analysis', 'fn', [
+    ['set', 'Set ifadesi'],
+    ['kume', 'Küme sayısı', { sayi: true, aciklama: '{<…>+<…>} iki kümedir' }],
+    ['kumeop', 'Kümeler arası işleç', { coklu }],
+    ['kimlik', 'Set tanımlayıcısı', { coklu, aciklama: '$, 1, yer imi ya da alternatif durum' }],
+    ['kosulsay', 'Koşul sayısı', { sayi: true, aciklama: 'Kaldırılan seçimler de sayılır' }],
+    ['kaldirsay', 'Kaldırılan seçim sayısı', { sayi: true, aciklama: '<Alan=> biçimindeki koşullar' }],
+  ]),
+  ...alan('Set koşulu', 'kosul', [
+    ['kalan', 'Koşulun alanı'],
+    ['kop', 'Koşul işleci'],
+    ['ktur', 'Statik / dinamik', { aciklama: 'Dinamik: değeri $ açılımından, başka alandan, P(), E() ya da hesaplamalı aramadan gelir' }],
+    ['kdtur', 'Değer türü', { coklu }],
+    ['kyazim', 'Değerin yazımı', { coklu, aciklama: "'tek tırnak' birebir metin, \"çift tırnak\" aramadır" }],
+    ['kdsay', 'Değer sayısı', { sayi: true }],
+    ['kdeger', 'Değer', { coklu, aciklama: 'İfadede yazan değer; alanın verisi okunmaz' }],
+    ['kic', 'Koşulun yeri'],
+  ]),
+  ...alan('Aynı ifadede', 'ifade', [
+    ['birlikte', 'Şunların hepsi geçsin', { coklu, kip: 'hepsi', aciklama: 'Seçilen fonksiyonların tümü aynı ifadede geçer, iç içe olmaları gerekmez' }],
+    ['haric', 'Şunlar geçmesin', { coklu, kip: 'hic' }],
+    ['ealan', 'Geçen alan', { coklu, aciklama: 'Fonksiyon dışında ve set koşulunda yazılanlar da' }],
+    ['edegisken', 'Geçen değişken', { coklu, aciklama: 'Başka değişkenin içinden gelenler de' }],
+  ]),
+  ...alan('Yer', 'ifade', [
+    ['yer', 'İfadenin yeri'],
+    ['tip', 'Nesne tipi'],
+    ['sayfa', 'Sayfa'],
+    ['durum', 'Ayrıştırma durumu'],
+    ['bulgu', 'Bulgusu var mı'],
+    ['kural', 'Hata türü', { coklu }],
+  ]),
+  ...alan('App', 'app', [
+    ['stream', 'Stream'],
+    ['app', 'App'],
+    ['sahip', 'Sahip'],
+    ['degistiren', 'Son değiştiren'],
+  ]),
+];
+export const ARAMA_ALANI = new Map(ARAMA_ALANLARI.map((a) => [a.id, a]));
+/** Aynı adı taşıyan alanların değerleri ortaktır */
+export const ARAMA_BOLUMLERI = [...new Set(ARAMA_ALANLARI.map((a) => a.bolum))];
+/** Fonksiyonu olmayan ifadenin satırı */
+export const FN_YOK = '(fonksiyon yok)';
+/** {<…>} fonksiyonun içinde değil: {<…>} Sum(X) ya da yalnız set parçası tutan değişken */
+export const DIS_SET = '(fonksiyon dışı set)';
+
+<<<<<<<<<< BUNDLE END: server/src/ifade/arama-alanlari.ts >>>>>>>>>>
+
 <<<<<<<<<< BUNDLE FILE: server/src/ifade/ayristir.ts >>>>>>>>>>
 import { AyristirmaHatasi, sozcukler, type Sozcuk } from './sozcuk';
 
@@ -20016,7 +20153,600 @@ export const ESKI: Record<string, string> = {
   qliktechblue: 'RGB(8,18,90)', qliktechgray: 'RGB(158,148,137)', qlikviewversion: 'EngineVersion', productversion: 'EngineVersion', qvuser: 'OSUser',
 };
 
+/** Ekranda görünen yazımlar (Qlik belgelerindeki gibi); listede olmayan fonksiyon ifadede yazıldığı gibi görünür */
+const YAZIMLAR = `Sum Min Max Only Mode FirstSortedValue Count NumericCount TextCount NullCount MissingCount Avg Median Fractile FractileExc StDev StErr StEyx Correl Skew
+  Kurtosis Concat MinString MaxString IRR XIRR NPV XNPV Aggr If Pick Match MixMatch WildMatch Class Alt Coalesce Null IsNull EmptyIsNull Dual ValueList ValueLoop
+  SubField Left Mid Right Replace Trim LTrim RTrim Upper Lower Capitalize Index TextBetween KeepChar PurgeChar Len Repeat FindOneOf SubStringCount Chr Ord ApplyCodepage Evaluate
+  Year Month Day Week WeekDay WeekYear Hour Minute Second MonthName MonthStart MonthEnd MonthsName MonthsStart MonthsEnd YearName YearStart YearEnd QuarterName QuarterStart
+  QuarterEnd WeekName WeekStart WeekEnd DayName DayStart DayEnd DayNumberOfQuarter DayNumberOfYear InYear InYearToDate InQuarter InQuarterToDate InMonth InMonthToDate InMonths
+  InMonthsToDate InWeek InWeekToDate InLunarWeek InLunarWeekToDate InDay InDayToTime YearToDate AddMonths AddYears NetWorkDays FirstWorkDate LastWorkDate Age LunarWeekStart
+  LunarWeekEnd LunarWeekName SetDateYear SetDateYearMonth MakeDate MakeWeekDate MakeTime TimeZone ConvertToLocalTime Today Now UTC LocalTime GMT ReloadTime
+  Num Num# Date Date# Time Time# Timestamp Timestamp# Interval Interval# Money Money# Text IsNum IsText
+  Above Below Top Bottom Before After First Last RowNo ColumnNo NoOfRows NoOfColumns Column Dimensionality SecondaryDimensionality Rank HRank VRank
+  RangeMax RangeMaxString RangeMin RangeMinString RangeMode RangeOnly RangeSum RangeCount RangeMissingCount RangeNullCount RangeNumericCount RangeTextCount RangeAvg RangeCorrel
+  RangeFractile RangeKurtosis RangeSkew RangeStDev RangeIRR RangeNPV RangeXIRR RangeXNPV NumSum NumAvg NumCount NumMax NumMin
+  RGB ARGB HSL ColorMix1 ColorMix2 ColorMapHue ColorMapJet SysColor Color Red Green Blue Gray LightGray DarkGray LightRed LightGreen LightBlue Cyan LightCyan Magenta LightMagenta Yellow
+  Black White Brown
+  GetSelectedCount GetPossibleCount GetExcludedCount GetAlternativeCount GetNotSelectedCount GetFieldSelections GetCurrentSelections GetCurrentField GetActiveSheetId GetObjectField GetObjectDimension GetObjectMeasure ObjectId StateName
+  FieldValueCount FieldIndex FieldValue OSUser DocumentTitle DocumentName DocumentPath EngineVersion ProductVersion ComputerName InObject ClientPlatform GetRegistryString IsPartialReload Author
+  Round Floor Ceil Frac Fabs Mod Div Even Odd Sign Sqrt Sqr Pow Exp Log Log10 Exp10 Sin Cos Tan ASin ACos ATan ATan2 Fact Combin Permut Rand Pi E True False BitCount
+  Hash128 Hash160 Hash256 JsonGet JsonSet ExtractRegEx MatchRegEx ReplaceRegEx IndexRegEx CountRegEx SubFieldRegEx IsRegEx IsJson LevenshteinDist
+  GeoAggrGeometry GeoBoundingBox GeoCountVertex GeoGetBoundingBox GeoGetPolygonCenter GeoInvProjectGeometry GeoMakePoint GeoProject GeoProjectGeometry GeoReduceGeometry
+  KMeans2D KMeansND KMeansCentroid2D KMeansCentroidND STL_Trend STL_Seasonal STL_Residual NormDist NormInv ChiDist ChiInv TDist TInv FDist FInv BlackAndSchole FV nPer Pmt PV Rate
+  ApplyMap Exists Peek Previous Lookup RecNo IterNo AutoNumber`;
+const YAZIM = new Map(YAZIMLAR.trim().split(/\s+/).map((x) => [x.toLowerCase(), x]));
+export const fnYazimi = (ad: string) => YAZIM.get(ad.toLowerCase());
+/** Qlik'in bildiği fonksiyon mu */
+export const fnBilinir = (ad: string) => YAZIM.has(ad) || TOPLAM.has(ad) || DESEN.has(ad) || YALNIZ_SCRIPT.has(ad) || ad in ESKI;
+
+const KOSULLU = k('if pick match mixmatch wildmatch wildmatch5 class alt coalesce null isnull emptyisnull');
+const BICIM = k('num date time timestamp interval money text dual isnum istext');
+const ZAMAN = k('today now utc localtime gmt reloadtime maketime');
+const KONUM = k('rowno columnno noofrows noofcolumns column dimensionality secondarydimensionality rank hrank vrank');
+const SAYISAL = k('round floor ceil frac fabs mod div even odd sign sqrt sqr pow exp log log10 exp10 sin cos tan asin acos atan atan2 fact combin permut rand pi e true false bitcount');
+const RENKLER = /^(light|dark)?(red|green|blue|gray|cyan|magenta|yellow|black|white|brown)$|^color$/;
+/** Arama ekranındaki fonksiyon türü */
+export function fnTuru(ad: string): string {
+  if (ad === 'aggr') return 'Aggr';
+  if (TOPLAM.has(ad)) return 'Toplama';
+  if (KOSULLU.has(ad)) return 'Koşul ve seçme';
+  if (RANGE.has(ad)) return 'Range';
+  if (SATIRLAR_ARASI.has(ad) || KONUM.has(ad)) return 'Satırlar arası ve konum';
+  if (TARIH.has(ad) || ZAMAN.has(ad)) return 'Tarih ve zaman';
+  if (BICIM.has(ad) || TUR_CEVIRME.has(ad)) return 'Biçim ve tür çevirme';
+  if (METIN.has(ad) || DESEN.has(ad) || ad === 'chr' || ad === 'ord') return 'Metin';
+  if (RENK.has(ad) || RENKLER.test(ad)) return 'Renk';
+  if (SECIM.has(ad) || ALAN_BILGI.has(ad)) return 'Seçim ve alan';
+  if (SAYISAL.has(ad)) return 'Sayı';
+  return fnBilinir(ad) ? 'Diğer' : 'Bilinmeyen ad';
+}
+
 <<<<<<<<<< BUNDLE END: server/src/ifade/fonksiyonlar.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/src/ifade/kullanim.ts >>>>>>>>>>
+import type { AppIcerik, Bulgu, HamDegisken, IfadeOzet, NesneOzet, Yer } from '../tipler';
+import { ac, bol, goster, ozgunYazim, yorumsuz, type Acilmis, type DegiskenTanimlari, type Parca } from './ac';
+import { cocuklar, icerir } from './agac';
+import { DIS_SET, FN_YOK } from './arama-alanlari';
+import { ayristir, tersiMi, type Dugum, type Fn, type Kume, type KumeOge } from './ayristir';
+import { Acilimlar } from './dinamik';
+import { fnBilinir, fnTuru, fnYazimi } from './fonksiyonlar';
+import { AyristirmaHatasi } from './sozcuk';
+import { yaz } from './yaz';
+
+/** Set analysis içindeki tek koşul: alan, işleç, değerler */
+export interface KosulSatiri {
+  alan: string;
+  op: string;
+  tur: string;
+  dtur: string[];
+  yazim: string[];
+  deger: string[];
+  ic?: true;
+  bas: number;
+  son: number;
+  /** koşul bu değişkenin tanımından geliyor: fonksiyonda aranır, koşul listesinde tanımında bir kez sayılır */
+  degisken?: string;
+}
+/** Tek fonksiyon kullanımı */
+export interface FnSatiri {
+  fn: string;
+  tur: string;
+  kaynak: string;
+  /** boş olabilen listeler yazılmaz */
+  p?: [deger: string, tur: string][];
+  nit?: string[];
+  dis?: string[];
+  ic?: string[];
+  alan?: string[];
+  degisken?: string[];
+  derin: number;
+  set?: { kume: number; op?: string[]; kimlik: string[]; kosul: number; kaldir: number };
+  k?: KosulSatiri[];
+  /** ifade metnindeki yeri */
+  bas: number;
+  son: number;
+  /** yazımın özeti; boşluk ve harf farkı ayrı yazım sayılmaz */
+  yazim: number;
+}
+export interface IfadeKullanimi {
+  /** nesneler içindeki sıra */
+  nesne: number;
+  yer: string;
+  konum?: string;
+  /** yazıldığı gibi, yorumları atılmış */
+  metin: string;
+  durum: string;
+  kural?: string[];
+  alan?: string[];
+  degisken?: string[];
+  /** ifadedeki bütün fonksiyonlar, değişkenden gelenler dahil */
+  fnler?: string[];
+  /** değişken ve ana öğe tanımı: kaç ifadede kullanılıyor, hangi nesnelerde */
+  cagiran?: number;
+  nesneler?: number[];
+  f: FnSatiri[];
+}
+export interface AppKullanimi {
+  nesneler: { id: string; baslik: string; tip: string; sayfa?: string; grup?: true }[];
+  ifadeler: IfadeKullanimi[];
+}
+
+const DUZ = 'Doğrudan';
+const ACILIM = '$(=…) içinde';
+const METINDE = 'Metin içinden';
+const SETTE = 'Set içindeki aramada';
+const TAM = 'Tamamı okundu';
+const DINAMIK = 'Metni çalışırken üretiliyor';
+const KISMI = 'Bir kısmı okundu';
+const OKUNAMADI = 'Ayrıştırılamadı';
+export const EKSIK_DURUMLAR = [KISMI, DINAMIK, OKUNAMADI];
+
+const OP_AD: Record<string, string> = { '=': '= seçimin yerine geçer', '+=': '+= ekleme', '-=': '-= çıkarma', '*=': '*= kesişim', '/=': '/= yalnız birinde olan', '': 'işleçsiz' };
+const KUME_OP: Record<string, string> = { '+': '+ birleşim', '-': '- fark', '*': '* kesişim', '/': '/ yalnız birinde olan' };
+const SAYI = /^\s*[-+]?\d+([.,]\d+)?\s*$/;
+const KARSILASTIRMA = new Set(['=', '<', '>', '<=', '>=', '<>', 'like', 'and', 'or', 'xor', 'precedes', 'follows']);
+/** Set parçası tutan metin bunlardan biriyle ifadeye tamamlanır: koşul, küme, {küme} */
+const SARMALAR = [['Count({<', '>} 1)'], ['Count({', '} 1)'], ['Count(', ' 1)']];
+const EN_UZUN = 160;
+const sade = (x: string) => {
+  const t = x.replace(/\s+/g, ' ').trim();
+  return t.length > EN_UZUN ? `${t.slice(0, EN_UZUN - 1)}…` : t;
+};
+const tekil = (l: string[]) => [...new Set(l)];
+const dolu = <T>(l: T[]) => (l.length ? l : undefined);
+/** 53 bitlik özet (cyrb53) */
+function ozetle(x: string): number {
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < x.length; i++) {
+    const c = x.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return 4294967296 * (2097151 & b) + (a >>> 0);
+}
+
+/** Bir ifadenin toplanan satırları */
+interface Toplam {
+  f: FnSatiri[];
+  fnler: Set<string>;
+  alan: Set<string>;
+  degisken: Set<string>;
+  kismi?: boolean;
+}
+interface Baglam {
+  kaynak: string;
+  /** metnin ifadedeki başlangıcı */
+  taban: number;
+  /** metin ifadede bire bir bulunmuyorsa bütün satırlar bu aralığı gösterir */
+  sabit?: [number, number];
+  /** set parçası tutan değişken tanımı ayrıştırılabilsin diye eklenen sarma */
+  sarma?: true;
+}
+
+class Cikarici {
+  private readonly tanimlar: DegiskenTanimlari;
+  private readonly adlar: Map<string, string>;
+  private readonly modelde: Set<string>;
+  private readonly sayisal: Map<string, boolean | undefined>;
+  /** tanımı tek başına okunamayan değişkenler: içlerindekiler kullanıldıkları yerde sayılır */
+  private readonly acikta = new Set<string>();
+
+  constructor(ic: AppIcerik) {
+    this.tanimlar = new Map(ic.degiskenler.map((d) => [d.ad, d.tanim]));
+    this.adlar = new Map(ic.degiskenler.map((d) => [d.ad.toLowerCase(), d.ad]));
+    this.modelde = new Set(ic.model?.alanlar.map((a) => a.ad));
+    this.sayisal = new Map(ic.model?.alanlar.map((a) => [a.ad, a.sayisal]));
+  }
+
+  ifade(metin: string): Toplam {
+    const t: Toplam = { f: [], fnler: new Set(), alan: new Set(), degisken: new Set() };
+    if (!this.isle(metin, t, { kaynak: DUZ, taban: 0 })) t.kismi = true;
+    return t;
+  }
+
+  /** Değişken tanımı: ifade, set ya da set koşulu olabilir. undefined: ifadeye benzemiyor */
+  tanim(d: HamDegisken): Toplam | undefined {
+    const metin = yorumsuz(d.tanim);
+    const yeni = (): Toplam => ({ f: [], fnler: new Set(), alan: new Set(), degisken: new Set() });
+    let t = yeni();
+    if (this.isle(metin, t, { kaynak: DUZ, taban: 0 }, true)) return t;
+    if (!/[(<{]/.test(metin) || metin.trimStart().startsWith('=')) return undefined;
+    for (const [on, son] of SARMALAR) {
+      t = yeni();
+      if (this.isle(on + metin + son, t, { kaynak: DUZ, taban: -on.length, sarma: true }, true)) return t;
+    }
+    this.acikta.add(d.ad);
+    return undefined;
+  }
+
+  /** kati: bütünü ayrıştırılamazsa hiçbir şey eklenmez */
+  private isle(x: string, t: Toplam, b: Baglam, kati = false): boolean {
+    const a = ac(x, this.tanimlar);
+    let kok: Dugum;
+    let tam = true;
+    try {
+      kok = ayristir(a.metin);
+    } catch (e) {
+      if (!(e instanceof AyristirmaHatasi)) throw e;
+      if (kati) return false;
+      tam = false;
+      try {
+        // açılımın yeri boş bırakılırsa kalanı çoğu zaman okunur: Sum(A) $(vKosul)
+        kok = ayristir(a.metin.replace(/\uE000\d+\uE001/g, (m) => ' '.repeat(m.length)));
+      } catch {
+        kok = { k: 'bos', s: 0, e: 0 };
+      }
+    }
+    a.degiskenler.forEach((v) => t.degisken.add(v));
+    new Gezgin(a, t, b, this).gez(kok, [], !!b.sarma);
+    this.acilimlar(a, t, b);
+    if (b.kaynak === ACILIM || (b.kaynak === DUZ && !b.sarma && x.trimStart().startsWith('=') && kati)) this.metinSonuclari(kok, a, t, b);
+    return tam;
+  }
+
+  /** İfadenin kendisinde yazılı $(=…) ve parametreli değişken çağrıları */
+  private acilimlar(a: Acilmis, t: Toplam, b: Baglam) {
+    for (const p of a.parcalar) {
+      const ham = a.ozgun.slice(p.os, p.oe);
+      const yt = p.degisken === undefined && /^\uE000(\d+)\uE001$/.exec(a.metin.slice(p.s, p.e));
+      if (yt && a.yt[Number(yt[1])].tur === 'ifade') this.isle(a.yt[Number(yt[1])].ifade!, t, { kaynak: b.kaynak === METINDE ? METINDE : ACILIM, taban: b.taban + p.os + ham.indexOf('=') + 1, sabit: b.sabit });
+      else if (p.degisken !== undefined) {
+        const m = /^\$\(([^()]*)\(([\s\S]*)\)\s*\)$/.exec(ham);
+        let yer = p.os + 2 + (m ? m[1].length + 1 : 0);
+        if (m && /[(]/.test(m[2])) for (const y of bol(m[2])) {
+          if (/[(]/.test(y)) this.isle(y, t, { kaynak: b.kaynak, taban: b.taban + yer, sabit: b.sabit }, true);
+          yer += y.length + 1;
+        } else if (!m) for (const y of ham.matchAll(/\$\(=/g)) {
+          // $(vOlcu_$(=…)): adın içindeki açılım
+          const s = y.index! + 3;
+          const e = ham.lastIndexOf('))');
+          if (e > s) this.isle(ham.slice(s, e), t, { kaynak: ACILIM, taban: b.taban + p.os + s, sabit: b.sabit }, true);
+        }
+      }
+    }
+  }
+
+  /** $(=If(…,'Sum(A)','Sum(B)')): sonuç olarak seçilen metinler de ifadedir */
+  private metinSonuclari(d: Dugum, a: Acilmis, t: Toplam, b: Baglam) {
+    if (d.k === 'fn' && ['if', 'pick', 'alt', 'coalesce'].includes(d.ad)) return d.a.slice(d.ad === 'if' || d.ad === 'pick' ? 1 : 0).forEach((x) => this.metinSonuclari(x, a, t, b));
+    if (d.k !== 'metin' && !(d.k === 'iki' && d.op === '&')) return;
+    const ham = ozgunYazim(a, d.s, d.e);
+    const g = new Gezgin(a, t, b, this);
+    if (ham === undefined || g.degiskende(d)) return;
+    const [bas, son] = g.yer(d);
+    if (d.k === 'metin') {
+      const ic = ham.slice(1, -1);
+      this.metindeki(ic.replace(/''/g, "'"), t, ic.includes("''") || b.sabit ? { kaynak: METINDE, taban: 0, sabit: [bas, son] } : { kaynak: METINDE, taban: bas + 1 });
+      return;
+    }
+    const l = new Acilimlar([{ tur: 'ifade', ifade: ham, ham }], this.tanimlar, (x) => this.modelde.has(x), (x) => this.sayisal.get(x) === false).bul(0);
+    if (l.tur === 'secen') for (const x of l.l!) if (!x.includes('\uE000')) this.metindeki(x, t, { kaynak: METINDE, taban: 0, sabit: [bas, son] });
+  }
+  /** Her metin ifade değildir: bilinen bir fonksiyon ya da set içermeli */
+  private metindeki(x: string, t: Toplam, b: Baglam) {
+    for (const [on, son] of [['', ''], ...SARMALAR]) {
+      if (on && !/[<{]/.test(x)) return;
+      try {
+        const k = ayristir(ac(on + x + son, this.tanimlar).metin);
+        if (!on && !icerir(k, (y) => y.k === 'kumeli' || (y.k === 'fn' && fnBilinir(y.ad)))) return;
+      } catch {
+        continue;
+      }
+      this.isle(on + x + son, t, { ...b, taban: b.taban - on.length, sarma: on ? true : undefined }, true);
+      return;
+    }
+  }
+
+  setArama(x: string, t: Toplam, b: Baglam) {
+    this.isle(x, t, b, true);
+  }
+  aciktaMi = (v: string) => this.acikta.has(v);
+  degiskenAdi(d: Dugum): string | undefined {
+    if (d.k !== 'alan') return undefined;
+    if (/^\$[1-9]$/.test(d.ad)) return d.ad;
+    return d.q === 'ad' && !this.modelde.has(d.ad) ? this.adlar.get(d.ad.toLowerCase()) : undefined;
+  }
+}
+
+/** Ayrıştırılmış tek metnin ağacını gezer */
+class Gezgin {
+  constructor(
+    private readonly a: Acilmis,
+    private readonly t: Toplam,
+    private readonly b: Baglam,
+    private readonly c: Cikarici,
+  ) {}
+
+  private parca(i: number): Parca | undefined {
+    return this.a.parcalar.find((p) => p.s <= i && i < p.e);
+  }
+  /** Düğüm bütünüyle bu değişkenin tanımından geliyor */
+  degiskende(d: { s: number; e: number }): string | undefined {
+    const p = this.a.parcalar.find((p) => p.degisken !== undefined && p.e > p.s && p.s <= d.s && p.e >= d.e);
+    return p?.degisken;
+  }
+  /** İfade metnindeki yeri */
+  yer(d: { s: number; e: number }): [number, number] {
+    if (this.b.sabit) return this.b.sabit;
+    const s = this.parca(d.s);
+    const e = this.parca(Math.max(d.s, d.e - 1));
+    const duz = (p: Parca) => p.degisken === undefined && p.oe - p.os === p.e - p.s;
+    return [this.b.taban + (!s ? 0 : duz(s) ? s.os + d.s - s.s : s.os), this.b.taban + (!e ? this.a.ozgun.length : duz(e) ? e.os + d.e - e.s : e.oe)];
+  }
+  private yazi(d: { s: number; e: number }): string {
+    return sade(ozgunYazim(this.a, d.s, d.e) ?? goster(this.a.metin.slice(d.s, d.e), this.a.yt));
+  }
+  /** Düğümün içinde geçen değişkenler ve $(=…) açılımları */
+  private acilan(d: { s: number; e: number }): { degisken: string[]; acilim: boolean } {
+    const l = this.a.parcalar.filter((p) => p.s < d.e && p.e > d.s && p.e > p.s);
+    return { degisken: l.flatMap((p) => p.degisken ?? []), acilim: l.some((p) => p.degisken === undefined && this.a.metin[p.s] === '\uE000') };
+  }
+
+  gez(d: Dugum, ust: string[], sarma = false) {
+    if (d.k === 'alan') {
+      const v = this.c.degiskenAdi(d);
+      if (v === undefined) this.t.alan.add(d.ad);
+      else if (v[0] !== '$') this.t.degisken.add(v);
+    }
+    if (d.k === 'kumeli') this.kumeli(d.kume, d, ust);
+    if (d.k === 'fn') {
+      if (sarma) {
+        if (d.kume) this.kumeli(d.kume, { s: d.kume.s, e: d.kume.e }, ust);
+        d.a.slice(0, -1).forEach((x) => this.gez(x, ust));
+        return;
+      }
+      this.t.fnler.add(ad(d));
+      const v = this.degiskende(d);
+      if (v === undefined || this.c.aciktaMi(v)) {
+        // set içindeki aramanın fonksiyonları kendisinden sonra gelsin
+        const n = this.t.f.length;
+        this.t.f.splice(n, 0, this.satir(d, ust));
+      }
+      else this.kumeGez(d.kume);
+      return d.a.forEach((x) => this.gez(x, [...ust, ad(d)]));
+    }
+    cocuklar(d).forEach((x) => this.gez(x, ust));
+  }
+
+  private kumeli(k: Kume, d: { s: number; e: number }, ust: string[]) {
+    const v = this.degiskende(k);
+    if (v !== undefined && !this.c.aciktaMi(v)) return this.kumeGez(k);
+    const [bas, son] = this.yer({ s: Math.max(d.s, 0), e: d.e });
+    this.t.f.push({ fn: DIS_SET, tur: DIS_SET, kaynak: this.b.kaynak, derin: ust.length + 1, dis: dolu(tekil(ust)), ...this.set(k), bas: Math.max(0, bas), son, yazim: ozetle(this.yazi(k)) });
+  }
+
+  private satir(d: Fn, ust: string[]): FnSatiri {
+    const ic = new Set<string>();
+    const alan = new Set<string>();
+    const degisken = new Set<string>();
+    const gez = (x: Dugum) => {
+      if (x.k === 'fn') ic.add(ad(x));
+      if (x.k === 'alan') {
+        const v = this.c.degiskenAdi(x);
+        if (v === undefined) alan.add(x.ad);
+        else degisken.add(v);
+      }
+      cocuklar(x).forEach(gez);
+    };
+    d.a.forEach(gez);
+    d.a.forEach((x) => this.acilan(x).degisken.forEach((v) => degisken.add(v)));
+    const nit = [d.distinct && 'distinct', d.nodistinct && 'nodistinct', d.all && 'all', d.total && (d.total === true ? 'total' : 'total <alan>')].filter((x): x is string => !!x);
+    if (Array.isArray(d.total)) d.total.forEach((x) => !x.includes('\uE000') && this.t.alan.add(x));
+    const [bas, son] = this.yer(d);
+    return {
+      fn: ad(d), tur: fnTuru(d.ad), kaynak: this.b.kaynak, derin: ust.length + 1, bas, son, yazim: ozetle(yaz(d, { yt: this.a.yt, bicim: 'norm' })),
+      p: dolu(d.a.map((x): [string, string] => [this.yazi(x) || '(boş)', this.parametreTuru(x)])), nit: dolu(nit),
+      dis: dolu(tekil(ust)), ic: dolu([...ic]), alan: dolu([...alan]), degisken: dolu([...degisken]), ...(d.kume && this.set(d.kume)),
+    };
+  }
+
+  private parametreTuru(x: Dugum): string {
+    if (x.k === 'bos') return 'boş';
+    if (this.c.degiskenAdi(x) !== undefined) return 'değişken';
+    const v = this.a.parcalar.find((p) => p.degisken !== undefined && p.s <= x.s && p.e >= x.e);
+    if (v && !(x.s > v.s || x.e < v.e)) return 'değişken';
+    switch (x.k) {
+      case 'yt': return this.a.yt[x.i]?.tur === 'ifade' ? '$(=…) açılımı' : 'değişken';
+      case 'sayi': return 'sayı';
+      case 'metin': return this.acilan(x).degisken.length || this.acilan(x).acilim ? 'metin ($ açılımlı)' : 'metin';
+      case 'alan': return 'alan';
+      case 'fn': case 'kumeli': return 'fonksiyon';
+      case 'tek': return x.op === 'not' ? 'koşul' : x.x.k === 'sayi' ? 'sayı' : 'işlem';
+      case 'iki': return KARSILASTIRMA.has(x.op) ? 'koşul' : x.op === '&' ? 'metin birleştirme' : 'işlem';
+      default: return 'liste';
+    }
+  }
+
+  // ---------- set analysis ----------
+  private set(k: Kume): Pick<FnSatiri, 'set' | 'k'> {
+    const d = k.terimler.flatMap((t) => t.d);
+    return {
+      set: {
+        kume: k.terimler.length, op: dolu(tekil(k.terimler.slice(1).map((t) => KUME_OP[t.op ?? '+']))), kosul: d.length, kaldir: d.filter(kaldirir).length,
+        kimlik: tekil(k.terimler.map((t) => (t.kimlik === undefined ? 'yazılmamış ($ sayılır)' : t.kimlik === '$' ? '$ geçerli seçim' : t.kimlik === '1' ? '1 bütün veri' : goster(t.kimlik, this.a.yt)))),
+      },
+      k: dolu(this.kosullar(k)),
+    };
+  }
+  /** Satırı başka yerde sayılan set'in alanları ve içindeki aramalar yine gezilir */
+  private kumeGez(k?: Kume) {
+    if (k) this.kosullar(k);
+  }
+  private kosullar(k: Kume, ic?: true): KosulSatiri[] {
+    return k.terimler.flatMap((t) => t.d.flatMap((d) => {
+      const v = this.degiskende(d);
+      const [bas, son] = this.yer(d);
+      const alan = d.alanYt !== undefined ? goster(`\uE000${d.alanYt}\uE001`, this.a.yt) : d.alan;
+      if (d.alanYt === undefined) this.t.alan.add(d.alan);
+      const o = d.ogeler.map((x) => this.oge(x, v));
+      const kalan = kaldirir(d);
+      return [
+        {
+          alan, op: tersiMi(d) ? '= -{…} bunların dışındakiler' : OP_AD[d.op] ?? d.op, bas, son, ic, degisken: v !== undefined && this.c.aciktaMi(v) ? undefined : v,
+          tur: kalan ? 'Seçim kaldırma' : d.alanYt !== undefined || o.some((x) => x.dinamik) ? 'Dinamik' : 'Statik',
+          dtur: tekil(o.flatMap((x) => x.tur)), yazim: tekil(o.map((x) => x.yazim)), deger: o.map((x) => x.deger),
+        },
+        ...d.ogeler.flatMap((x) => (x.t === 'pe' && x.kume ? this.kosullar(x.kume, true) : [])),
+      ];
+    }));
+  }
+  private oge(x: KumeOge, kosulDegiskeni?: string): { tur: string[]; yazim: string; deger: string; dinamik: boolean } {
+    const deger = this.yazi(x);
+    if (x.t === 'pe') {
+      if (x.alan) this.t.alan.add(x.alan);
+      return { tur: [x.fn === 'p' ? 'P() olası değerler' : 'E() dışlananlar'], yazim: 'süslü parantezsiz', deger, dinamik: true };
+    }
+    if (x.t === 'alan') {
+      this.t.alan.add(x.ad);
+      return { tur: [x.durum ? 'başka durumdaki seçim' : 'başka alanın seçimi'], yazim: 'süslü parantezsiz', deger, dinamik: true };
+    }
+    const { degisken, acilim } = this.acilan(x);
+    // koşulun tamamı değişkendense değerin türü tanımdaki yazımına göredir
+    const dv = (kosulDegiskeni === undefined && degisken.length > 0) || (x.t === 'yt' && this.a.yt[x.i]?.tur !== 'ifade');
+    const da = acilim || (x.t === 'yt' && this.a.yt[x.i]?.tur === 'ifade') || (x.t === 'deger' && kosulDegiskeni !== undefined && x.v.includes('\uE000'));
+    const ek = [...(da ? ['$(=…) açılımı'] : []), ...(dv ? ['değişken'] : [])];
+    if (x.t === 'yt') return { tur: ek, yazim: x.liste ? 'tırnaksız' : 'süslü parantezsiz', deger, dinamik: true };
+    const yazim = { metin: "'tek tırnak'", cift: '"çift tırnak"', koseli: '[köşeli]', ciplak: 'tırnaksız' }[x.q];
+    const arama = x.q !== 'metin';
+    const tur: string[] = [];
+    if (arama && /^\s*=/.test(x.v)) {
+      tur.push('hesaplamalı arama');
+      // değişkenden gelen arama, değişkenin tanımında sayılır
+      const dt = this.degiskende(x);
+      if (dt === undefined || this.c.aciktaMi(dt)) {
+        const ham = ozgunYazim(this.a, x.s, x.e);
+        const es = ham?.indexOf('=') ?? -1;
+        if (ham && es >= 0) this.c.setArama(ham.slice(es + 1, x.q === 'ciplak' ? undefined : -1), this.t, { kaynak: SETTE, taban: this.yer(x)[0] + es + 1, sabit: this.b.sabit });
+      }
+    } else if (arama && /^\s*[<>]/.test(x.v)) tur.push('aralık araması');
+    else if (arama && /[*?]/.test(x.v)) tur.push('joker arama');
+    else if (!ek.length || x.v.replace(/\uE000\d+\uE001/g, '').trim()) {
+      if (!ek.length || !dv) tur.push(SAYI.test(x.v) ? 'sayı' : 'metin');
+    }
+    return { tur: [...tur, ...ek], yazim, deger, dinamik: !!ek.length || tur[0] === 'hesaplamalı arama' };
+  }
+}
+const kaldirir = (d: { op: string; ogeler: KumeOge[] }) => d.op === '=' && !d.ogeler.length;
+const ad = (d: Fn) => fnYazimi(d.ad) ?? d.ozgunAd;
+
+/** App'in bütün ifadelerindeki fonksiyon kullanımları ve set koşulları. Değişken ve ana öğe, tanımında bir kez sayılır */
+export function kullanimCikar(ic: AppIcerik, c: { ifadeler: IfadeOzet[]; nesneler: Pick<NesneOzet, 'id' | 'baslik'>[]; bulgular: Bulgu[] }): AppKullanimi {
+  const cik = new Cikarici(ic);
+  const basliklar = new Map(c.nesneler.map((n) => [n.id, n.baslik]));
+  const nesneler: AppKullanimi['nesneler'] = [];
+  const nesneNo = new Map<string, number>();
+  const nesne = (id: string, tip: string, baslik: string, sayfa?: string, grup?: true) => {
+    let no = nesneNo.get(id);
+    if (no === undefined) nesneNo.set(id, (no = nesneler.push({ id, tip, baslik: basliklar.get(id) ?? baslik, sayfa, grup }) - 1));
+    return no;
+  };
+  const kuralBul = (m: Map<unknown, Set<string>>, k: unknown, kural: string) => m.set(k, (m.get(k) ?? new Set()).add(kural));
+  /** ifade sırası, "k:ana öğe adı" ya da "v:değişken" → bulunan kurallar */
+  const kurallar = new Map<unknown, Set<string>>();
+  for (const b of c.bulgular) {
+    if (b.ifade === undefined) continue;
+    kuralBul(kurallar, b.ifade, b.kural);
+    const i = c.ifadeler[b.ifade];
+    if (i.kutuphane) kuralBul(kurallar, `${i.yer === 'Boyut' ? 'b' : 'o'}:${i.kutuphane}`, b.kural);
+    if (b.degisken) kuralBul(kurallar, `v:${b.degisken}`, b.kural);
+    if (i.nesneId.startsWith('degisken:')) kuralBul(kurallar, `v:${i.etiket}`, b.kural);
+    if (/^(olcu|boyut):/.test(i.nesneId)) kuralBul(kurallar, `${i.nesneId.startsWith('olcu') ? 'o' : 'b'}:${i.etiket}`, b.kural);
+  }
+
+  /** değişken → tanımında geçen değişkenler, hepsi */
+  const giren = new Map<string, string[]>();
+  const kapanis = (l: Iterable<string>): string[] => {
+    const out = new Set<string>();
+    const ekle = (v: string) => {
+      if (out.has(v)) return;
+      out.add(v);
+      (giren.get(v) ?? []).forEach(ekle);
+    };
+    for (const v of l) ekle(v);
+    return [...out];
+  };
+  const kullanilan = new Set(c.ifadeler.filter((i) => !i.nesneId.startsWith('degisken:')).flatMap((i) => i.dayandigi ?? []));
+  const tanimlar = ic.degiskenler.filter((d) => !d.sistem && d.tanim.trim()).map((d) => ({ d, t: cik.tanim(d) }));
+  for (const { d, t } of tanimlar) giren.set(d.ad, t ? [...t.degisken] : ac(d.tanim, new Map(ic.degiskenler.map((x) => [x.ad, x.tanim]))).degiskenler);
+  const fnleri = new Map(tanimlar.map(({ d, t }) => [d.ad, t?.fnler]));
+
+  const ifadeler: (IfadeKullanimi & { /** kendisi bir tanımsa anahtarı */ oge?: string })[] = [];
+  const ekle = (x: Pick<IfadeKullanimi, 'nesne' | 'yer' | 'konum' | 'metin'> & { durum?: string; kural?: Set<string>; oge?: string }, t: Toplam) => {
+    const degisken = kapanis(t.degisken);
+    degisken.forEach((v) => fnleri.get(v)?.forEach((y) => t.fnler.add(y)));
+    if (!t.f.length) t.f.push({ fn: FN_YOK, tur: FN_YOK, kaynak: DUZ, derin: 0, alan: dolu([...t.alan]), degisken: dolu([...t.degisken]), bas: 0, son: x.metin.length, yazim: ozetle(x.metin.replace(/\s+/g, '')) });
+    ifadeler.push({ ...x, durum: x.durum ?? (t.kismi && !(x.yer === 'Boyut' && !x.metin.trimStart().startsWith('=')) ? KISMI : TAM), kural: x.kural && [...x.kural], alan: dolu([...t.alan]), degisken: dolu(degisken), fnler: dolu([...t.fnler]), f: t.f });
+  };
+
+  const ham = new Map(ic.nesneler.map((n) => [n.id, n]));
+  const anaOlcu = new Map(ic.anaOlculer.map((o) => [o.ad, o]));
+  const anaBoyut = new Map(ic.anaBoyutlar.map((b) => [b.ad, b]));
+  const tanimdan = (i: { yer: Yer; kutuphane?: string }) => i.kutuphane !== undefined && ((i.yer === 'Ölçü' && anaOlcu.has(i.kutuphane)) || (i.yer === 'Boyut' && anaBoyut.has(i.kutuphane)));
+  const durumlar = new Map<string, string>();
+  const durum = (i: IfadeOzet) => (i.cozulemedi ? OKUNAMADI : i.dinamik ? DINAMIK : undefined);
+  /** tanım → kullanan ifade sayısı ve nesneler */
+  const cagiran = new Map<string, { n: number; nesneler: Set<number> }>();
+  const cagir = (k: string, no?: number, n = 1) => {
+    const x = cagiran.get(k) ?? { n: 0, nesneler: new Set<number>() };
+    x.n += n;
+    if (no !== undefined) x.nesneler.add(no);
+    cagiran.set(k, x);
+  };
+  const ogeAnahtari = (i: { yer: Yer; kutuphane?: string }) => `${i.yer === 'Boyut' ? 'b' : 'o'}:${i.kutuphane}`;
+  c.ifadeler.forEach((i, n) => {
+    const h = ham.get(i.nesneId);
+    if (i.nesneId.startsWith('degisken:')) return durum(i) && durumlar.set(`v:${i.etiket}`, durum(i)!);
+    if (/^(olcu|boyut):/.test(i.nesneId)) return durum(i) && durumlar.set(`${i.nesneId.startsWith('olcu') ? 'o' : 'b'}:${i.etiket}`, durum(i)!);
+    const no = nesne(i.nesneId, h?.tip ?? (i.nesneId.startsWith('yerimi:') ? 'yer imi' : 'nesne'), h?.baslik ?? i.nesneId, h?.sayfa ?? (i.nesneId.startsWith('yerimi:') ? 'Yer imleri' : undefined), h && !h.grup ? undefined : true);
+    for (const v of kapanis(i.dayandigi ?? [])) cagir(`v:${v}`, no);
+    if (tanimdan(i)) {
+      if (durum(i)) durumlar.set(ogeAnahtari(i), durum(i)!);
+      return cagir(ogeAnahtari(i), no);
+    }
+    const metin = yorumsuz(i.metin);
+    const t = cik.ifade(metin);
+    i.dayandigi?.forEach((v) => t.degisken.add(v));
+    ekle({ nesne: no, yer: i.yer, konum: i.konum ?? i.etiket, metin, durum: durum(i), kural: kurallar.get(n) }, t);
+  });
+  // ifade olmayan boyutlar: düz alan adları
+  const duzAlan = (a: string) => a.trim() && !a.trimStart().startsWith('=') && !a.includes('$(');
+  const alanSatiri = (a: string): Toplam => ({ f: [], fnler: new Set(), alan: new Set([a.trim().replace(/^\[(.*)\]$/, '$1')]), degisken: new Set() });
+  for (const n of ic.nesneler) n.boyutlar.forEach((b, x) => {
+    const no = nesne(n.id, n.tip, n.baslik, n.sayfa, n.grup && true);
+    if (b.kutuphane !== undefined && anaBoyut.has(b.kutuphane)) return b.alanlar.every(duzAlan) ? cagir(`b:${b.kutuphane}`, no) : undefined;
+    for (const a of b.alanlar) if (duzAlan(a)) ekle({ nesne: no, yer: 'Boyut', konum: `Boyut ${x + 1}: ${b.etiket ?? a}`, metin: a }, alanSatiri(a));
+  });
+  for (const o of ic.anaOlculer) {
+    const metin = yorumsuz(o.ifade);
+    if (metin.trim()) ekle({ nesne: nesne(`olcu:${o.id}`, 'ana ölçü', o.ad, 'Ana ölçüler', true), yer: 'Ana ölçü tanımı', konum: o.ad, metin, durum: durumlar.get(`o:${o.ad}`), kural: kurallar.get(`o:${o.ad}`), oge: `o:${o.ad}` }, cik.ifade(metin));
+  }
+  for (const b of ic.anaBoyutlar) for (const a of b.alanlar) {
+    const metin = yorumsuz(a);
+    if (metin.trim()) ekle({ nesne: nesne(`boyut:${b.id}`, 'ana boyut', b.ad, 'Ana boyutlar', true), yer: 'Ana boyut tanımı', konum: b.ad, metin, durum: durumlar.get(`b:${b.ad}`), kural: kurallar.get(`b:${b.ad}`), oge: `b:${b.ad}` }, duzAlan(a) ? alanSatiri(a) : cik.ifade(metin));
+  }
+  for (const { d, t } of tanimlar) {
+    // düz metin ya da sayı tutan değişkende aranacak ifade yoktur
+    const metin = yorumsuz(d.tanim);
+    const fnVar = [...metin.matchAll(/([\p{L}_][\p{L}\p{N}_#]*)\s*\(/gu)].some((m) => fnBilinir(m[1].toLowerCase()));
+    if (!t && (!fnVar || kullanilan.has(d.ad))) continue;
+    if (t && !t.f.length && !t.alan.size && !t.degisken.size) continue;
+    ekle({ nesne: nesne(`degisken:${d.ad}`, 'değişken', d.ad, 'Değişkenler', true), yer: 'Değişken tanımı', konum: d.ad, metin, durum: durumlar.get(`v:${d.ad}`) ?? (t ? undefined : OKUNAMADI), kural: kurallar.get(`v:${d.ad}`), oge: `v:${d.ad}` }, t ?? { f: [], fnler: new Set(), alan: new Set(), degisken: new Set() });
+  }
+  return {
+    nesneler,
+    ifadeler: ifadeler.sort((a, b) => a.nesne - b.nesne).map(({ oge, ...x }) => {
+      if (oge === undefined) return x;
+      const y = cagiran.get(oge);
+      return { ...x, cagiran: y?.n ?? 0, nesneler: y?.nesneler.size ? [...y.nesneler] : undefined };
+    }),
+  };
+}
+
+<<<<<<<<<< BUNDLE END: server/src/ifade/kullanim.ts >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: server/src/ifade/sozcuk.ts >>>>>>>>>>
 /** Qlik ifade sözcükleyicisi. Yer tutucu (\uE000<n>\uE001): değeri çalışma anında belli olan $-genişletmesi (bkz. ac.ts). */
@@ -25504,6 +26234,581 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 <<<<<<<<<< BUNDLE END: server/src/qlik/synced-list.ts >>>>>>>>>>
 
+<<<<<<<<<< BUNDLE FILE: server/src/tarama/arama-dizini.ts >>>>>>>>>>
+import * as fs from 'fs';
+import { ARAMA_ALANI, ARAMA_ALANLARI, type AramaSeviyesi } from '../ifade/arama-alanlari';
+import { EKSIK_DURUMLAR, type AppKullanimi, type FnSatiri, type IfadeKullanimi, type KosulSatiri } from '../ifade/kullanim';
+import { KURAL } from '../kural/katalog';
+import type { AramaDegeri, AramaSatiri, AramaSayilari, DenetimAyari, IfadeAramaIstegi, IfadeAramaSonucu } from '../tipler';
+import { sonucAnahtari } from './denetim-isi';
+import { kullanimYolu } from './depo';
+
+/** Kullanıcının gördüğü app; dizin yalnız bunlara bakar */
+export interface AramaAppi {
+  id: string;
+  ad: string;
+  stream?: string;
+  sahip?: string;
+  degistiren?: string;
+  okundu?: string;
+}
+export interface AramaIsi {
+  dir: string;
+  ayar: DenetimAyari;
+  appler: AramaAppi[];
+  istek: IfadeAramaIstegi;
+}
+
+/** Değer listesinde en çok bu kadar değer gönderilir, gerisi aranarak bulunur */
+const LISTE = 200;
+const SATIR = 100;
+const YOK = '(yok)';
+const SIRA = new Intl.Collator('tr', { numeric: true });
+type Deger = string | number | (string | number)[] | undefined;
+const say = (n?: number) => n ?? 0;
+/** ifade, fonksiyon ve koşul alanlarının değeri; aynı sütunu kullananlar (birlikte, haric) tek kez saklanır */
+const SUTUN: Record<string, string> = { haric: 'birlikte' };
+const sutunu = (id: string) => SUTUN[id] ?? id;
+const IFADE: Record<string, (i: IfadeKullanimi, k: AppKullanimi) => Deger> = {
+  birlikte: (i) => i.fnler,
+  ealan: (i) => i.alan,
+  edegisken: (i) => i.degisken,
+  yer: (i) => i.yer,
+  tip: (i, k) => k.nesneler[i.nesne].tip || YOK,
+  sayfa: (i, k) => k.nesneler[i.nesne].sayfa ?? '(sayfada değil)',
+  durum: (i) => i.durum,
+  bulgu: (i) => (i.kural ? 'Bulgusu var' : 'Bulgusu yok'),
+  kural: (i) => i.kural,
+};
+const par = (n: number, t: 0 | 1) => (f: FnSatiri) => f.p?.[n]?.[t];
+const sonrakiler = (t: 0 | 1) => (f: FnSatiri) => f.p && f.p.length > 3 ? [...new Set(f.p.slice(3).map((x) => x[t]))] : undefined;
+const gercek = (f: FnSatiri) => f.derin > 0 && f.fn[0] !== '(';
+const FN: Record<string, (f: FnSatiri) => Deger> = {
+  fn: (f) => f.fn,
+  tur: (f) => f.tur,
+  nit: (f) => f.nit ?? (gercek(f) ? YOK : undefined),
+  derin: (f) => f.derin || undefined,
+  dis: (f) => f.dis,
+  ic: (f) => f.ic,
+  kaynak: (f) => f.kaynak,
+  psay: (f) => (gercek(f) ? say(f.p?.length) : undefined),
+  p1: par(0, 0), p1t: par(0, 1), p2: par(1, 0), p2t: par(1, 1), p3: par(2, 0), p3t: par(2, 1), p4: sonrakiler(0), p4t: sonrakiler(1),
+  alan: (f) => f.alan,
+  degisken: (f) => f.degisken,
+  set: (f) => (f.set ? 'var' : gercek(f) ? 'yok' : undefined),
+  kume: (f) => f.set?.kume,
+  kumeop: (f) => f.set?.op,
+  kimlik: (f) => f.set?.kimlik,
+  kosulsay: (f) => f.set?.kosul,
+  kaldirsay: (f) => f.set?.kaldir,
+};
+const KOSUL: Record<string, (k: KosulSatiri) => Deger> = {
+  kalan: (k) => k.alan,
+  kop: (k) => k.op,
+  ktur: (k) => k.tur,
+  kdtur: (k) => k.dtur,
+  kyazim: (k) => k.yazim,
+  kdsay: (k) => k.deger.length,
+  kdeger: (k) => k.deger,
+  kic: (k) => (k.ic ? 'P() ya da E() içinde' : 'Fonksiyonun set ifadesinde'),
+};
+const APP: Record<string, (a: AramaAppi) => string> = { stream: (a) => a.stream ?? '(yayımlanmamış)', app: (a) => a.id, sahip: (a) => a.sahip ?? YOK, degistiren: (a) => a.degistiren ?? YOK };
+
+/** Satırların değerleri: satır i'nin değerleri v[o[i]..o[i+1]]; o yoksa her satırda tek değer, -1 değersiz */
+interface Sutun {
+  o?: Int32Array;
+  v: Int32Array;
+  /** sütunda geçen değerler */
+  hepsi: Int32Array;
+}
+interface Parca {
+  anahtar: string;
+  k: Pick<AppKullanimi, 'nesneler'>;
+  ifadeler: Omit<IfadeKullanimi, 'f'>[];
+  kucukMetin?: string[];
+  /** ifade → ilk fonksiyon satırı, fonksiyon → ilk koşul; son eleman toplam */
+  fnBas: Int32Array;
+  kBas: Int32Array;
+  yazim: Int32Array;
+  kyazim: Int32Array;
+  /** koşul değişkenden geliyorsa 1: koşul görünümünde tanımında sayılır */
+  kDegisken: Uint8Array;
+  yerler: Int32Array;
+  kyerler: Int32Array;
+  s: Record<string, Sutun>;
+}
+/** Metin → küçük sayı */
+class Sozluk {
+  readonly no = new Map<string, number>();
+  readonly ad: string[] = [];
+  al(x: string): number {
+    let n = this.no.get(x);
+    if (n === undefined) this.no.set(x, (n = this.ad.push(x) - 1));
+    return n;
+  }
+}
+/** Her sütunun kendi sözlüğü: sayaçlar yalnız o sütunun değerleri kadar yer tutar */
+class Sozlukler {
+  private readonly m = new Map<string, Sozluk>();
+  al(id: string): Sozluk {
+    const ad = sutunu(id);
+    let x = this.m.get(ad);
+    if (!x) this.m.set(ad, (x = new Sozluk()));
+    return x;
+  }
+}
+/** İstenen satırlar her seferinde sözlükten geri kurulur: fonksiyon ve koşullar bellekte nesne olarak durmaz */
+export class AramaDizini {
+  private readonly sozluk = new Sozlukler();
+  private readonly yazimlar = new Map<number | string, number>();
+  private readonly parcalar = new Map<string, Parca>();
+
+  sorgula(is: AramaIsi): IfadeAramaSonucu {
+    const gorunen: { a: AramaAppi; p: Parca }[] = [];
+    let hazirlanan = 0;
+    for (const a of is.appler) {
+      const p = this.parca(is.dir, a, is.ayar);
+      if (p) gorunen.push({ a, p });
+      else if (a.okundu) hazirlanan++;
+    }
+    return { ...new Sorgu(gorunen, this.sozluk, is.istek).sonuc(), hazirlanan };
+  }
+
+  /** App yeniden okunana kadar eski hali kullanılır */
+  private parca(dir: string, a: AramaAppi, ayar: DenetimAyari): Parca | undefined {
+    const ad = `${dir}|${a.id}`;
+    const eski = this.parcalar.get(ad);
+    if (!a.okundu) return undefined;
+    const anahtar = sonucAnahtari(a.okundu, ayar);
+    if (eski?.anahtar === anahtar) return eski;
+    const x = oku(kullanimYolu(dir, a.id), anahtar);
+    if (!x) return eski;
+    const y = this.kur(x, anahtar);
+    this.parcalar.set(ad, y);
+    return y;
+  }
+
+  private kur(k: AppKullanimi, anahtar: string): Parca {
+    const f = k.ifadeler.flatMap((i) => i.f);
+    const kosul = f.flatMap((x) => x.k ?? []);
+    const bas = <T>(l: T[], n: (x: T) => number) => {
+      const o = new Int32Array(l.length + 1);
+      l.forEach((x, i) => (o[i + 1] = o[i] + n(x)));
+      return o;
+    };
+    const s: Parca['s'] = {};
+    for (const [id, al] of Object.entries(IFADE)) s[id] = sutun(k.ifadeler, (i) => al(i, k), this.sozluk.al(id));
+    for (const [id, al] of Object.entries(FN)) s[id] = sutun(f, al, this.sozluk.al(id));
+    for (const [id, al] of Object.entries(KOSUL)) s[id] = sutun(kosul, al, this.sozluk.al(id));
+    const yazim = (x: number | string) => {
+      let n = this.yazimlar.get(x);
+      if (n === undefined) this.yazimlar.set(x, (n = this.yazimlar.size));
+      return n;
+    };
+    return {
+      anahtar, k: { nesneler: k.nesneler }, ifadeler: k.ifadeler.map(({ f: _, ...i }) => i), s, fnBas: bas(k.ifadeler, (i) => i.f.length), kBas: bas(f, (x) => say(x.k?.length)),
+      yazim: Int32Array.from(f, (x) => yazim(x.yazim)), kyazim: Int32Array.from(kosul, (x) => yazim(`${x.alan}|${x.op}|${x.deger.join('|')}`)), kDegisken: Uint8Array.from(kosul, (x) => (x.degisken === undefined ? 0 : 1)),
+      yerler: Int32Array.from(f.flatMap((x) => [x.bas, x.son])), kyerler: Int32Array.from(kosul.flatMap((x) => [x.bas, x.son])),
+    };
+  }
+}
+function sutun<T>(l: T[], al: (x: T) => Deger, soz: Sozluk): Sutun {
+  const v: number[] = [];
+  const o = new Int32Array(l.length + 1);
+  let coklu = false;
+  for (let i = 0; i < l.length; i++) {
+    const d = al(l[i]);
+    if (Array.isArray(d)) {
+      coklu = true;
+      for (const y of d.length > 1 ? new Set(d) : d) v.push(soz.al(String(y)));
+    } else if (d !== undefined) v.push(soz.al(String(d)));
+    o[i + 1] = v.length;
+  }
+  const hepsi = Int32Array.from(new Set(v));
+  if (coklu) return { o, v: Int32Array.from(v), hepsi };
+  return { v: Int32Array.from(l, (_, i) => (o[i + 1] > o[i] ? v[o[i]] : -1)), hepsi };
+}
+
+/** Dosya başka okumaya ya da ayara aitse okunmaz; yeni denetim bitince yazılır */
+function oku(dosya: string, anahtar: string): AppKullanimi | undefined {
+  let h: number | undefined;
+  try {
+    h = fs.openSync(dosya, 'r');
+    const bas = Buffer.from(`${anahtar}\n`);
+    const b = Buffer.alloc(bas.length);
+    if (fs.readSync(h, b, 0, b.length, 0) !== b.length || !b.equals(bas)) return undefined;
+    return JSON.parse(fs.readFileSync(dosya, 'utf8').slice(anahtar.length + 1)) as AppKullanimi;
+  } catch {
+    return undefined;
+  } finally {
+    if (h !== undefined) fs.closeSync(h);
+  }
+}
+
+/** Satır, kaç alanın seçimine uymuyor: 0 hepsine uyar, 1 yalnız `kim` alanına uymaz, 2 sayılmaz */
+interface Alan {
+  id: string;
+  no: number;
+  seviye: AramaSeviyesi;
+  kip?: 'hepsi' | 'hic';
+  secili?: Int32Array;
+}
+type Say = { sayi: Int32Array; damga?: Int32Array };
+interface Gorev {
+  /** sayılacak alanlar, seviyeye göre */
+  say?: Map<number, Say>;
+  ozet?: Ozet;
+  /** her uyan satır; true dönerse durulur */
+  satir?: (p: number, i: number, f: number, k: number) => boolean;
+}
+/** Uyan satırların toplamları */
+class Ozet {
+  readonly n: AramaSayilari = { kullanim: 0, ifade: 0, nesne: 0, app: 0, yazim: 0 };
+  private readonly yazim = new Set<number>();
+  private nesne = new Set<number>();
+  private ifade = -1;
+  yeniApp() {
+    this.n.nesne += this.nesne.size;
+    if (this.ifade >= 0) this.n.app++;
+    this.nesne = new Set();
+    this.ifade = -1;
+  }
+  /** nesneler: tanımsa kullanıldığı nesneler */
+  ekle(ifade: number, yazim: number, nesne: number, nesneler?: number[]) {
+    this.n.kullanim++;
+    this.yazim.add(yazim);
+    if (this.ifade === ifade) return;
+    this.ifade = ifade;
+    this.n.ifade++;
+    for (const x of nesneler ?? [nesne]) this.nesne.add(x);
+  }
+  sonuc(): AramaSayilari {
+    this.yeniApp();
+    this.n.yazim = this.yazim.size;
+    return this.n;
+  }
+}
+
+class Sorgu {
+  private readonly alanlar: Alan[];
+  private readonly appDeger: Int32Array[];
+  private readonly q: string;
+  private secim: Record<string, string[]>;
+
+  constructor(private readonly l: { a: AramaAppi; p: Parca }[], private readonly soz: Sozlukler, private readonly x: IfadeAramaIstegi) {
+    this.alanlar = ARAMA_ALANLARI.map((a, no) => ({ id: a.id, no, seviye: a.seviye, kip: a.kip }));
+    this.appDeger = l.map(({ a }) => Int32Array.from(this.alanlar, (y) => (y.seviye === 'app' ? soz.al(y.id).al(APP[y.id](a)) : -1)));
+    this.q = (x.q ?? '').trim().toLocaleLowerCase('tr');
+    this.secim = {};
+    for (const [id, v] of Object.entries(x.secim ?? {})) if (ARAMA_ALANI.has(id) && Array.isArray(v) && v.length) this.secim[id] = v.map(String);
+  }
+
+  sonuc(): Omit<IfadeAramaSonucu, 'hazirlanan'> {
+    this.celiskiyiGider();
+    const boy = (id: string) => this.soz.al(id).ad.length;
+    const { gorunum } = this.x;
+    this.uygula(this.secim);
+    const say = new Map<number, Say>();
+    for (const id of this.x.alanlar ?? []) {
+      const a = this.alanlar.find((y) => y.id === id);
+      if (a) say.set(a.no, { sayi: new Int32Array(boy(id)), damga: a.seviye === 'kosul' && gorunum === 'fn' ? new Int32Array(boy(id)) : undefined });
+    }
+    const ozet = new Ozet();
+    const satirlar: AramaSatiri[] = [];
+    const bas = Math.max(0, Math.floor(Number(this.x.bas) || 0));
+    const son = bas + Math.min(1000, Math.max(0, Math.floor(Number(this.x.enCok ?? SATIR) || 0)));
+    let n = 0;
+    this.gez({ say, ozet, satir: (p, i, f, k) => (n >= bas && n < son && satirlar.push(this.satir(p, i, f, k)), n++, false) });
+    const alanlar: IfadeAramaSonucu['alanlar'] = {};
+    for (const [no, s] of say) alanlar[this.alanlar[no].id] = this.liste(this.alanlar[no], s.sayi);
+    return { secim: this.secim, sayilar: ozet.sonuc(), alanlar, satirlar, eksik: this.eksik() };
+  }
+
+  private uygula(secim: Record<string, string[]>) {
+    // sözlükte olmayan değer hiçbir satırda yok
+    for (const a of this.alanlar) a.secili = secim[a.id] && Int32Array.from(secim[a.id], (v) => this.soz.al(a.id).no.get(v) ?? -2);
+  }
+  private varMi(secim: Record<string, string[]>): boolean {
+    this.uygula(secim);
+    let var_ = false;
+    this.gez({ satir: () => (var_ = true) });
+    return var_;
+  }
+  /** Dışlanmış değer seçilince onunla çelişen seçimler kalkar: öbürleri sırayla geri konur, sonucu boşaltan konmaz */
+  private celiskiyiGider() {
+    const s = this.x.son;
+    if (!s || !this.secim[s.alan]?.includes(s.deger)) return;
+    const tek = { ...this.secim, [s.alan]: ARAMA_ALANI.get(s.alan)!.kip ? this.secim[s.alan] : [s.deger] };
+    if (this.varMi(tek)) return;
+    let t: Record<string, string[]> = { [s.alan]: [s.deger] };
+    if (!this.varMi(t)) return;
+    for (const [id, v] of Object.entries(tek)) {
+      if (id === s.alan) continue;
+      const dene = { ...t, [id]: v };
+      if (this.varMi(dene)) t = dene;
+    }
+    const hepsi = { ...t, [s.alan]: this.secim[s.alan] };
+    this.secim = this.varMi(hepsi) ? hepsi : t;
+  }
+
+  private liste(a: Alan, sayi: Int32Array): { l: AramaDegeri[]; toplam: number } {
+    const { no, ad } = this.soz.al(a.id);
+    const evren = new Uint8Array(ad.length);
+    if (a.seviye === 'app') this.appDeger.forEach((d) => (evren[d[a.no]] = 1));
+    else for (const { p } of this.l) for (const v of p.s[sutunu(a.id)].hepsi) evren[v] = 1;
+    const appAd = a.id === 'app' ? new Map(this.l.map(({ a: y }) => [y.id, y.ad])) : undefined;
+    const goster = (deger: string) => (appAd ? appAd.get(deger) : a.id === 'kural' && KURAL.has(deger) ? `${deger} ${KURAL.get(deger)!.ad}` : undefined);
+    const q = (this.x.ara?.[a.id] ?? '').trim().toLocaleLowerCase('tr');
+    const secili = new Set(this.secim[a.id]);
+    const sirali = ARAMA_ALANI.get(a.id)!.sayi;
+    const l: (AramaDegeri & { g: number })[] = [];
+    evren.forEach((var_, v) => {
+      if (!var_) return;
+      const deger = ad[v];
+      const g = secili.has(deger) ? 0 : sayi[v] ? 1 : 2;
+      if (q && g && !(goster(deger) ?? deger).toLocaleLowerCase('tr').includes(q)) return;
+      l.push({ deger, sayi: sayi[v], g });
+    });
+    for (const v of secili) if (!evren[no.get(v) ?? -1]) l.push({ deger: v, sayi: 0, g: 0 });
+    const toplam = l.length;
+    const enCok = Math.max(LISTE, secili.size);
+    const once = (x: (typeof l)[number], y: (typeof l)[number]) => x.g - y.g || (sirali ? Number(x.deger) - Number(y.deger) : y.sayi - x.sayi);
+    // yüz binlerce değeri dil kuralıyla sıralamak saniyeler sürer: önce sayıya göre kırpılır, ada göre yalnız kalanlar sıralanır
+    if (toplam > enCok) l.sort((x, y) => once(x, y) || (x.deger < y.deger ? -1 : 1)).splice(enCok);
+    return { toplam, l: l.map(({ g, ...x }) => ({ ...x, g, ad: goster(x.deger) })).sort((x, y) => once(x, y) || SIRA.compare(x.ad ?? x.deger, y.ad ?? y.deger)).map(({ g: _, ...x }) => x) };
+  }
+
+  /** Okunamayan kısım görünür olsun: yalnız app seçimlerine bakılır */
+  private eksik(): IfadeAramaSonucu['eksik'] {
+    const secili = this.alanlar.filter((a) => a.seviye === 'app' && a.secili);
+    const n = new Map<string, number>();
+    this.l.forEach(({ p }, i) => {
+      if (secili.every((a) => a.secili!.includes(this.appDeger[i][a.no]))) for (const x of p.ifadeler) if (EKSIK_DURUMLAR.includes(x.durum)) n.set(x.durum, say(n.get(x.durum)) + 1);
+    });
+    return EKSIK_DURUMLAR.filter((d) => n.has(d)).map((deger) => ({ deger, sayi: n.get(deger)! }));
+  }
+
+  private gez(g: Gorev) {
+    const kosulda = this.x.gorunum === 'kosul';
+    const secili = (s: AramaSeviyesi) => this.alanlar.filter((a) => a.seviye === s && a.secili);
+    const [sApp, sIfade, sFn, sKosul] = [secili('app'), secili('ifade'), secili('fn'), secili('kosul')];
+    const sayilan = (s: AramaSeviyesi) => [...(g.say ?? [])].filter(([no]) => this.alanlar[no].seviye === s).map(([no, x]) => ({ a: this.alanlar[no], ...x }));
+    const [cApp, cIfade, cFn, cKosul] = [sayilan('app'), sayilan('ifade'), sayilan('fn'), sayilan('kosul')];
+    let damga = 0;
+    // uymayan alan sayısı ve sonuncusu; iki olunca satır bırakılır
+    let hata = 0;
+    let kim = -1;
+    const uyar = (a: Alan, s: Sutun, i: number): boolean => {
+      const sec = a.secili!;
+      if (!s.o) {
+        const var_ = sec.includes(s.v[i]);
+        return a.kip === 'hic' ? !var_ : a.kip === 'hepsi' ? var_ && sec.length === 1 : var_;
+      }
+      const [b, e] = [s.o[i], s.o[i + 1]];
+      if (a.kip === 'hepsi') return sec.every((v) => gecer(s.v, b, e, v));
+      const var_ = sec.some((v) => gecer(s.v, b, e, v));
+      return a.kip === 'hic' ? !var_ : var_;
+    };
+    const ekle = (c: { a: Alan; sayi: Int32Array }[], p: Parca, i: number, h: number, k: number) => {
+      for (const { a, sayi } of c) {
+        if (h && (k !== a.no || a.kip)) continue;
+        const s = p.s[sutunu(a.id)];
+        if (!s.o) {
+          if (s.v[i] >= 0) sayi[s.v[i]]++;
+        } else for (let y = s.o[i]; y < s.o[i + 1]; y++) sayi[s.v[y]]++;
+      }
+    };
+    for (let n = 0; n < this.l.length; n++) {
+      const { p } = this.l[n];
+      const ad = this.appDeger[n];
+      let hApp = 0;
+      let kApp = -1;
+      for (const a of sApp) if (!a.secili!.includes(ad[a.no])) {
+        hApp++;
+        kApp = a.no;
+      }
+      if (hApp > 1) continue;
+      g.ozet?.yeniApp();
+      if (this.q) p.kucukMetin ??= p.ifadeler.map((i) => i.metin.toLocaleLowerCase('tr'));
+      const uydu = (i: number, f: number, k: number): boolean => {
+        const o = p.ifadeler[i];
+        g.ozet?.ekle(i, kosulda ? p.kyazim[k] : p.yazim[f], o.nesne, o.nesneler);
+        return g.satir?.(n, i, f, k) ?? false;
+      };
+      const isle = (i: number, f: number, k: number, h: number, kimi: number): boolean => {
+        for (const { a, sayi } of cApp) if (!h || kimi === a.no) sayi[ad[a.no]]++;
+        ekle(cIfade, p, i, h, kimi);
+        ekle(cFn, p, f, h, kimi);
+        return !h && uydu(i, f, k);
+      };
+      for (let i = 0; i < p.ifadeler.length; i++) {
+        if (this.q && !p.kucukMetin![i].includes(this.q)) continue;
+        hata = hApp;
+        kim = kApp;
+        for (const a of sIfade) if (!uyar(a, p.s[sutunu(a.id)], i)) {
+          kim = a.no;
+          if (++hata > 1) break;
+        }
+        if (hata > 1) continue;
+        const [hI, kI] = [hata, kim];
+        for (let f = p.fnBas[i]; f < p.fnBas[i + 1]; f++) {
+          let hF = hI;
+          let kF = kI;
+          for (const a of sFn) if (!uyar(a, p.s[a.id], f)) {
+            kF = a.no;
+            if (++hF > 1) break;
+          }
+          if (hF > 1) continue;
+          const [kb, ke] = [p.kBas[f], p.kBas[f + 1]];
+          if (kosulda) {
+            for (let k = kb; k < ke; k++) {
+              if (p.kDegisken[k]) continue;
+              let h = hF;
+              let kk = kF;
+              for (const a of sKosul) if (!uyar(a, p.s[a.id], k)) {
+                kk = a.no;
+                if (++h > 1) break;
+              }
+              if (h > 1) continue;
+              ekle(cKosul, p, k, h, kk);
+              if (isle(i, f, k, h, kk)) return;
+            }
+            continue;
+          }
+          // fonksiyon görünümü: bütün koşul seçimlerine aynı koşul uymalı
+          let uyan = !sKosul.length;
+          damga++;
+          if (sKosul.length || cKosul.length) for (let k = kb; k < ke; k++) {
+            let h = hF;
+            let kk = kF;
+            for (const a of sKosul) if (!uyar(a, p.s[a.id], k)) {
+              kk = a.no;
+              if (++h > 1) break;
+            }
+            if (h === hF) uyan = true;
+            if (h > 1) continue;
+            for (const { a, sayi, damga: d } of cKosul) {
+              if (h && kk !== a.no) continue;
+              const s = p.s[a.id];
+              const [b, e] = s.o ? [s.o[k], s.o[k + 1]] : [k, k + 1];
+              for (let y = b; y < e; y++) {
+                const v = s.v[y];
+                if (v < 0 || d![v] === damga) continue;
+                d![v] = damga;
+                sayi[v]++;
+              }
+            }
+          }
+          if (uyan && isle(i, f, -1, hF, kF)) return;
+        }
+      }
+    }
+  }
+
+  private satir(n: number, i: number, f: number, k: number): AramaSatiri {
+    const { a, p } = this.l[n];
+    const o = p.ifadeler[i];
+    const ns = p.k.nesneler[o.nesne];
+    const tek = (id: string, r: number) => this.soz.al(id).ad[p.s[id].v[r]];
+    const cok = (id: string, r: number) => {
+      const s = p.s[id];
+      return s.o ? [...s.v.subarray(s.o[r], s.o[r + 1])].map((v) => this.soz.al(id).ad[v]) : s.v[r] >= 0 ? [tek(id, r)] : [];
+    };
+    const [y, r] = k >= 0 ? [p.kyerler, k] : [p.yerler, f];
+    return {
+      app: { id: a.id, ad: a.ad }, nesne: ns, yer: o.yer, konum: o.konum, metin: o.metin, bas: y[2 * r], son: y[2 * r + 1], durum: o.durum, kural: o.kural, kaynak: tek('kaynak', f), cagiran: o.cagiran, cagiranNesne: o.nesneler?.length, fn: tek('fn', f),
+      nit: cok('nit', f).filter((x) => x !== YOK),
+      kosul: k < 0 ? undefined : { alan: tek('kalan', k), op: tek('kop', k), tur: tek('ktur', k), dtur: cok('kdtur', k), deger: cok('kdeger', k) },
+    };
+  }
+}
+function gecer(v: Int32Array, b: number, e: number, x: number): boolean {
+  for (let i = b; i < e; i++) if (v[i] === x) return true;
+  return false;
+}
+
+
+<<<<<<<<<< BUNDLE END: server/src/tarama/arama-dizini.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/src/tarama/arama-iscisi.ts >>>>>>>>>>
+import { parentPort } from 'worker_threads';
+import { AramaDizini, type AramaIsi } from './arama-dizini';
+
+const dizin = new AramaDizini();
+parentPort!.on('message', ({ no, is }: { no: number; is: AramaIsi }) => {
+  try {
+    parentPort!.postMessage({ no, x: dizin.sorgula(is) });
+  } catch (e) {
+    parentPort!.postMessage({ no, hata: (e as Error).message });
+  }
+});
+
+<<<<<<<<<< BUNDLE END: server/src/tarama/arama-iscisi.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/src/tarama/arayici.ts >>>>>>>>>>
+import * as path from 'path';
+import { Worker } from 'worker_threads';
+import type { IfadeAramaSonucu } from '../tipler';
+import { AramaDizini, type AramaIsi } from './arama-dizini';
+
+/** Aranmayınca dizin bellekten bırakılır; sonraki aramada diskteki dosyalardan yeniden kurulur */
+const BOSTA_MS = 30 * 60_000;
+
+interface Bekleyen {
+  tamam: (x: IfadeAramaSonucu) => void;
+  hata: (e: Error) => void;
+}
+/** İfade araması tek iş parçacığında yürür, dizin orada durur: sunucu öteki istekleri yanıtlayabilir */
+export class Arayici {
+  private w?: Worker;
+  private yerinde?: AramaDizini;
+  private bosta?: NodeJS.Timeout;
+  private no = 0;
+  private readonly bekleyen = new Map<number, Bekleyen>();
+
+  ara(is: AramaIsi): Promise<IfadeAramaSonucu> {
+    // testte ve ts-node'da derlenmiş işçi dosyası yok
+    if (__filename.endsWith('.ts')) return Promise.resolve().then(() => (this.yerinde ??= new AramaDizini()).sorgula(is));
+    const w = (this.w ??= this.ac());
+    clearTimeout(this.bosta);
+    this.bosta = setTimeout(() => void this.kapat(), BOSTA_MS);
+    this.bosta.unref();
+    return new Promise((tamam, hata) => {
+      const no = ++this.no;
+      this.bekleyen.set(no, { tamam, hata });
+      w.postMessage({ no, is });
+    });
+  }
+
+  private ac(): Worker {
+    const w = new Worker(path.join(__dirname, 'arama-iscisi.js'));
+    w.unref();
+    w.on('message', (m: { no: number; x?: IfadeAramaSonucu; hata?: string }) => {
+      const b = this.bekleyen.get(m.no);
+      this.bekleyen.delete(m.no);
+      if (m.hata !== undefined) b?.hata(new Error(m.hata));
+      else b?.tamam(m.x!);
+    });
+    const dustu = (e?: Error) => {
+      if (this.w !== w) return;
+      this.w = undefined;
+      const l = [...this.bekleyen.values()];
+      this.bekleyen.clear();
+      l.forEach((b) => b.hata(new Error(`Arama yarıda kaldı${e ? `: ${e.message}` : ''}`)));
+    };
+    w.on('error', dustu);
+    w.on('exit', () => dustu());
+    return w;
+  }
+
+  async kapat() {
+    clearTimeout(this.bosta);
+    await this.w?.terminate();
+  }
+}
+
+<<<<<<<<<< BUNDLE END: server/src/tarama/arayici.ts >>>>>>>>>>
+
 <<<<<<<<<< BUNDLE FILE: server/src/tarama/denetci.ts >>>>>>>>>>
 import * as path from 'path';
 import { Worker } from 'worker_threads';
@@ -25634,9 +26939,10 @@ parentPort!.on('message', (is: Is) => {
 import { createHash } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import { kullanimCikar } from '../ifade/kullanim';
 import { denetle, type DenetimCiktisi } from '../kural/denetle';
 import type { AppIcerik, DenetimAyari, HamNesne, Sonuc } from '../tipler';
-import { appYolu, metinYaz, sonucYolu, type Kayit, KAYIT_SURUMU, jsonOku } from './depo';
+import { appYolu, kullanimYolu, metinYaz, sonucYolu, type Kayit, KAYIT_SURUMU, jsonOku } from './depo';
 
 export interface Deneme {
   ifade: string;
@@ -25668,15 +26974,17 @@ const KOD = (() => {
   return h.digest('base64url').slice(0, 12);
 })();
 
+/** Diskteki sonucun hangi okumaya, ayara ve koda ait olduğu */
+export const sonucAnahtari = (okundu: string, ayar: DenetimAyari) => JSON.stringify([KOD, KAYIT_SURUMU, okundu, ayar]);
+
 /** Diskteki sonuç geçerliyse onu, değilse yeni hesaplananı JSON olarak verir. undefined: app'in kaydı yok */
 export function calistir(is: Is): string | undefined {
-  const anahtar = (okundu: string) => JSON.stringify([KOD, KAYIT_SURUMU, okundu, is.ayar]);
   const dosya = sonucYolu(is.dir, is.id);
   if (!is.dene) {
     try {
       const x = fs.readFileSync(dosya, 'utf8');
       const n = x.indexOf('\n');
-      if (n > 0 && x.slice(0, n) === anahtar(is.okundu)) return x.slice(n + 1);
+      if (n > 0 && x.slice(0, n) === sonucAnahtari(is.okundu, is.ayar) && fs.existsSync(kullanimYolu(is.dir, is.id))) return x.slice(n + 1);
     } catch {
       /* henüz hesaplanmamış */
     }
@@ -25694,7 +27002,9 @@ export function calistir(is: Is): string | undefined {
   const json = JSON.stringify(s);
   if (!is.dene) {
     try {
-      metinYaz(dosya, `${anahtar(k.okundu)}\n${json}`);
+      const anahtar = sonucAnahtari(k.okundu, is.ayar);
+      metinYaz(kullanimYolu(is.dir, is.id), `${anahtar}\n${JSON.stringify(kullanimCikar(ic, c))}`);
+      metinYaz(dosya, `${anahtar}\n${json}`);
     } catch {
       /* disk dolu ya da kilitli: sonuç yine döner, sonraki açılışta yeniden hesaplanır */
     }
@@ -25766,8 +27076,10 @@ function yol(dir: string, klasor: string, id: string) {
 export const appYolu = (dir: string, id: string) => yol(dir, 'app', id);
 /** hesaplanmış denetim sonucu; silinirse yeniden hesaplanır */
 export const sonucYolu = (dir: string, id: string) => yol(dir, 'sonuc', id);
+/** ifade arama ekranının kaynağı, sonuçla birlikte yazılır */
+export const kullanimYolu = (dir: string, id: string) => yol(dir, 'kullanim', id);
 
-/** <dataDir>/<ortam>/app/<id>.json, sonuc/<id>.json ve kararlar.json */
+/** <dataDir>/<ortam>/app/<id>.json, kullanim/<id>.json, sonuc/<id>.json ve kararlar.json */
 export class Depo {
   constructor(readonly dir: string) {}
   idler(): string[] {
@@ -25786,7 +27098,7 @@ export class Depo {
     jsonYaz(appYolu(this.dir, id), k);
   }
   sil(id: string) {
-    for (const f of [appYolu, sonucYolu]) fs.rmSync(f(this.dir, id), { force: true });
+    for (const f of [appYolu, sonucYolu, kullanimYolu]) fs.rmSync(f(this.dir, id), { force: true });
   }
   kararlar(): Kararlar {
     return jsonOku<Kararlar>(path.join(this.dir, 'kararlar.json')) ?? {};
@@ -25979,8 +27291,9 @@ import { KURAL, SINIF } from '../kural/katalog';
 import { QlikKaynagi } from '../qlik/engine';
 import type { AppKaydi, Kaynak } from '../qlik/kaynak';
 import { MockKaynak } from '../qlik/mock';
-import type { AdayApp, AppListesi, AppOzet, AramaDizini, AramaNesnesi, DenetimAyari, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
+import type { AdayApp, AppListesi, AppOzet, AramaDizini, AramaNesnesi, DenetimAyari, IfadeAramaIstegi, IfadeAramaSonucu, Karar, Limitler, Sayilar, Sonuc } from '../tipler';
 import { esle, gorunum, isaretKaldir, isaretKoy, kararla, type AppKararlari } from './isaret';
+import { Arayici } from './arayici';
 import { Denetci } from './denetci';
 import type { Deneme, HamSonuc } from './denetim-isi';
 import { ayarOku, ayarYaz, Depo, KAYIT_SURUMU, type Kararlar, type Kayit } from './depo';
@@ -26054,6 +27367,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger('Tarama');
   private readonly ortamlar = new Map<string, OrtamDurumu>();
   private readonly denetci = new Denetci();
+  private readonly arayici = new Arayici();
   private ayar: DenetimAyari;
   private kapandi = false;
 
@@ -26087,7 +27401,7 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy() {
     this.kapandi = true;
     for (const st of this.ortamlar.values()) clearTimeout(st.zamanlayici);
-    await this.denetci.kapat();
+    await Promise.all([this.denetci.kapat(), this.arayici.kapat()]);
   }
   private kur(st: OrtamDurumu) {
     const d = st.cfg.tarama.dakika;
@@ -26279,6 +27593,12 @@ export class TaramaService implements OnModuleInit, OnModuleDestroy {
     const appler: AramaDizini['appler'] = {};
     for (const d of this.st(ortam).appler.values()) if (d.arama?.length && gorur(this.appOzeti(d))) appler[d.kayit.id] = d.arama;
     return { appler };
+  }
+  /** İfadelerde arama: yalnız kullanıcının gördüğü app'lere bakılır, değer listeleri de onlardan gelir */
+  ifadeAra(ortam: string, gorur: Gorur, istek: IfadeAramaIstegi): Promise<IfadeAramaSonucu> {
+    const o = this.st(ortam);
+    const appler = [...o.appler.values()].map((d) => this.appOzeti(d)).filter(gorur).sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).map(({ id, ad, stream, sahip, degistiren, okundu }) => ({ id, ad, stream, sahip, degistiren, okundu }));
+    return this.arayici.ara({ dir: o.depo.dir, ayar: this.ayar, appler, istek });
   }
   app(ortam: string, id: string, gorur: Gorur): AppOzet | undefined {
     const d = this.st(ortam).appler.get(id);
@@ -26964,7 +28284,157 @@ export interface KanitDosyasi {
   hata?: string;
 }
 
+// ---------- ifadelerde arama ----------
+export type AramaGorunumu = 'fn' | 'kosul';
+export interface IfadeAramaIstegi {
+  /** her satır: fonksiyon kullanımı ya da set koşulu */
+  gorunum: AramaGorunumu;
+  /** alan → seçili değerler */
+  secim: Record<string, string[]>;
+  /** ifade metninde geçen yazı */
+  q?: string;
+  /** değerleri istenen alanlar; ara: listesi kırpılan alanda sunucuda arama */
+  alanlar?: string[];
+  ara?: Record<string, string>;
+  /** istenen satırlar */
+  bas?: number;
+  enCok?: number;
+  /** son tıklanan değer: hiçbir satır kalmıyorsa onunla çelişen seçimler kaldırılır */
+  son?: { alan: string; deger: string };
+}
+export interface AramaDegeri {
+  deger: string;
+  /** değerden farklıysa görünen ad */
+  ad?: string;
+  /** 0: öbür süzgeçlere uymuyor */
+  sayi: number;
+}
+export interface AramaSayilari {
+  kullanim: number;
+  ifade: number;
+  nesne: number;
+  app: number;
+  yazim: number;
+}
+export interface AramaSatiri {
+  app: { id: string; ad: string };
+  nesne: { id: string; baslik: string; tip: string; sayfa?: string; grup?: true };
+  yer: string;
+  konum?: string;
+  metin: string;
+  bas: number;
+  son: number;
+  durum: string;
+  kural?: string[];
+  kaynak: string;
+  /** değişken ve ana öğe tanımında: kaç ifade ve nesnede kullanılıyor */
+  cagiran?: number;
+  cagiranNesne?: number;
+  fn: string;
+  nit: string[];
+  kosul?: { alan: string; op: string; tur: string; dtur: string[]; deger: string[] };
+}
+export interface IfadeAramaSonucu {
+  /** çelişen seçimler kaldırıldıysa yeni seçim */
+  secim: Record<string, string[]>;
+  sayilar: AramaSayilari;
+  /** alanın değerleri, toplam: kırpılmadan önceki sayısı */
+  alanlar: Record<string, { l: AramaDegeri[]; toplam: number }>;
+  satirlar: AramaSatiri[];
+  /** seçili app'lerde tamamı okunamayan ifade sayıları */
+  eksik: { deger: string; sayi: number }[];
+  /** dizini henüz hazır olmayan app sayısı */
+  hazirlanan: number;
+}
+
 <<<<<<<<<< BUNDLE END: server/src/tipler.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/test/arama-dizini.spec.ts >>>>>>>>>>
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { ARAMA_ALANLARI } from '../src/ifade/arama-alanlari';
+import { VARSAYILAN_AYAR } from '../src/kural/denetle';
+import { AramaDizini } from '../src/tarama/arama-dizini';
+import { calistir } from '../src/tarama/denetim-isi';
+import { appYolu, jsonYaz, KAYIT_SURUMU, kullanimYolu } from '../src/tarama/depo';
+import type { AppIcerik, IfadeAramaIstegi } from '../src/tipler';
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qid-'));
+afterAll(() => fs.rmSync(dir, { recursive: true }));
+const icerik = (olculer: string[], v: Record<string, string> = {}): AppIcerik => ({
+  nesneler: olculer.map((metin, i) => ({ id: `n${i + 1}`, tip: i ? 'kpi' : 'barchart', baslik: `G${i + 1}`, sayfa: 'S', hiperkup: true, hesaplamaKosulu: true, kolon: 1, boyutlar: [], ifadeler: [{ yer: 'Ölçü', konum: 'Ölçü 1', metin }] })),
+  degiskenler: Object.entries(v).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [],
+});
+const yaz = (id: string, ic: AppIcerik, okundu = '1') => {
+  jsonYaz(appYolu(dir, id), { surum: KAYIT_SURUMU, imza: 'i', okundu, icerik: ic });
+  calistir({ dir, id, okundu, ayar: VARSAYILAN_AYAR });
+};
+const a = { id: 'a1', ad: 'Satış', stream: 'Şube', sahip: 'Ali', okundu: '1' };
+const b = { id: 'b1', ad: 'Risk', stream: 'Genel', sahip: 'Ayşe', okundu: '1' };
+yaz('a1', icerik(["Sum({<Yil={2025}, Durum={'A'}>} If(Match(Durum,'A','B'), Tutar))", "Max({<Yil=, Durum={'B'}>} Tutar, 2)", 'Max(Tutar) + Sum({<$(vF)>} Tutar)', 'Sum(Tutar'], { vF: "Kanal={'W*'}" }));
+yaz('b1', icerik(['Max(Gizli)', 'Max(Gizli)']));
+const d = new AramaDizini();
+const ara = (x: Partial<IfadeAramaIstegi> = {}, appler = [a, b]) => d.sorgula({ dir, ayar: VARSAYILAN_AYAR, appler, istek: { gorunum: 'fn', secim: {}, ...x } });
+const degerler = (x: Partial<IfadeAramaIstegi>, alan: string) => Object.fromEntries(ara({ alanlar: [alan], ...x }).alanlar[alan].l.map((y) => [y.ad ?? y.deger, y.sayi]));
+
+describe('ifadelerde arama', () => {
+  it('sayılar: kullanım, ifade, nesne, app, yazım', () => {
+    const r = ara({ secim: { fn: ['Max'] } });
+    expect(r.sayilar).toEqual({ kullanim: 4, ifade: 4, nesne: 4, app: 2, yazim: 3 });
+    expect(r.satirlar.map((s) => s.metin.slice(s.bas, s.son))).toEqual(["Max({<Yil=, Durum={'B'}>} Tutar, 2)", 'Max(Tutar)', 'Max(Gizli)', 'Max(Gizli)']);
+  });
+  it('her alan kendi dışındaki seçimlere göre sayılır', () => {
+    expect(degerler({ secim: { fn: ['Max'] } }, 'psay')).toEqual({ 1: 3, 2: 1, 3: 0 });
+    expect(degerler({ secim: { fn: ['Max'], psay: ['2'] } }, 'psay')).toEqual({ 1: 3, 2: 1, 3: 0 });
+    expect(degerler({ secim: { psay: ['2'] } }, 'fn')).toMatchObject({ Max: 1, If: 1, Sum: 0, Match: 0 });
+    expect(degerler({ secim: { psay: ['2'] } }, 'app')).toEqual({ Satış: 2, Risk: 0 });
+  });
+  it('görülemeyen app değer listesinde bile görünmez', () => {
+    const r = ara({ alanlar: ARAMA_ALANLARI.map((x) => x.id) }, [a]);
+    expect(JSON.stringify(r)).not.toMatch(/Gizli|Risk|Ayşe|Genel/);
+  });
+  it('fonksiyon aranırken bütün koşul seçimlerine aynı koşul uymalı', () => {
+    expect(ara({ secim: { kalan: ['Durum'] } }).sayilar.kullanim).toBe(2);
+    expect(ara({ secim: { kalan: ['Durum'], kdeger: ["'B'"] } }).satirlar.map((s) => s.fn)).toEqual(['Max']);
+    expect(ara({ secim: { kalan: ['Yil'], kdeger: ["'B'"] } }).sayilar.kullanim).toBe(0);
+    expect(degerler({ secim: { kalan: ['Yil'] } }, 'ktur')).toEqual({ Statik: 1, 'Seçim kaldırma': 1 });
+    expect(degerler({ secim: { kalan: ['Kanal'] } }, 'fn')).toMatchObject({ Sum: 1, '(fonksiyon dışı set)': 1, Max: 0 });
+  });
+  it('koşul görünümünde değişkendeki koşul tanımında bir kez sayılır', () => {
+    const r = ara({ gorunum: 'kosul', alanlar: ['kalan'] });
+    expect(r.alanlar.kalan.l.map((x) => [x.deger, x.sayi])).toEqual([['Durum', 2], ['Yil', 2], ['Kanal', 1]]);
+    expect(r.satirlar.at(-1)).toMatchObject({ yer: 'Değişken tanımı', cagiran: 1, cagiranNesne: 1, kosul: { alan: 'Kanal', tur: 'Statik', deger: ["'W*'"] } });
+    expect(r.satirlar.map((s) => s.metin.slice(s.bas, s.son))).toEqual(['Yil={2025}', "Durum={'A'}", 'Yil=', "Durum={'B'}", "Kanal={'W*'}"]);
+  });
+  it('aynı ifadede geçsin ve geçmesin', () => {
+    expect(ara({ secim: { birlikte: ['Max', 'Sum'] } }).satirlar.map((s) => s.fn)).toEqual(['Max', 'Sum']);
+    expect(ara({ secim: { fn: ['Sum'], haric: ['Max'] } }).sayilar.kullanim).toBe(1);
+    expect(degerler({ secim: { birlikte: ['Sum'] } }, 'birlikte')).toEqual({ Sum: 5, If: 3, Match: 3, Max: 2 });
+    expect(degerler({ secim: { haric: ['Sum'] } }, 'haric')).toEqual({ Sum: 0, Max: 3, If: 0, Match: 0 });
+  });
+  it('dışlanan değer seçilince yalnız çelişen seçim kalkar', () => {
+    const r = ara({ secim: { app: ['b1'], tip: ['kpi'], ealan: ['Tutar'] }, son: { alan: 'ealan', deger: 'Tutar' } });
+    expect(r.secim).toEqual({ tip: ['kpi'], ealan: ['Tutar'] });
+    expect(r.sayilar.kullanim).toBe(3);
+  });
+  it('metin araması, listede arama, sayfalama, eksikler', () => {
+    expect(ara({ q: 'match(durum' }).sayilar.ifade).toBe(1);
+    expect(degerler({ ara: { fn: 'ma' } }, 'fn')).toEqual({ Max: 4, Match: 1 });
+    expect(ara({ bas: 1, enCok: 2 }).satirlar).toHaveLength(2);
+    expect(ara().eksik).toEqual([{ deger: 'Ayrıştırılamadı', sayi: 1 }]);
+    expect(ara({ secim: { app: ['b1'] } }).eksik).toEqual([]);
+  });
+  it('yeniden okunan app yenilenir; dosyası hazır olmayan eski halini korur, hiç yoksa sayılır', () => {
+    expect(ara({}, [{ ...b, okundu: '2' }]).sayilar.kullanim).toBe(2);
+    yaz('b1', icerik(['Min(X)']), '2');
+    expect(ara({}, [{ ...b, okundu: '2' }]).satirlar.map((s) => s.fn)).toEqual(['Min']);
+    expect(fs.existsSync(kullanimYolu(dir, 'b1'))).toBe(true);
+    expect(ara({}, [{ ...b, id: 'yok' }]).hazirlanan).toBe(1);
+  });
+});
+
+<<<<<<<<<< BUNDLE END: server/test/arama-dizini.spec.ts >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: server/test/ayristir.spec.ts >>>>>>>>>>
 import { ac, goster } from '../src/ifade/ac';
@@ -27752,6 +29222,111 @@ it('kanıt dosyası yoksa ya da bozuksa boş döner, nedeni yazar', () => {
 });
 
 <<<<<<<<<< BUNDLE END: server/test/kanit.spec.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/test/kullanim.spec.ts >>>>>>>>>>
+import { kullanimCikar, type FnSatiri, type IfadeKullanimi } from '../src/ifade/kullanim';
+import { denetle } from '../src/kural/denetle';
+import type { AppIcerik } from '../src/tipler';
+
+const app = (olculer: string[], ek: Partial<AppIcerik> = {}, v: Record<string, string> = {}): AppIcerik => ({
+  nesneler: olculer.map((metin, i) => ({ id: `n${i + 1}`, tip: 'barchart', baslik: `G${i + 1}`, sayfa: 'S', hiperkup: true, hesaplamaKosulu: true, kolon: 1, boyutlar: [], ifadeler: [{ yer: 'Ölçü', konum: 'Ölçü 1', metin }] })),
+  degiskenler: Object.entries(v).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [],
+  model: { alanlar: ['Tutar', 'Yil', 'Durum', 'KpiFormul'].map((ad) => ({ ad, tablolar: ['T'], farkli: 5, sayisal: ad !== 'KpiFormul' })), tablolar: [{ ad: 'T', satir: 10 }] },
+  ...ek,
+});
+const cikar = (x: AppIcerik) => kullanimCikar(x, denetle(x));
+const tek = (m: string, v = {}) => cikar(app([m], {}, v)).ifadeler[0];
+const yazi = (i: IfadeKullanimi, f: { bas: number; son: number }) => i.metin.slice(f.bas, f.son);
+const ozet = (i: IfadeKullanimi) => i.f.map((f) => [f.fn, yazi(i, f)]);
+
+describe('fonksiyon kullanımları', () => {
+  it('her kullanım bir satır; parametre, niteleyici, iç içelik', () => {
+    const i = tek("sum(distinct If(Match(Durum,'A','B (x)'), Max(Tutar,2)))");
+    expect(ozet(i)).toEqual([['Sum', i.metin], ['If', "If(Match(Durum,'A','B (x)'), Max(Tutar,2))"], ['Match', "Match(Durum,'A','B (x)')"], ['Max', 'Max(Tutar,2)']]);
+    const [s, f, m, x] = i.f;
+    expect([s.nit, s.p, s.ic, s.derin]).toEqual([['distinct'], [["If(Match(Durum,'A','B (x)'), Max(Tutar,2))", 'fonksiyon']], ['If', 'Match', 'Max'], 1]);
+    expect([f.dis, m.dis, m.p]).toEqual([['Sum'], ['Sum', 'If'], [['Durum', 'alan'], ["'A'", 'metin'], ["'B (x)'", 'metin']]]);
+    expect(x.p).toEqual([['Tutar', 'alan'], ['2', 'sayı']]);
+    expect(i.fnler).toEqual(['Sum', 'If', 'Match', 'Max']);
+  });
+  it('yorumdaki fonksiyon, alan ve değişken sayılmaz', () => {
+    const i = tek('/* Max(Yil) */ Sum(Tutar) // Rank($(v))', { v: 'Min(Yil)' });
+    expect([ozet(i), i.alan, i.metin]).toEqual([[['Sum', 'Sum(Tutar)']], ['Tutar'], 'Sum(Tutar)']);
+  });
+  it('boşluk ve harf farkı aynı yazımdır', () => {
+    const l = cikar(app(['sum( Tutar )', 'Sum(Tutar)', 'Sum(Yil)'])).ifadeler.map((i) => i.f[0].yazim);
+    expect([l[0] === l[1], l[1] === l[2]]).toEqual([true, false]);
+  });
+  it('değişken tanımında bir kez sayılır, kaç ifadede kullanıldığı yazar', () => {
+    const r = cikar(app(['$(vS)/2', 'If($(vS)>0, Avg(Tutar))', 'Max($(vAlan), 2)'], {}, { vS: 'Sum(Tutar)', vAlan: 'Tutar', vUst: '$(vS)+1' }));
+    expect(r.ifadeler.map((i) => [i.yer, i.f.map((f) => f.fn), i.cagiran])).toEqual([
+      ['Ölçü', ['(fonksiyon yok)'], undefined], ['Ölçü', ['If', 'Avg'], undefined], ['Ölçü', ['Max'], undefined],
+      ['Değişken tanımı', ['Sum'], 2], ['Değişken tanımı', ['(fonksiyon yok)'], 1], ['Değişken tanımı', ['(fonksiyon yok)'], 0],
+    ]);
+    expect(r.ifadeler[2].f[0].p).toEqual([['$(vAlan)', 'değişken'], ['2', 'sayı']]);
+    expect(r.ifadeler[1].fnler).toEqual(['If', 'Sum', 'Avg']);
+    expect(r.ifadeler[3].nesneler!.map((n) => r.nesneler[n].id)).toEqual(['n1', 'n2']);
+    expect(r.ifadeler[1].f[0].ic).toEqual(['Sum', 'Avg']);
+  });
+  it('değişken çağrısına yazılan parametre, çağrıldığı ifadede sayılır', () => {
+    const r = cikar(app(['$(vO(Sum(Tutar),Max(Yil)))'], {}, { vO: 'Round($1/$2)' }));
+    expect(ozet(r.ifadeler[0])).toEqual([['Sum', 'Sum(Tutar)'], ['Max', 'Max(Yil)']]);
+    expect(r.ifadeler[1].f[0].p).toEqual([['$1/$2', 'işlem']]);
+  });
+  it('ana ölçü tanımında bir kez sayılır', () => {
+    const x = app([]);
+    x.anaOlculer = [{ id: 'm1', ad: 'Ciro', ifade: 'Sum(Tutar)' }];
+    x.nesneler = ['a', 'b'].map((id) => ({ id, tip: 'kpi', baslik: id, hiperkup: true, hesaplamaKosulu: false, kolon: 1, boyutlar: [{ alanlar: ['Yil'] }], ifadeler: [{ yer: 'Ölçü', metin: 'Sum(Tutar)', kutuphane: 'Ciro' }] }));
+    const r = cikar(x);
+    expect(r.ifadeler.map((i) => [i.yer, i.f[0].fn, i.cagiran, i.nesneler?.length, i.alan])).toEqual([['Boyut', '(fonksiyon yok)', undefined, undefined, ['Yil']], ['Boyut', '(fonksiyon yok)', undefined, undefined, ['Yil']], ['Ana ölçü tanımı', 'Sum', 2, 2, ['Tutar']]]);
+  });
+  it('$(=…) içi ve seçilen metinler ayrı işaretlenir; $() dışındaki metin ifade değildir', () => {
+    const i = tek("$(=If(Max(Yil)>2020,'Sum(Tutar)','Avg({<Durum={''A''}>} Tutar)'))");
+    expect(i.f.map((f) => [f.fn, f.kaynak])).toEqual([['If', '$(=…) içinde'], ['Max', '$(=…) içinde'], ['Sum', 'Metin içinden'], ['Avg', 'Metin içinden']]);
+    expect(yazi(i, i.f[1])).toBe('Max(Yil)');
+    expect(yazi(i, i.f[2])).toBe('Sum(Tutar)');
+    expect(i.f[3].k![0]).toMatchObject({ alan: 'Durum', deger: ["'A'"] });
+    expect(ozet(tek("If(Yil=1,'Sum(Tutar)')"))).toEqual([['If', "If(Yil=1,'Sum(Tutar)')"]]);
+    expect(tek("=$(=If(Yil=1,'Toplam (TL)','Adet'))").fnler).toEqual(['If']);
+  });
+  it('okunamayan ve çalışırken üretilen ifade belli olur; okunabilen kısmı sayılır', () => {
+    expect(tek('Sum(Tutar').durum).toBe('Ayrıştırılamadı');
+    expect(tek('$(=Only(KpiFormul))').durum).toBe('Metni çalışırken üretiliyor');
+    const i = tek('Sum(Tutar) $(vK)', { vK: "=If(Yil=1,'*2','/ Max(Yil)')" });
+    expect(i.f.map((f) => f.fn)).toEqual(['Sum']);
+  });
+});
+
+describe('set koşulları', () => {
+  const k = (m: string, v = {}) => tek(m, v).f[0];
+  const duz = (f: FnSatiri) => f.k!.map((x) => [x.alan, x.op.split(' ')[0], x.tur, x.dtur.join('+'), x.yazim.join('+')]);
+  it('işleç, değer türü, yazım', () => {
+    expect(duz(k(`Sum({<Yil={2025,2026}, Durum*={'A','B'}, Ay=, Kanal-={"W*"}, Tip+={"=Sum(X)>10"}, G={">=$(=Max(G))"}, H={$(vH)}, L=P(M), N=O, R/={[x y]}>} Tutar)`, { vH: '3' }))).toEqual([
+      ['Yil', '=', 'Statik', 'sayı', 'tırnaksız'], ['Durum', '*=', 'Statik', 'metin', "'tek tırnak'"], ['Ay', '=', 'Seçim kaldırma', '', ''],
+      ['Kanal', '-=', 'Statik', 'joker arama', '"çift tırnak"'], ['Tip', '+=', 'Dinamik', 'hesaplamalı arama', '"çift tırnak"'], ['G', '=', 'Dinamik', 'aralık araması+$(=…) açılımı', '"çift tırnak"'],
+      ['H', '=', 'Dinamik', 'değişken', 'tırnaksız'], ['L', '=', 'Dinamik', 'P() olası değerler', 'süslü parantezsiz'], ['N', '=', 'Dinamik', 'başka alanın seçimi', 'süslü parantezsiz'], ['R', '/=', 'Statik', 'metin', '[köşeli]'],
+    ]);
+  });
+  it('küme sayısı, işleçler, tanımlayıcı, kaldırılan seçim', () => {
+    const f = k("Sum({$<Yil={2025}>+1<Ay=,Durum=>-BM01} Tutar)");
+    expect(f.set).toEqual({ kume: 3, op: ['+ birleşim', '- fark'], kimlik: ['$ geçerli seçim', '1 bütün veri', 'BM01'], kosul: 3, kaldir: 2 });
+  });
+  it('set içindeki arama ve P() içindeki koşul da okunur', () => {
+    const i = tek(`Sum({<Durum={"=Count(Yil)>1"}, Yil=P({1<Durum={'A'}>} Yil)>} Tutar)`);
+    expect(i.f.map((f) => [f.fn, f.kaynak, yazi(i, f)])).toEqual([['Sum', 'Doğrudan', i.metin], ['Count', 'Set içindeki aramada', 'Count(Yil)']]);
+    expect(i.f[0].k!.map((x) => [x.alan, !!x.ic, i.metin.slice(x.bas, x.son)])).toEqual([['Durum', false, 'Durum={"=Count(Yil)>1"}'], ['Yil', false, "Yil=P({1<Durum={'A'}>} Yil)"], ['Durum', true, "Durum={'A'}"]]);
+  });
+  it('set parçası tutan değişken: koşul kullanıldığı fonksiyonda görünür ve değişkeni yazar', () => {
+    const r = cikar(app(['Sum({<$(vF), Ay=>} Tutar)', 'Avg({<$(vF)>} Tutar)'], {}, { vF: 'Yil={$(=Max(Yil))}', vBos: "<Durum={'A'}>" }));
+    expect(r.ifadeler[0].f[0].k!.map((x) => [x.alan, x.degisken, x.tur, x.dtur])).toEqual([['Yil', 'vF', 'Dinamik', ['$(=…) açılımı']], ['Ay', undefined, 'Seçim kaldırma', []]]);
+    expect(r.ifadeler.slice(2).map((i) => [i.konum, i.f.map((f) => f.fn), i.f[0].k?.length])).toEqual([['vF', ['(fonksiyon dışı set)', 'Max'], 1], ['vBos', ['(fonksiyon dışı set)'], 1]]);
+  });
+  it('fonksiyonun dışındaki set', () => {
+    expect(ozet(tek('{<Yil={2025}>} Sum(Tutar)+1'))).toEqual([['(fonksiyon dışı set)', expect.stringContaining('{<Yil={2025}>}')], ['Sum', 'Sum(Tutar)']]);
+  });
+});
+
+<<<<<<<<<< BUNDLE END: server/test/kullanim.spec.ts >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: server/test/kurallar-ek.spec.ts >>>>>>>>>>
 import { ayAdi, bayrakAdi, oranAdi, zamanAdi } from '../src/kural/alan-adi';
@@ -30565,7 +32140,7 @@ if (written + skipped === 0) {
 <<<<<<<<<< BUNDLE FILE: web/package.json >>>>>>>>>>
 {
   "name": "qid-web",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -30588,7 +32163,7 @@ if (written + skipped === 0) {
 <<<<<<<<<< BUNDLE END: web/package.json >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: web/src/api.ts >>>>>>>>>>
-import type { AdayApp, AppListesi, AramaDizini, DenetimAyari, KanitDosyasi, Kural, Sonuc } from './tipler';
+import type { AdayApp, AppListesi, AramaDizini, DenetimAyari, IfadeAramaIstegi, IfadeAramaSonucu, KanitDosyasi, Kural, Sonuc } from './tipler';
 
 export interface Me {
   auth: 'none' | 'ldap' | 'mock';
@@ -30633,6 +32208,7 @@ export const fetchKurallar = () => call<KuralBilgisi>('GET', 'api/kurallar');
 export const fetchKanit = () => call<KanitDosyasi>('GET', 'api/kanit');
 export const ayarKaydet = (a: DenetimAyari) => call<{ ayar: DenetimAyari }>('POST', 'api/ayar', a);
 export const kararVer = (x: { ortam: string; app: string; bulgu: string; islem: 'isaretle' | 'kaldir' | 'onayla' | 'reddet'; kapsam?: 'nesne' | 'app'; not?: string; ozet?: string }) => call<{ ok: boolean }>('POST', 'api/karar', x);
+export const ifadeAra = (x: IfadeAramaIstegi & { ortam: string }) => call<IfadeAramaSonucu>('POST', 'api/ifade-ara', x);
 
 <<<<<<<<<< BUNDLE END: web/src/api.ts >>>>>>>>>>
 
@@ -30645,10 +32221,12 @@ import { Ayarlar } from './components/Ayarlar';
 import { BulguDetay } from './components/BulguDetay';
 import { KuralRehberi, SINIF_BOLUMU } from './components/KuralRehberi';
 import { IfadeDene } from './components/IfadeDene';
+import { IfadeArama } from './components/IfadeArama';
 import { Login } from './components/Login';
 import { SecimCubugu } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
 import { BOS_SECIM, secimSayilari, type Kapsam, type Secim } from './secim';
+import { BOS_ARAMA } from './ifade-arama';
 import { useGecmis } from './gecmis';
 import { listeSuz, listeSuzgeci } from './indeks';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, suzgecVar, zaman } from './suz';
@@ -30686,6 +32264,9 @@ export default function App() {
   const [rehber, setRehber] = useState<string>();
   const [yayimsizAcik, setYayimsizAcik] = useState(false);
   const [deneAcik, setDeneAcik] = useState(false);
+  /** ifadelerde arama ekranı, bulguların yerine açılır */
+  const [aramaAcik, setAramaAcik] = useState(oku().ekran === 'arama');
+  const [arama, setArama] = useState(BOS_ARAMA);
   const { lay, toggle, open, maximize, resize } = useLayout();
 
   const hataIsle = useCallback((e: unknown) => {
@@ -30785,9 +32366,9 @@ export default function App() {
   }, [dizinGerek, dizinTaze, ortam, listeSurum, hataIsle]);
 
   useEffect(() => {
-    const p = new URLSearchParams({ ...(ortam ? { ortam } : {}), ...(app ? { app } : {}), ...(app && secili ? { bulgu: secili } : {}) });
+    const p = new URLSearchParams({ ...(ortam ? { ortam } : {}), ...(app ? { app } : {}), ...(app && secili ? { bulgu: secili } : {}), ...(aramaAcik ? { ekran: 'arama' } : {}) });
     if (me) history.replaceState(null, '', `#${p}`);
-  }, [ortam, app, secili, me]);
+  }, [ortam, app, secili, aramaAcik, me]);
 
   const kural = useMemo(() => new Map(bilgi?.kurallar.map((k) => [k.id, k])), [bilgi]);
   // seçim listeleri: değerler veriden, durumları ve sayıları o anki süzgeçlerden
@@ -30831,6 +32412,7 @@ export default function App() {
   if (giris) return <Login mode={giris.mode} onDone={async () => location.reload()} />;
   if (!me || !bilgi) return <div className="empty">{hata ?? 'Yükleniyor…'}</div>;
   const t = liste?.tarama;
+  const okunanlar = liste?.appler.map((a) => `${a.id}${a.okundu ?? ''}`).join('|') ?? '';
   const bulgu = sonuc?.bulgular.find((b) => b.id === secili);
   const sag = !!app && !!sonuc;
   return (
@@ -30842,7 +32424,7 @@ export default function App() {
         <label className="ortam">
           Ortam{' '}
           {me.ortamlar.length > 1 ? (
-            <select value={ortam} onChange={(e) => (appSec(''), setSuz(BOS_APP_SUZGECI), setOrtam(e.target.value))}>
+            <select value={ortam} onChange={(e) => (appSec(''), setSuz(BOS_APP_SUZGECI), setArama(BOS_ARAMA), setOrtam(e.target.value))}>
               {me.ortamlar.map((o) => (
                 <option key={o.id} value={o.id}>{o.ad}</option>
               ))}
@@ -30862,6 +32444,7 @@ export default function App() {
             </>
           )}
         </div>
+        <button className={aramaAcik ? 'on' : ''} aria-pressed={aramaAcik} title={aramaAcik ? 'Bulgulara döner; aramadaki seçimler durur' : "Bütün app'lerde fonksiyon, parametre ve set analysis arama"} onClick={() => setAramaAcik(!aramaAcik)}><Ikon ad={aramaAcik ? 'geri' : 'ara'} />{aramaAcik ? 'Bulgulara dön' : 'İfadelerde ara'}</button>
         <button onClick={() => setRehber('')}><Ikon ad="kitap" />Kural rehberi</button>
         <button onClick={() => setAyarAcik(true)}><Ikon ad="ayar" />Kural ayarları</button>
         {me.user && (
@@ -30873,8 +32456,14 @@ export default function App() {
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
-      {liste && <SecimCubugu {...suzgecler} geri={geri} ileri={ileri} onRehber={() => setRehber(SINIF_BOLUMU)} />}
-      <div className="upper">
+      {liste && aramaAcik && (
+        <IfadeArama
+          key={ortam} ortam={ortam} surum={okunanlar} d={arama} setD={setArama} hubUrl={liste.hubUrl} onHata={hataIsle}
+          onNesne={(id, nesne) => (setAramaAcik(false), setSekme('nesne'), setF({ ...BOS_SUZGEC, q: nesne }), appSec(id))}
+        />
+      )}
+      {liste && !aramaAcik && <SecimCubugu {...suzgecler} geri={geri} ileri={ileri} onRehber={() => setRehber(SINIF_BOLUMU)} />}
+      {!(liste && aramaAcik) && <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />
         ) : (
@@ -30910,7 +32499,7 @@ export default function App() {
             />
           </div>
         ))}
-      </div>
+      </div>}
       {yayimsizAcik && <Yayimsiz ortam={ortam} onKapat={() => setYayimsizAcik(false)} onSec={async (id) => { if (await okut(id)) appSec(id); setYayimsizAcik(false); }} />}
       {deneAcik && sag && (
         <IfadeDene
@@ -32108,8 +33697,10 @@ export const Degerler = ({ l, sec }: { l: Deger[]; sec: (v: string) => void }) =
   ));
 
 /** Alanın bütün değerleri: arama, temizle, liste */
-export function DegerListesi({ l, sec, temizle, baslik, dar }: { /** yalnız başlık görünür */ dar?: boolean; l: Deger[]; sec: (v: string) => void; temizle: () => void; /** pencerede alanın adı */ baslik?: React.ReactNode }) {
+export function DegerListesi({ l, sec, temizle, baslik, dar, ara: sunucu }: { /** listede yalnız bir kısmı olan değerler sunucuda aranır */ ara?: { toplam: number; yap: (q: string) => void }; /** yalnız başlık görünür */ dar?: boolean; l: Deger[]; sec: (v: string) => void; temizle: () => void; /** pencerede alanın adı */ baslik?: React.ReactNode }) {
   const [q, setQ] = useState('');
+  // kutu kapanınca sunucudaki arama da biter
+  useEffect(() => () => sunucu?.yap(''), []); // eslint-disable-line react-hooks/exhaustive-deps
   // imleç listedeyken sıra değişmez: tıklanan değer altından kaçmasın. Renkler hemen, sıra imleç çıkınca değişir
   const icinde = useRef(false);
   const sira = useRef(new Map<string, number>());
@@ -32118,7 +33709,7 @@ export function DegerListesi({ l, sec, temizle, baslik, dar }: { /** yalnız ba�
   const yer = (d: Deger) => sira.current.get(d.deger) ?? sira.current.size;
   const secili = l.filter((d) => d.durum === 'secili').length;
   const uyan = l.filter((d) => kucuk(d.ad).includes(kucuk(q.trim()))).sort((a, b) => yer(a) - yer(b));
-  const ara = l.length > ARAMA_ESIGI && <input type="search" autoFocus={!baslik} placeholder="Ara…" aria-label="Değer ara" value={q} onChange={(e) => setQ(e.target.value)} />;
+  const ara = (l.length > ARAMA_ESIGI || !!q || (sunucu?.toplam ?? 0) > ARAMA_ESIGI) && <input type="search" autoFocus={!baslik} placeholder="Ara…" aria-label="Değer ara" value={q} onChange={(e) => (setQ(e.target.value), sunucu?.yap(e.target.value))} />;
   return (
     <>
       <div className="msel-head">
@@ -32128,6 +33719,7 @@ export function DegerListesi({ l, sec, temizle, baslik, dar }: { /** yalnız ba�
       {!dar && baslik && ara && <div className="msel-head">{ara}</div>}
       {!dar && <div className={`msel-list ${baslik && ara ? 'sabit' : ''}`} onPointerEnter={() => (icinde.current = true)} onPointerLeave={() => ((icinde.current = false), yenile((x) => x + 1))}>
         <Degerler l={uyan} sec={sec} />
+        {sunucu && sunucu.toplam > l.length && !!uyan.length && <div className="muted small pad">{sayiYaz(sunucu.toplam)} değerin ilk {sayiYaz(l.length)} tanesi. Kalanını bulmak için arayın.</div>}
         {!uyan.length && <div className="muted small pad">Değer yok</div>}
       </div>}
     </>
@@ -32150,6 +33742,209 @@ export function DegerKutusu({ ad, yazi, genislik = EN_AZ, onAcik, dolu, ...liste
 }
 
 <<<<<<<<<< BUNDLE END: web/src/components/DegerListesi.tsx >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: web/src/components/IfadeArama.tsx >>>>>>>>>>
+import { useEffect, useRef, useState } from 'react';
+import { ifadeAra } from '../api';
+import { alanYaz, ARAMA_ALANI, ARAMA_ALANLARI, ARAMA_BOLUMLERI, aramaDegerleri, degerCevir, duzeltildi, geriAl, ileriAl, kesit, metinYaz, temizle, type AramaDurumu } from '../ifade-arama';
+import { nesneAdresi, sayiYaz, secimYazisi } from '../suz';
+import type { AramaSatiri, IfadeAramaSonucu } from '../tipler';
+import { Ikon } from './Ikon';
+import { Kopyala, Renkli } from './Parcalar';
+import { AlanKutulari, Cubuk, darOku, tirnakli, type Alan } from './SecimCubugu';
+
+const SATIR = 100;
+const DAR = 'qid.aramaDar';
+const ACIK = ['fn', 'tur', 'psay', 'nit', 'dis', 'ic', 'alan', 'set', 'kosulsay', 'kalan', 'kop', 'ktur', 'kdtur', 'birlikte', 'haric', 'yer', 'stream', 'app'];
+const ILK_DAR = ARAMA_ALANLARI.map((a) => a.id).filter((x) => !ACIK.includes(x));
+interface Props {
+  ortam: string;
+  /** okunan app'ler değişince sonuç yenilenir */
+  surum: string;
+  d: AramaDurumu;
+  setD: (f: (d: AramaDurumu) => AramaDurumu) => void;
+  hubUrl?: string;
+  onHata: (e: unknown) => void;
+  onNesne: (app: string, nesne: string) => void;
+}
+
+/** Bütün app'lerin ayrıştırılmış ifadelerinde arama: her satır bir fonksiyon kullanımı ya da set koşulu */
+export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: Props) {
+  const { simdi, gorunum } = d;
+  const [s, setS] = useState<IfadeAramaSonucu>();
+  const [satirlar, setSatirlar] = useState<AramaSatiri[]>([]);
+  const [degerler, setDegerler] = useState<IfadeAramaSonucu['alanlar']>({});
+  const [bekliyor, setBekliyor] = useState(true);
+  const [dar, setDar] = useState(() => darOku(DAR, ILK_DAR));
+  const [pencere, setPencere] = useState(false);
+  const [acikAlan, setAcikAlan] = useState('');
+  /** kırpılmış listelerde sunucuya sorulan yazılar */
+  const [ara, setAra] = useState<Record<string, string>>({});
+  /** sonucun hangi seçime ait olduğu; eskiyen yanıt atılır */
+  const no = useRef(0);
+  /** sunucunun düzelttiği seçim yeniden sorulmaz */
+  const hazir = useRef('');
+  const anahtar = JSON.stringify([ortam, surum, simdi, gorunum]);
+  const [kutuAni, setKutuAni] = useState('');
+
+  useEffect(() => {
+    if (hazir.current === anahtar) return;
+    const n = ++no.current;
+    setBekliyor(true);
+    const t = setTimeout(async () => {
+      try {
+        // önce satırlar ve seçili alanlar: açık kutuların sayıları ardından gelir
+        const r = await ifadeAra({ ortam, gorunum, ...simdi, son: d.son, alanlar: Object.keys(simdi.secim), enCok: SATIR });
+        if (n !== no.current) return;
+        const duzgun = JSON.stringify(r.secim) === JSON.stringify(simdi.secim) ? simdi : { ...simdi, secim: r.secim };
+        hazir.current = JSON.stringify([ortam, surum, duzgun, gorunum]);
+        if (duzgun !== simdi) setD((x) => duzeltildi(x, r.secim));
+        setS(r);
+        setSatirlar(r.satirlar);
+        setDegerler((x) => ({ ...x, ...r.alanlar }));
+        setKutuAni(hazir.current);
+        setBekliyor(false);
+      } catch (e) {
+        if (n !== no.current) return;
+        setBekliyor(false);
+        onHata(e);
+      }
+    }, d.metin ? 300 : 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anahtar]);
+
+  // hazırlanan app'ler bitince sonuç kendiliğinden tamamlanır
+  const hazirlanan = s?.hazirlanan ?? 0;
+  const [sayac, setSayac] = useState(0);
+  useEffect(() => {
+    if (!hazirlanan) return;
+    const t = setTimeout(async () => {
+      const n = no.current;
+      try {
+        const r = await ifadeAra({ ortam, gorunum, ...simdi, enCok: SATIR });
+        if (n === no.current) (setS(r), setSatirlar(r.satirlar), setKutuAni((x) => `${x} `));
+      } catch {
+        /* sonraki denemede */
+      }
+      setSayac((x) => x + 1);
+    }, 5000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hazirlanan, sayac, anahtar]);
+
+  // açık kutuların değerleri
+  const istenen = [...new Set([...(pencere ? ARAMA_ALANLARI.map((a) => a.id).filter((x) => !dar.includes(x)) : []), ...(acikAlan ? [acikAlan] : [])])].join(',');
+  useEffect(() => {
+    if (!kutuAni || !istenen) return;
+    let iptal = false;
+    const t = setTimeout(() => {
+      ifadeAra({ ortam, gorunum, ...simdi, alanlar: istenen.split(','), ara, enCok: 0 }).then((r) => !iptal && setDegerler((x) => ({ ...x, ...r.alanlar })), (e) => !iptal && onHata(e));
+    }, 60);
+    return () => {
+      iptal = true;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kutuAni, istenen, ara]);
+
+  const aramaSayaci = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const sunucudaAra = (id: string, q: string) => {
+    clearTimeout(aramaSayaci.current);
+    if ((ara[id] ?? '') === q.trim()) return;
+    aramaSayaci.current = setTimeout(() => setAra((x) => ({ ...x, [id]: q.trim() })), 250);
+  };
+  const l = ARAMA_ALANLARI.map((a): Alan => {
+    const secili = simdi.secim[a.id] ?? [];
+    const v = degerler[a.id];
+    const dl = aramaDegerleri(a.id, secili, v?.l);
+    return {
+      ...a, secili, degerler: dl, yazi: secimYazisi(secili.map((x) => dl.find((y) => y.deger === x)?.ad ?? x), v?.toplam ?? dl.length),
+      sec: (x) => setD((y) => degerCevir(y, a.id, x, dl.some((z) => z.deger === x && z.durum === 'dislanmis'))), temizle: () => setD((y) => alanYaz(y, a.id, [])),
+      ara: v && (v.toplam > v.l.length || ara[a.id]) ? { toplam: v.toplam, yap: (q) => sunucudaAra(a.id, q) } : undefined,
+    };
+  });
+  const sec = (alan: string, v: string) => setD((x) => degerCevir(x, alan, v, false));
+  const dahasi = async () => {
+    const n = no.current;
+    try {
+      const r = await ifadeAra({ ortam, gorunum, ...simdi, bas: satirlar.length, enCok: SATIR });
+      if (n === no.current) setSatirlar((x) => [...x, ...r.satirlar]);
+    } catch (e) {
+      onHata(e);
+    }
+  };
+  const t = s?.sayilar;
+  const eksikler = s?.eksik.filter((x) => x.sayi) ?? [];
+  const secilenDurum = simdi.secim.durum ?? [];
+  return (
+    <>
+      <Cubuk
+        l={l} yazili={[{ ad: 'İfadede', yazi: tirnakli(simdi.q), kaldir: () => setD((x) => metinYaz({ ...x, metin: undefined }, '')) }]} temizle={() => setD(temizle)} onPencere={setPencere} onAlan={setAcikAlan}
+        geri={d.geri.length ? () => setD(geriAl) : undefined} ileri={d.ileri.length ? () => setD(ileriAl) : undefined}
+        pencere={<AlanKutulari l={l} bolumler={ARAMA_BOLUMLERI} baslikli dar={dar} setDar={(v) => (setDar(v), localStorage.setItem(DAR, JSON.stringify(v)))} bilgi={(id) => { const a = ARAMA_ALANI.get(id)?.aciklama; return a ? { soru: a, icerik: a } : undefined; }} />}
+      />
+      <div className="arama" aria-busy={bekliyor}>
+        <div className="arama-ust">
+          <span className="seg" role="group" aria-label="Satırlar">
+            <button className={gorunum === 'fn' ? 'on' : ''} aria-pressed={gorunum === 'fn'} onClick={() => setD((x) => ({ ...x, gorunum: 'fn' }))}><Ikon ad="toplam" />Fonksiyon kullanımları</button>
+            <button className={gorunum === 'kosul' ? 'on' : ''} aria-pressed={gorunum === 'kosul'} onClick={() => setD((x) => ({ ...x, gorunum: 'kosul' }))}><Ikon ad="suzgec" />Set koşulları</button>
+          </span>
+          <input type="search" className="arama-q" placeholder="İfadenin yazısında ara…" aria-label="İfadenin yazısında ara" title="Yorumlarda aranmaz" value={simdi.q} onChange={(e) => setD((x) => metinYaz(x, e.target.value))} />
+          {t && <span className="arama-sayi" title="Nesne sayısına değişken ve ana öğe üzerinden etkilenenler de girer. Boşluk ve harf farkı ayrı yazım sayılmaz."><b>{sayiYaz(t.kullanim)}</b> {gorunum === 'fn' ? 'kullanım' : 'koşul'}, <b>{sayiYaz(t.ifade)}</b> ifade, <b>{sayiYaz(t.nesne)}</b> nesne, <b>{sayiYaz(t.app)}</b> app, <b>{sayiYaz(t.yazim)}</b> farklı yazım</span>}
+          {bekliyor && <span className="muted">{s ? 'Aranıyor…' : 'Arama dizini hazırlanıyor…'}</span>}
+          {!!hazirlanan && <span className="muted">{hazirlanan} app'in ifadeleri hazırlanıyor, birazdan eklenir</span>}
+        </div>
+        {!!eksikler.length && (
+          <div className="arama-eksik">
+            <Ikon ad="bilgi" boy={14} />Tamamı okunamayan ifadeler sayılara eksik girer:
+            {eksikler.map((x) => <button key={x.deger} className={`kucuk ${secilenDurum.includes(x.deger) ? 'on' : ''}`} title="Yalnız bunları göster" onClick={() => sec('durum', x.deger)}>{x.deger} ({sayiYaz(x.sayi)})</button>)}
+          </div>
+        )}
+        {s && (
+            <section className="arama-satirlar" aria-label={gorunum === 'fn' ? 'Kullanımlar' : 'Set koşulları'}>
+              {satirlar.map((x, i) => <Satir key={`${x.app.id}|${x.nesne.id}|${x.konum}|${x.bas}|${i}`} x={x} hubUrl={hubUrl} onNesne={onNesne} />)}
+              {!satirlar.length && !bekliyor && <div className="empty">Bu seçimlere uyan {gorunum === 'fn' ? 'kullanım' : 'set koşulu'} yok.</div>}
+              {t && t.kullanim > satirlar.length && <button className="daha" onClick={() => void dahasi()}><Ikon ad="asagi" />{sayiYaz(t.kullanim - satirlar.length)} kayıt daha</button>}
+            </section>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Satir({ x, hubUrl, onNesne }: { x: AramaSatiri; hubUrl?: string; onNesne: Props['onNesne'] }) {
+  const [acik, setAcik] = useState(false);
+  const k = kesit(x.metin, x.bas, x.son);
+  const g = acik ? x : k;
+  const k2 = x.kosul;
+  return (
+    <article className="arama-satir">
+      <div className="arama-yer">
+        <b>{x.app.ad}</b>
+        {x.nesne.sayfa && !x.nesne.grup && <span>{x.nesne.sayfa}</span>}
+        <span>{x.nesne.baslik || x.nesne.id} <i className="muted">{x.nesne.tip}</i></span>
+        <span className="muted">{x.yer}{x.konum && x.konum !== x.nesne.baslik && !x.konum.startsWith(x.yer) ? `: ${x.konum}` : x.konum?.startsWith(x.yer) ? x.konum.slice(x.yer.length) : ''}</span>
+        <span className="arama-dugme">
+          {x.kural && !x.cagiran && <button className="kucuk" title={`Bu nesnenin bulguları: ${x.kural.join(', ')}`} onClick={() => onNesne(x.app.id, x.nesne.id)}><Ikon ad="kural" boy={13} />Bulguları</button>}
+          {hubUrl && !x.nesne.grup && <a href={nesneAdresi(hubUrl, x.app.id, x.nesne.id)} target="_blank" rel="noreferrer" title="Yalnız bu nesneyi Qlik'te açar"><Ikon ad="disari" boy={12} />Nesneyi aç</a>}
+          <Kopyala metin={x.metin} />
+        </span>
+      </div>
+      <pre className="ifade"><Renkli metin={g.metin} bas={g.bas} son={g.son} /></pre>
+      <div className="arama-not small">
+        {k.kesik && <button className="kucuk" aria-expanded={acik} onClick={() => setAcik(!acik)}><Ikon ad={acik ? 'hepsiDar' : 'hepsiAc'} boy={13} />{acik ? 'Kısalt' : 'İfadenin tamamı'}</button>}
+        {k2 && <span>{[k2.tur, ...k2.dtur].join(', ')}</span>}
+        {x.kaynak !== 'Doğrudan' && <span>{x.kaynak}</span>}
+        {x.cagiran !== undefined && <span>{x.cagiran ? `${sayiYaz(x.cagiran)} ifadede${x.cagiranNesne ? `, ${sayiYaz(x.cagiranNesne)} nesnede` : ''} kullanılıyor` : 'Hiçbir ifadede kullanılmıyor'}</span>}
+        {x.kural && !!x.cagiran && <span title="Bulgular, tanımı kullanan nesnelerde listelenir">Bulgu: {x.kural.join(', ')}</span>}
+        {x.durum !== 'Tamamı okundu' && <span className="warnc">{x.durum}</span>}
+      </div>
+    </article>
+  );
+}
+
+<<<<<<<<<< BUNDLE END: web/src/components/IfadeArama.tsx >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: web/src/components/IfadeDene.tsx >>>>>>>>>>
 import { useEffect, useState } from 'react';
@@ -32694,7 +34489,7 @@ export function Liste<T>({ l, cizim, adim = 200, gor = -1 }: { l: T[]; cizim: (x
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ALANLAR, alanSecimi, alanYaz, BOS_SECIM, degerler, degerSec, type AlanId, type Deger, type Kapsam, type Secim } from '../secim';
-import { kucuk, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifAdi, type SinifAlani } from '../suz';
+import { kucuk, sayiYaz, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifAdi, type SinifAlani } from '../suz';
 import type { Kural } from '../tipler';
 import { kisaAd } from './AppGorunum';
 import { DegerKutusu, DegerListesi } from './DegerListesi';
@@ -32712,8 +34507,8 @@ interface Props {
   evren: Map<string, number>;
   sayilar?: Map<string, number>;
 }
-interface Alan {
-  id: AlanId;
+export interface Alan {
+  id: string;
   ad: string;
   bolum: string;
   secili: string[];
@@ -32722,9 +34517,12 @@ interface Alan {
   yazi: string;
   sec: (v: string) => void;
   temizle: () => void;
+  aciklama?: string;
+  /** değerlerin yalnız bir kısmı geldi: kalanı sunucuda aranır */
+  ara?: { toplam: number; yap: (q: string) => void };
 }
 
-const sinifAlani = (id: AlanId): id is SinifAlani => (SINIF_ALANLARI as string[]).includes(id);
+const sinifAlani = (id: string): id is SinifAlani => (SINIF_ALANLARI as string[]).includes(id);
 /** Bütün alanlar değerleriyle; seçimler çubuğu ve Süzgeçler penceresi bunları kullanır */
 function alanlar({ secim, setSecim, kapsam, kural, evren, sayilar }: Props): Alan[] {
   const ad = (id: AlanId, v: string) => (sinifAlani(id) ? sinifAdi(id, v) : id === 'kural' && kural.has(v) ? `${v} ${kisaAd(kural.get(v))}` : v);
@@ -32739,25 +34537,34 @@ function alanlar({ secim, setSecim, kapsam, kural, evren, sayilar }: Props): Ala
 export function SecimCubugu({ onRehber, geri, ileri, ...p }: Props & { /** yapılacak adım yoksa boş */ geri?: () => void; ileri?: () => void; /** kural rehberinin sınıflandırma bölümü */ onRehber: () => void }) {
   const { secim, setSecim, kapsam } = p;
   const { suz, f } = secim;
+  const l = alanlar(p);
+  // listesi olmayanlar: aramalar ve işaret kutuları
+  const yazili = [
+    { ad: 'App araması', yazi: tirnakli(suz.q), kaldir: () => setSecim({ ...secim, suz: { ...suz, q: '' } }) },
+    { ad: 'Arama', yazi: tirnakli(f.q), kaldir: () => setSecim({ ...secim, f: { ...f, q: '' } }) },
+    { ad: 'Bilinçliler', yazi: f.bekleyen ? 'yalnız onay bekleyenler' : '', kaldir: () => setSecim({ ...secim, f: { ...f, bekleyen: false } }) },
+    { ad: 'Bilinçliler', yazi: kapsam.sonuc && f.onayliHaric ? 'onaylılar hariç' : '', kaldir: () => setSecim({ ...secim, f: { ...f, onayliHaric: false } }) },
+  ];
+  return <Cubuk l={l} yazili={yazili} geri={geri} ileri={ileri} temizle={() => setSecim({ ...BOS_SECIM, suz: { ...BOS_SECIM.suz, sira: suz.sira } })} pencere={<Alanlar {...p} l={l} onRehber={onRehber} />} />;
+}
+
+export const tirnakli = (x: string) => x.trim() && `"${x.trim()}"`;
+/** Bulguların ve ifade aramasının ortak çubuğu. pencere: Süzgeçler penceresinin içi */
+export function Cubuk({ l, yazili, geri, ileri, temizle: bosalt, pencere: ic, onPencere, onAlan }: {
+  l: Alan[]; yazili: { ad: string; yazi: string; kaldir: () => void }[]; geri?: () => void; ileri?: () => void; temizle: () => void; pencere: React.ReactNode; onPencere?: (acik: boolean) => void; /** değerleri açılan alan */ onAlan?: (id: string) => void;
+}) {
   const [pencere, setPencere] = useState(false);
   // son değer kaldırılınca açık liste kapanmasın, yerine başkası seçilebilsin
   const [acik, setAcik] = useState('');
-  const l = alanlar(p);
   const gorunen = l.filter((a) => a.secili.length || a.id === acik);
-  // listesi olmayanlar: aramalar ve işaret kutuları
-  const q = (x: string) => x.trim() && `"${x.trim()}"`;
-  const yazili = [
-    { ad: 'App araması', yazi: q(suz.q), kaldir: () => setSecim({ ...secim, suz: { ...suz, q: '' } }) },
-    { ad: 'Arama', yazi: q(f.q), kaldir: () => setSecim({ ...secim, f: { ...f, q: '' } }) },
-    { ad: 'Bilinçliler', yazi: f.bekleyen && 'yalnız onay bekleyenler', kaldir: () => setSecim({ ...secim, f: { ...f, bekleyen: false } }) },
-    { ad: 'Bilinçliler', yazi: kapsam.sonuc && f.onayliHaric && 'onaylılar hariç', kaldir: () => setSecim({ ...secim, f: { ...f, onayliHaric: false } }) },
-  ].filter((x) => x.yazi);
-  const secimVar = !!gorunen.length || !!yazili.length;
+  const yazilar = yazili.filter((x) => x.yazi);
+  const secimVar = !!gorunen.length || !!yazilar.length;
+  const pencereAc = (x: boolean) => (setPencere(x), onPencere?.(x));
   const carpi = (ad: string, kaldir: () => void) => <button className="secim-x" title={`${ad} seçimini kaldır`} aria-label={`${ad} seçimini kaldır`} onClick={kaldir}><Ikon ad="kapat" boy={13} /></button>;
-  const temizle = secimVar && <button className="temizle" title="Bütün seçimleri ve aramaları kaldırır; geri alınabilir" onClick={() => setSecim({ ...BOS_SECIM, suz: { ...BOS_SECIM.suz, sira: suz.sira } })}><Ikon ad="temizle" />Tümünü temizle</button>;
+  const temizle = secimVar && <button className="temizle" title="Bütün seçimleri ve aramaları kaldırır; geri alınabilir" onClick={bosalt}><Ikon ad="temizle" />Tümünü temizle</button>;
   return (
     <div className="secimler" role="group" aria-label="Seçimler">
-      <button className={`suzgec-dugme ${pencere ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={pencere} title="Süzülebilen bütün alanlar" onClick={() => setPencere(!pencere)}><Ikon ad="suzgec" />Süzgeçler</button>
+      <button className={`suzgec-dugme ${pencere ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={pencere} title="Süzülebilen bütün alanlar" onClick={() => pencereAc(!pencere)}><Ikon ad="suzgec" />Süzgeçler</button>
       <span className="adimlar">
         <button disabled={!geri} title="Son seçimi geri al" aria-label="Seçimi geri al" onClick={geri}><Ikon ad="geri" /></button>
         <button disabled={!ileri} title="Geri alınan seçimi yeniden uygula" aria-label="Seçimi ileri al" onClick={ileri}><Ikon ad="ileri" /></button>
@@ -32766,11 +34573,11 @@ export function SecimCubugu({ onRehber, geri, ileri, ...p }: Props & { /** yapı
         {!secimVar && <span className="muted">Seçim yok</span>}
         {gorunen.map((a) => (
           <span key={a.id} className="secim">
-            <DegerKutusu ad={a.ad} l={a.degerler} sec={a.sec} temizle={a.temizle} genislik={a.id === 'kural' ? 440 : undefined} yazi={<><b>{a.ad}:</b> {a.yazi}</>} onAcik={(x) => setAcik((y) => (x ? a.id : y === a.id ? '' : y))} />
+            <DegerKutusu ad={a.ad} l={a.degerler} sec={a.sec} temizle={a.temizle} ara={a.ara} genislik={a.id === 'kural' ? 440 : undefined} yazi={<><b>{a.ad}:</b> {a.yazi}</>} onAcik={(x) => (x && onAlan?.(a.id), setAcik((y) => (x ? a.id : y === a.id ? '' : y)))} />
             {!!a.secili.length && carpi(a.ad, a.temizle)}
           </span>
         ))}
-        {yazili.map((x) => (
+        {yazilar.map((x) => (
           <span key={`${x.ad}|${x.yazi}`} className="secim">
             <span className="secim-yazi" title={`${x.ad}: ${x.yazi}`}><b>{x.ad}:</b> {x.yazi}</span>
             {carpi(x.ad, x.kaldir)}
@@ -32778,73 +34585,98 @@ export function SecimCubugu({ onRehber, geri, ileri, ...p }: Props & { /** yapı
         ))}
       </div>
       {temizle}
-      {pencere && createPortal(<SuzgecPenceresi baslik={temizle} onKapat={() => setPencere(false)}><Alanlar {...p} l={l} onRehber={onRehber} /></SuzgecPenceresi>, document.body)}
+      {pencere && createPortal(<SuzgecPenceresi baslik={temizle} onKapat={() => pencereAc(false)}>{ic}</SuzgecPenceresi>, document.body)}
     </div>
   );
 }
 
 const DAR = 'qid.suzgecDar';
-const darOku = (): string[] => {
+export function darOku(anahtar: string, ilk: string[] = []): string[] {
   try {
-    const v = JSON.parse(localStorage.getItem(DAR) ?? '[]');
-    return Array.isArray(v) ? v : [];
+    const v = JSON.parse(localStorage.getItem(anahtar) ?? 'null');
+    return Array.isArray(v) ? v : ilk;
   } catch {
-    return [];
+    return ilk;
   }
-};
-const BOLUMLER = ['Sınıflandırma', 'Bulgular', "App'ler"];
+}
 
-/** Pencerenin içi: süzülebilen bütün alanlar boşluksuz döşenmiş liste kutularında; her biri başlığına daraltılabilir */
+/** Alan değil ama pencerede kutusu var */
+interface EkKutu {
+  id: string;
+  ad: string;
+  /** daraltılmışken başlıkta görünen seçim */
+  secili: string;
+  icerik: React.ReactNode;
+}
+
+/** Bulguların süzgeçleri */
 function Alanlar({ l, secim, setSecim, kapsam, onRehber }: Props & { l: Alan[]; onRehber: () => void }) {
   const { f } = secim;
-  const [q, setQ] = useState('');
-  /** açıklaması görünen sınıflandırma */
-  const [bilgi, setBilgi] = useState('');
-  const [dar, setDar] = useState(darOku);
-  const darYaz = (v: string[]) => (setDar(v), localStorage.setItem(DAR, JSON.stringify(v)));
-  const cevir = (id: string) => darYaz(dar.includes(id) ? dar.filter((x) => x !== id) : [...dar, id]);
-  const ara = (x: string) => kucuk(x).includes(kucuk(q.trim()));
-  const uyan = BOLUMLER.flatMap((b) => l.filter((a) => a.bolum === b && (ara(a.ad) || ara(b))));
   const isaretler = [
     { ad: 'Yalnız onay bekleyenler', deger: f.bekleyen, degis: (v: boolean) => setSecim({ ...secim, f: { ...f, bekleyen: v } }) },
     ...(kapsam.sonuc ? [{ ad: 'Onaylı bilinçliler hariç', deger: f.onayliHaric, degis: (v: boolean) => setSecim({ ...secim, f: { ...f, onayliHaric: v } }) }] : []),
-  ].filter((x) => ara(x.ad) || ara('Bilinçliler'));
-  const gorunen = [...uyan.map((a) => a.id as string), ...(isaretler.length ? ['bilincli'] : [])];
+  ];
+  const ek = (ara: (x: string) => boolean): EkKutu[] => {
+    const u = isaretler.filter((x) => ara(x.ad) || ara('Bilinçliler'));
+    return u.length ? [{ id: 'bilincli', ad: 'Bilinçliler', secili: u.filter((x) => x.deger).map((x) => x.ad).join(', '), icerik: <div className="isaretler">{u.map((x) => <label key={x.ad} className="chk"><input type="checkbox" checked={x.deger} onChange={(e) => x.degis(e.target.checked)} /> {x.ad}</label>)}</div> }] : [];
+  };
+  const [dar, setDar] = useState(() => darOku(DAR));
+  return (
+    <AlanKutulari
+      l={l} bolumler={['Sınıflandırma', 'Bulgular', "App'ler"]} ek={ek} dar={dar} setDar={(v) => (setDar(v), localStorage.setItem(DAR, JSON.stringify(v)))}
+      bilgi={(id) => (sinifAlani(id) ? { soru: SINIF_BILGI[id].soru, icerik: <><SinifAciklamasi a={id} /><button className="kucuk" onClick={(e) => (e.currentTarget.blur(), onRehber())}><Ikon ad="kitap" boy={13} />Hepsi kural rehberinde</button></> } : undefined)}
+    />
+  );
+}
+
+/** Pencerenin içi: süzülebilen bütün alanlar boşluksuz döşenmiş liste kutularında; her biri başlığına daraltılabilir */
+export function AlanKutulari({ l, bolumler, baslikli, ek, dar, setDar, bilgi: aciklama }: {
+  l: Alan[]; bolumler: string[]; /** bölümler başlıklarıyla ayrı ayrı */ baslikli?: boolean; ek?: (ara: (x: string) => boolean) => EkKutu[]; dar: string[]; setDar: (v: string[]) => void; bilgi: (id: string) => { soru: string; icerik: React.ReactNode } | undefined;
+}) {
+  const [q, setQ] = useState('');
+  /** açıklaması görünen alan */
+  const [bilgi, setBilgi] = useState('');
+  const cevir = (id: string) => setDar(dar.includes(id) ? dar.filter((x) => x !== id) : [...dar, id]);
+  const ara = (x: string) => kucuk(x).includes(kucuk(q.trim()));
+  const uyan = bolumler.map((b) => ({ b, l: l.filter((a) => a.bolum === b && (ara(a.ad) || ara(b))) })).filter((x) => x.l.length);
+  const ekler = ek?.(ara) ?? [];
+  const gorunen = [...uyan.flatMap((x) => x.l.map((a) => a.id)), ...ekler.map((x) => x.id)];
   const hepsiDar = gorunen.every((x) => dar.includes(x));
-  /** secili: daraltılmışken başlıkta görünen seçim */
-  const baslik = (id: string, ad: string, secili: string, ek?: React.ReactNode) => {
+  const baslik = (id: string, ad: string, secili: string, sonra?: React.ReactNode) => {
     const kapali = dar.includes(id);
     return (
       <span className="kutu-ad">
         <button className="daralt" aria-expanded={!kapali} title={kapali ? `${ad} değerlerini aç` : `${ad} değerlerini daralt`} onClick={() => cevir(id)}><span className="caret"><Ikon ad={kapali ? 'yana' : 'asagi'} boy={13} /></span><b>{ad}</b></button>
-        {!kapali && ek}
+        {!kapali && sonra}
         {kapali && secili && <span className="dar-secim" title={secili}>{secili}</span>}
       </span>
     );
   };
+  const kutu = (a: Alan) => {
+    const x = aciklama(a.id);
+    return (
+      <div key={a.id} className={`liste-kutusu alan-${a.id}`} role="group" aria-label={a.ad}>
+        <DegerListesi
+          l={a.degerler} sec={a.sec} temizle={a.temizle} ara={a.ara} dar={dar.includes(a.id)}
+          baslik={baslik(a.id, a.ad, a.secili.length ? a.yazi : '', <>{x && <button className="bilgi" aria-expanded={bilgi === a.id} aria-label={`${a.ad} ne demek?`} title={x.soru} onClick={() => setBilgi(bilgi === a.id ? '' : a.id)}><Ikon ad="bilgi" boy={14} /></button>} <span className="muted small">{a.secili.length > 1 ? a.yazi : sayiYaz(a.ara?.toplam ?? a.degerler.length)}</span></>)}
+        />
+        {x && bilgi === a.id && !dar.includes(a.id) && <div className="sinif-aciklama small">{x.icerik}</div>}
+      </div>
+    );
+  };
+  const ekKutu = (x: EkKutu) => (
+    <div key={x.id} className="liste-kutusu" role="group" aria-label={x.ad}>
+      <div className="msel-head">{baslik(x.id, x.ad, x.secili)}</div>
+      {!dar.includes(x.id) && x.icerik}
+    </div>
+  );
   return (
     <>
       <div className="alan-bas">
         <input type="search" className="alan-ara" placeholder="Alan ara…" aria-label="Alan ara" value={q} onChange={(e) => setQ(e.target.value)} />
-        {!!gorunen.length && <button onClick={() => darYaz(hepsiDar ? dar.filter((x) => !gorunen.includes(x)) : [...new Set([...dar, ...gorunen])])}><Ikon ad={hepsiDar ? 'hepsiAc' : 'hepsiDar'} />{hepsiDar ? 'Hepsini aç' : 'Hepsini daralt'}</button>}
+        {!!gorunen.length && <button onClick={() => setDar(hepsiDar ? dar.filter((x) => !gorunen.includes(x)) : [...new Set([...dar, ...gorunen])])}><Ikon ad={hepsiDar ? 'hepsiAc' : 'hepsiDar'} />{hepsiDar ? 'Hepsini aç' : 'Hepsini daralt'}</button>}
       </div>
-      <Mozaik enAz={210}>
-        {uyan.map((a) => (
-          <div key={a.id} className={`liste-kutusu alan-${a.id}`} role="group" aria-label={a.ad}>
-            <DegerListesi
-              l={a.degerler} sec={a.sec} temizle={a.temizle} dar={dar.includes(a.id)}
-              baslik={baslik(a.id, a.ad, a.secili.length ? a.yazi : '', <>{sinifAlani(a.id) && <button className="bilgi" aria-expanded={bilgi === a.id} aria-label={`${a.ad} ne demek?`} title={SINIF_BILGI[a.id].soru} onClick={() => setBilgi(bilgi === a.id ? '' : a.id)}><Ikon ad="bilgi" boy={14} /></button>} <span className="muted small">{a.secili.length > 1 ? a.yazi : a.degerler.length}</span></>)}
-            />
-            {bilgi === a.id && !dar.includes(a.id) && <div className="sinif-aciklama small"><SinifAciklamasi a={a.id as SinifAlani} /><button className="kucuk" onClick={(e) => (e.currentTarget.blur(), onRehber())}><Ikon ad="kitap" boy={13} />Hepsi kural rehberinde</button></div>}
-          </div>
-        ))}
-        {!!isaretler.length && (
-          <div key="bilincli" className="liste-kutusu" role="group" aria-label="Bilinçliler">
-            <div className="msel-head">{baslik('bilincli', 'Bilinçliler', isaretler.filter((x) => x.deger).map((x) => x.ad).join(', '))}</div>
-            {!dar.includes('bilincli') && <div className="isaretler">{isaretler.map((x) => <label key={x.ad} className="chk"><input type="checkbox" checked={x.deger} onChange={(e) => x.degis(e.target.checked)} /> {x.ad}</label>)}</div>}
-          </div>
-        )}
-      </Mozaik>
+      {baslikli ? uyan.map((x) => <section key={x.b} className="alan-bolum"><h4>{x.b}</h4><Mozaik enAz={210}>{x.l.map(kutu)}</Mozaik></section>) : <Mozaik enAz={210}>{[...uyan.flatMap((x) => x.l.map(kutu)), ...ekler.map(ekKutu)]}</Mozaik>}
       {!gorunen.length && <div className="muted small pad">Alan yok</div>}
     </>
   );
@@ -33101,6 +34933,75 @@ export function useGecmis(secim: Secim, setSecim: (s: Secim) => void, kapsam: st
 }
 
 <<<<<<<<<< BUNDLE END: web/src/gecmis.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: web/src/ifade-arama.ts >>>>>>>>>>
+import { ARAMA_ALANI } from '../../server/src/ifade/arama-alanlari';
+import type { Deger } from './secim';
+import type { AramaDegeri, AramaGorunumu } from './tipler';
+
+export { ARAMA_ALANI, ARAMA_ALANLARI, ARAMA_BOLUMLERI } from '../../server/src/ifade/arama-alanlari';
+
+/** Geri alınabilen kısım */
+export interface IfadeSecimi {
+  secim: Record<string, string[]>;
+  q: string;
+}
+export interface AramaDurumu {
+  simdi: IfadeSecimi;
+  geri: IfadeSecimi[];
+  ileri: IfadeSecimi[];
+  /** son adım arama kutusuna yazmaktı */
+  metin?: boolean;
+  /** seçilen dışlanmış değer: sunucu onunla çelişen seçimleri kaldırır */
+  son?: { alan: string; deger: string };
+  gorunum: AramaGorunumu;
+}
+export const BOS_ARAMA: AramaDurumu = { simdi: { secim: {}, q: '' }, geri: [], ileri: [], gorunum: 'fn' };
+const EN_COK = 100;
+
+const duz = (x: IfadeSecimi) => JSON.stringify([Object.entries(x.secim).filter(([, v]) => v.length).sort(([a], [b]) => (a < b ? -1 : 1)), x.q]);
+function adim(d: AramaDurumu, simdi: IfadeSecimi, ek: Partial<AramaDurumu> = {}): AramaDurumu {
+  if (duz(simdi) === duz(d.simdi)) return d;
+  return { ...d, simdi, geri: [...d.geri, d.simdi].slice(-EN_COK), ileri: [], metin: undefined, son: undefined, ...ek };
+}
+export const alanYaz = (d: AramaDurumu, alan: string, v: string[], son?: AramaDurumu['son']): AramaDurumu => {
+  const { [alan]: _, ...kalan } = d.simdi.secim;
+  return adim(d, { ...d.simdi, secim: v.length ? { ...kalan, [alan]: v } : kalan }, { son });
+};
+export function degerCevir(d: AramaDurumu, alan: string, deger: string, dislanmis: boolean): AramaDurumu {
+  const eski = d.simdi.secim[alan] ?? [];
+  return eski.includes(deger) ? alanYaz(d, alan, eski.filter((x) => x !== deger)) : alanYaz(d, alan, [...eski, deger], dislanmis ? { alan, deger } : undefined);
+}
+/** Art arda yazılanlar tek adımdır */
+export const metinYaz = (d: AramaDurumu, q: string): AramaDurumu => (d.metin ? { ...d, simdi: { ...d.simdi, q }, ileri: [] } : adim(d, { ...d.simdi, q }, { metin: true }));
+export const temizle = (d: AramaDurumu): AramaDurumu => adim(d, BOS_ARAMA.simdi);
+/** Sunucunun kaldırdığı çelişen seçimler ayrı adım sayılmaz */
+export const duzeltildi = (d: AramaDurumu, secim: IfadeSecimi['secim']): AramaDurumu => ({ ...d, simdi: { ...d.simdi, secim }, son: undefined });
+export const geriAl = (d: AramaDurumu): AramaDurumu => (d.geri.length ? { ...d, simdi: d.geri[d.geri.length - 1], geri: d.geri.slice(0, -1), ileri: [d.simdi, ...d.ileri], metin: undefined, son: undefined } : d);
+export const ileriAl = (d: AramaDurumu): AramaDurumu => (d.ileri.length ? { ...d, simdi: d.ileri[0], geri: [...d.geri, d.simdi], ileri: d.ileri.slice(1), metin: undefined, son: undefined } : d);
+
+/** Sunucudan gelen değerler, Qlik'teki dört durumla. Veri gelmediyse yalnız seçililer */
+export function aramaDegerleri(alan: string, secili: string[], l?: AramaDegeri[]): Deger[] {
+  const gelen = new Set(l?.map((x) => x.deger));
+  const kip = ARAMA_ALANI.get(alan)?.kip;
+  return [...secili.filter((x) => !gelen.has(x)).map((deger) => ({ deger, sayi: undefined, ad: undefined })), ...(l ?? [])].map((x): Deger => {
+    const sec = secili.includes(x.deger);
+    // "geçmesin" seçilince o değerin sayısı zaten sıfırlanır
+    const uymuyor = x.sayi === 0 && !(sec && kip === 'hic');
+    return { deger: x.deger, ad: x.ad ?? x.deger, sayi: x.sayi, uymuyor, durum: sec ? 'secili' : uymuyor ? 'dislanmis' : secili.length && !kip ? 'alternatif' : 'mumkun' };
+  });
+}
+
+/** Uzun ifadede aranan parçanın çevresi; bas ve son kesilen metne göre */
+export function kesit(metin: string, bas: number, son: number, enCok = 260): { metin: string; bas: number; son: number; kesik: boolean } {
+  if (metin.length <= enCok) return { metin, bas, son, kesik: false };
+  const b = Math.max(0, Math.min(bas - 50, metin.length - enCok));
+  const e = Math.min(metin.length, b + enCok);
+  const on = b ? '… ' : '';
+  return { metin: on + metin.slice(b, e) + (e < metin.length ? ' …' : ''), bas: bas - b + on.length, son: Math.min(son, e) - b + on.length, kesik: true };
+}
+
+<<<<<<<<<< BUNDLE END: web/src/ifade-arama.ts >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: web/src/indeks.ts >>>>>>>>>>
 import { APP_ALANLARI, appSirala, appUyan, BOS_SUZGEC, kucuk, ONEMLER, sifir, SINIF_ALANLARI, suzgecVar, TR, type AppAlani, type AppSuzgeci, type OnemSayisi, type SinifAlani, type Suzgec } from './suz';
@@ -33957,6 +35858,21 @@ input[type=search] { padding-left: 28px; background: #fff url("data:image/svg+xm
 .rehber-liste > p { margin: 0; }
 .user .kisi { display: inline-flex; align-items: center; gap: 6px; }
 
+/* ifadelerde arama */
+.alan-bolum + .alan-bolum { margin-top: 14px; } .alan-bolum h4 { margin: 0 0 6px; color: #3e4c59; }
+.arama { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; }
+.arama-ust { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 8px 14px; border-bottom: 1px solid #dde3ea; }
+.arama-q { flex: 0 1 300px; min-width: 160px; }
+.arama-sayi b { font-variant-numeric: tabular-nums; }
+.arama-eksik { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 6px 14px; background: var(--dinamik-zemin); border-bottom: 1px solid var(--dinamik-bg); }
+.arama[aria-busy=true] .arama-satirlar { opacity: .6; transition: opacity .15s .2s; }
+.arama-satirlar { flex: 1; min-height: 0; overflow: auto; }
+.arama-satir { padding: 9px 14px; border-bottom: 1px solid #dde3ea; }
+.arama-satir .ifade { margin: 5px 0; }
+.arama-yer { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; } .arama-yer i { font-style: normal; }
+.arama-dugme { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.arama-not { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: #52606d; }
+
 <<<<<<<<<< BUNDLE END: web/src/styles.css >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: web/src/suz.ts >>>>>>>>>>
@@ -34578,6 +36494,42 @@ export function PanelBtns({ side, tam, onCollapse, onTam }: { side: PanelKey; ta
 }
 
 <<<<<<<<<< BUNDLE END: web/src/ui/Layout.tsx >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: web/test/ifade-arama.test.ts >>>>>>>>>>
+import { expect, it } from 'vitest';
+import { aramaDegerleri, BOS_ARAMA, degerCevir, duzeltildi, geriAl, ileriAl, kesit, metinYaz, temizle } from '../src/ifade-arama';
+
+it('seçim adımları: geri, ileri; sunucunun düzeltmesi ve art arda yazma ayrı adım değil', () => {
+  let d = degerCevir(BOS_ARAMA, 'fn', 'Sum', false);
+  d = degerCevir(d, 'psay', '3', true);
+  expect(d.son).toEqual({ alan: 'psay', deger: '3' });
+  d = duzeltildi(d, { psay: ['3'] });
+  expect([d.simdi.secim, d.son, d.geri.length]).toEqual([{ psay: ['3'] }, undefined, 2]);
+  expect(geriAl(d).simdi.secim).toEqual({ fn: ['Sum'] });
+  expect(ileriAl(geriAl(d)).simdi.secim).toEqual({ psay: ['3'] });
+  d = metinYaz(metinYaz(d, 'a'), 'ag');
+  expect([d.geri.length, d.simdi.q]).toEqual([3, 'ag']);
+  expect(temizle(d).simdi).toEqual({ secim: {}, q: '' });
+  expect(temizle(BOS_ARAMA)).toBe(BOS_ARAMA);
+  expect(degerCevir(degerCevir(BOS_ARAMA, 'fn', 'Sum', false), 'fn', 'Sum', false).simdi.secim).toEqual({});
+});
+it('değer durumları', () => {
+  const l = [{ deger: 'Sum', sayi: 3 }, { deger: 'Max', sayi: 1 }, { deger: 'Min', sayi: 0 }];
+  const durum = (alan: string, s: string[]) => aramaDegerleri(alan, s, l).map((x) => x.durum);
+  expect(durum('fn', [])).toEqual(['mumkun', 'mumkun', 'dislanmis']);
+  expect(durum('fn', ['Sum'])).toEqual(['secili', 'alternatif', 'dislanmis']);
+  expect(durum('birlikte', ['Sum'])).toEqual(['secili', 'mumkun', 'dislanmis']);
+  expect(aramaDegerleri('haric', ['Min'], l)[2]).toMatchObject({ durum: 'secili', uymuyor: false });
+  expect(aramaDegerleri('fn', ['Avg']).map((x) => [x.deger, x.sayi])).toEqual([['Avg', undefined]]);
+});
+it('uzun ifadenin kesiti aranan parçayı gösterir', () => {
+  const m = `${'x'.repeat(500)}Sum(A)${'y'.repeat(500)}`;
+  const k = kesit(m, 500, 506);
+  expect([k.metin.slice(k.bas, k.son), k.kesik, k.metin.length < 280]).toEqual(['Sum(A)', true, true]);
+  expect(kesit('Sum(A)', 0, 6)).toMatchObject({ metin: 'Sum(A)', kesik: false });
+});
+
+<<<<<<<<<< BUNDLE END: web/test/ifade-arama.test.ts >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: web/test/renk.test.ts >>>>>>>>>>
 import { describe, expect, it } from 'vitest';
