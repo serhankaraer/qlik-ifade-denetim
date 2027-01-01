@@ -203,7 +203,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 Neyin nasıl sayıldığı:
 
 - Yorumlar hiçbir aramada çıkmaz.
-- Değişkenin ve ana öğenin içindeki fonksiyonlar tanımında bir kez sayılır, yanında kaç ifadede ve nesnede kullanıldığı yazar. Değişkenden gelen set koşulu, fonksiyon ararken kullanıldığı fonksiyonda da bulunur. Tanımı tek başına okunamayan değişkenin içi kullanıldığı yerde sayılır.
+- Değişkenin ve ana öğenin içindeki fonksiyonlar tanımında bir kez sayılır, yanında kaç ifadede ve nesnede kullanıldığı yazar. Adı çalışırken oluşan çağrılar (`$(vOlcu_$(vSecim))`) bu sayıya girmez. Değişkenden gelen set koşulu, fonksiyon ararken kullanıldığı fonksiyonda da bulunur. Tanımı tek başına okunamayan değişkenin içi kullanıldığı yerde sayılır.
 - `$(=…)` ile seçilen metinler (`$(=If(x,'Sum(A)','Sum(B)'))`) ayrıştırılır, *Yazıldığı yer* alanında "Metin içinden" görünür. `$()` dışındaki tırnaklı metin ifade sayılmaz, Qlik de çalıştırmaz.
 - Metni çalışırken üretilen ve ayrıştırılamayan ifadeler ekranın üstünde sayılır; sayılar onlar için eksiktir.
 - Fonksiyonu olmayan ifadeler ve düz alan boyutları "(fonksiyon yok)" satırıdır; alan ve değişken aramasında bulunurlar.

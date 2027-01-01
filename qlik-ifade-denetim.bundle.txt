@@ -17934,7 +17934,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 Neyin nasıl sayıldığı:
 
 - Yorumlar hiçbir aramada çıkmaz.
-- Değişkenin ve ana öğenin içindeki fonksiyonlar tanımında bir kez sayılır, yanında kaç ifadede ve nesnede kullanıldığı yazar. Değişkenden gelen set koşulu, fonksiyon ararken kullanıldığı fonksiyonda da bulunur. Tanımı tek başına okunamayan değişkenin içi kullanıldığı yerde sayılır.
+- Değişkenin ve ana öğenin içindeki fonksiyonlar tanımında bir kez sayılır, yanında kaç ifadede ve nesnede kullanıldığı yazar. Adı çalışırken oluşan çağrılar (`$(vOlcu_$(vSecim))`) bu sayıya girmez. Değişkenden gelen set koşulu, fonksiyon ararken kullanıldığı fonksiyonda da bulunur. Tanımı tek başına okunamayan değişkenin içi kullanıldığı yerde sayılır.
 - `$(=…)` ile seçilen metinler (`$(=If(x,'Sum(A)','Sum(B)'))`) ayrıştırılır, *Yazıldığı yer* alanında "Metin içinden" görünür. `$()` dışındaki tırnaklı metin ifade sayılmaz, Qlik de çalıştırmaz.
 - Metni çalışırken üretilen ve ayrıştırılamayan ifadeler ekranın üstünde sayılır; sayılar onlar için eksiktir.
 - Fonksiyonu olmayan ifadeler ve düz alan boyutları "(fonksiyon yok)" satırıdır; alan ve değişken aramasında bulunurlar.
@@ -20608,7 +20608,9 @@ class Gezgin {
     // koşulun tamamı değişkendense değerin türü tanımdaki yazımına göredir
     const dv = (kosulDegiskeni === undefined && degisken.length > 0) || (x.t === 'yt' && this.a.yt[x.i]?.tur !== 'ifade');
     const da = acilim || (x.t === 'yt' && this.a.yt[x.i]?.tur === 'ifade') || (x.t === 'deger' && kosulDegiskeni !== undefined && x.v.includes('\uE000'));
-    const ek = [...(da ? ['$(=…) açılımı'] : []), ...(dv ? ['değişken'] : [])];
+    // tanımdaki $1, değişken çağrılınca dolar
+    const parametre = x.t === 'deger' && /\$[1-9]/.test(x.v);
+    const ek = [...(parametre ? ['değişken parametresi ($1)'] : []), ...(da ? ['$(=…) açılımı'] : []), ...(dv ? ['değişken'] : [])];
     if (x.t === 'yt') return { tur: ek, yazim: x.liste ? 'tırnaksız' : 'süslü parantezsiz', deger, dinamik: true };
     const yazim = { metin: "'tek tırnak'", cift: '"çift tırnak"', koseli: '[köşeli]', ciplak: 'tırnaksız' }[x.q];
     const arama = x.q !== 'metin';
@@ -20624,7 +20626,7 @@ class Gezgin {
       }
     } else if (arama && /^\s*[<>]/.test(x.v)) tur.push('aralık araması');
     else if (arama && /[*?]/.test(x.v)) tur.push('joker arama');
-    else if (!ek.length || x.v.replace(/\uE000\d+\uE001/g, '').trim()) {
+    else if (!ek.length || x.v.replace(/\uE000\d+\uE001|\$[1-9]/g, '').trim()) {
       if (!ek.length || !dv) tur.push(SAYI.test(x.v) ? 'sayı' : 'metin');
     }
     return { tur: [...tur, ...ek], yazim, deger, dinamik: !!ek.length || tur[0] === 'hesaplamalı arama' };
@@ -29321,6 +29323,10 @@ describe('set koşulları', () => {
     expect(r.ifadeler[0].f[0].k!.map((x) => [x.alan, x.degisken, x.tur, x.dtur])).toEqual([['Yil', 'vF', 'Dinamik', ['$(=…) açılımı']], ['Ay', undefined, 'Seçim kaldırma', []]]);
     expect(r.ifadeler.slice(2).map((i) => [i.konum, i.f.map((f) => f.fn), i.f[0].k?.length])).toEqual([['vF', ['(fonksiyon dışı set)', 'Max'], 1], ['vBos', ['(fonksiyon dışı set)'], 1]]);
   });
+  it('değişken tanımındaki $1 dinamiktir', () => {
+    const r = cikar(app([], {}, { vF: "Sum({<Durum={'$1'}, Yil={$2}, Kanal={'X $1'}>} Tutar)" }));
+    expect(duz(r.ifadeler[0].f[0]).map((x) => x.slice(0, 4))).toEqual([['Durum', '=', 'Dinamik', 'değişken parametresi ($1)'], ['Yil', '=', 'Dinamik', 'değişken parametresi ($1)'], ['Kanal', '=', 'Dinamik', 'metin+değişken parametresi ($1)']]);
+  });
   it('fonksiyonun dışındaki set', () => {
     expect(ozet(tek('{<Yil={2025}>} Sum(Tutar)+1'))).toEqual([['(fonksiyon dışı set)', expect.stringContaining('{<Yil={2025}>}')], ['Sum', 'Sum(Tutar)']]);
   });
@@ -33936,7 +33942,7 @@ function Satir({ x, hubUrl, onNesne }: { x: AramaSatiri; hubUrl?: string; onNesn
         {k.kesik && <button className="kucuk" aria-expanded={acik} onClick={() => setAcik(!acik)}><Ikon ad={acik ? 'hepsiDar' : 'hepsiAc'} boy={13} />{acik ? 'Kısalt' : 'İfadenin tamamı'}</button>}
         {k2 && <span>{[k2.tur, ...k2.dtur].join(', ')}</span>}
         {x.kaynak !== 'Doğrudan' && <span>{x.kaynak}</span>}
-        {x.cagiran !== undefined && <span>{x.cagiran ? `${sayiYaz(x.cagiran)} ifadede${x.cagiranNesne ? `, ${sayiYaz(x.cagiranNesne)} nesnede` : ''} kullanılıyor` : 'Hiçbir ifadede kullanılmıyor'}</span>}
+        {x.cagiran !== undefined && <span>{x.cagiran ? `${sayiYaz(x.cagiran)} ifadede${x.cagiranNesne ? `, ${sayiYaz(x.cagiranNesne)} nesnede` : ''} kullanılıyor` : 'Adıyla kullanan ifade yok'}</span>}
         {x.kural && !!x.cagiran && <span title="Bulgular, tanımı kullanan nesnelerde listelenir">Bulgu: {x.kural.join(', ')}</span>}
         {x.durum !== 'Tamamı okundu' && <span className="warnc">{x.durum}</span>}
       </div>

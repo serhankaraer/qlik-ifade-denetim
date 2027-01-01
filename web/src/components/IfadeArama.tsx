@@ -190,7 +190,7 @@ function Satir({ x, hubUrl, onNesne }: { x: AramaSatiri; hubUrl?: string; onNesn
         {k.kesik && <button className="kucuk" aria-expanded={acik} onClick={() => setAcik(!acik)}><Ikon ad={acik ? 'hepsiDar' : 'hepsiAc'} boy={13} />{acik ? 'Kısalt' : 'İfadenin tamamı'}</button>}
         {k2 && <span>{[k2.tur, ...k2.dtur].join(', ')}</span>}
         {x.kaynak !== 'Doğrudan' && <span>{x.kaynak}</span>}
-        {x.cagiran !== undefined && <span>{x.cagiran ? `${sayiYaz(x.cagiran)} ifadede${x.cagiranNesne ? `, ${sayiYaz(x.cagiranNesne)} nesnede` : ''} kullanılıyor` : 'Hiçbir ifadede kullanılmıyor'}</span>}
+        {x.cagiran !== undefined && <span>{x.cagiran ? `${sayiYaz(x.cagiran)} ifadede${x.cagiranNesne ? `, ${sayiYaz(x.cagiranNesne)} nesnede` : ''} kullanılıyor` : 'Adıyla kullanan ifade yok'}</span>}
         {x.kural && !!x.cagiran && <span title="Bulgular, tanımı kullanan nesnelerde listelenir">Bulgu: {x.kural.join(', ')}</span>}
         {x.durum !== 'Tamamı okundu' && <span className="warnc">{x.durum}</span>}
       </div>

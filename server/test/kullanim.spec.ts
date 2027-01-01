@@ -95,6 +95,10 @@ describe('set koşulları', () => {
     expect(r.ifadeler[0].f[0].k!.map((x) => [x.alan, x.degisken, x.tur, x.dtur])).toEqual([['Yil', 'vF', 'Dinamik', ['$(=…) açılımı']], ['Ay', undefined, 'Seçim kaldırma', []]]);
     expect(r.ifadeler.slice(2).map((i) => [i.konum, i.f.map((f) => f.fn), i.f[0].k?.length])).toEqual([['vF', ['(fonksiyon dışı set)', 'Max'], 1], ['vBos', ['(fonksiyon dışı set)'], 1]]);
   });
+  it('değişken tanımındaki $1 dinamiktir', () => {
+    const r = cikar(app([], {}, { vF: "Sum({<Durum={'$1'}, Yil={$2}, Kanal={'X $1'}>} Tutar)" }));
+    expect(duz(r.ifadeler[0].f[0]).map((x) => x.slice(0, 4))).toEqual([['Durum', '=', 'Dinamik', 'değişken parametresi ($1)'], ['Yil', '=', 'Dinamik', 'değişken parametresi ($1)'], ['Kanal', '=', 'Dinamik', 'metin+değişken parametresi ($1)']]);
+  });
   it('fonksiyonun dışındaki set', () => {
     expect(ozet(tek('{<Yil={2025}>} Sum(Tutar)+1'))).toEqual([['(fonksiyon dışı set)', expect.stringContaining('{<Yil={2025}>}')], ['Sum', 'Sum(Tutar)']]);
   });

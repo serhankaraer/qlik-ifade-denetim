@@ -402,7 +402,9 @@ class Gezgin {
     // koşulun tamamı değişkendense değerin türü tanımdaki yazımına göredir
     const dv = (kosulDegiskeni === undefined && degisken.length > 0) || (x.t === 'yt' && this.a.yt[x.i]?.tur !== 'ifade');
     const da = acilim || (x.t === 'yt' && this.a.yt[x.i]?.tur === 'ifade') || (x.t === 'deger' && kosulDegiskeni !== undefined && x.v.includes('\uE000'));
-    const ek = [...(da ? ['$(=…) açılımı'] : []), ...(dv ? ['değişken'] : [])];
+    // tanımdaki $1, değişken çağrılınca dolar
+    const parametre = x.t === 'deger' && /\$[1-9]/.test(x.v);
+    const ek = [...(parametre ? ['değişken parametresi ($1)'] : []), ...(da ? ['$(=…) açılımı'] : []), ...(dv ? ['değişken'] : [])];
     if (x.t === 'yt') return { tur: ek, yazim: x.liste ? 'tırnaksız' : 'süslü parantezsiz', deger, dinamik: true };
     const yazim = { metin: "'tek tırnak'", cift: '"çift tırnak"', koseli: '[köşeli]', ciplak: 'tırnaksız' }[x.q];
     const arama = x.q !== 'metin';
@@ -418,7 +420,7 @@ class Gezgin {
       }
     } else if (arama && /^\s*[<>]/.test(x.v)) tur.push('aralık araması');
     else if (arama && /[*?]/.test(x.v)) tur.push('joker arama');
-    else if (!ek.length || x.v.replace(/\uE000\d+\uE001/g, '').trim()) {
+    else if (!ek.length || x.v.replace(/\uE000\d+\uE001|\$[1-9]/g, '').trim()) {
       if (!ek.length || !dv) tur.push(SAYI.test(x.v) ? 'sayı' : 'metin');
     }
     return { tur: [...tur, ...ek], yazim, deger, dinamik: !!ek.length || tur[0] === 'hesaplamalı arama' };
