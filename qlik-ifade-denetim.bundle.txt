@@ -1,7 +1,7 @@
 # qlik-ifade-denetim bundle
 #
 # Geri açmak için: node unbundle.js qlik-ifade-denetim.bundle.txt [hedef-klasör]
-# 114 dosya
+# 117 dosya
 
 <<<<<<<<<< BUNDLE FILE: .gitignore >>>>>>>>>>
 node_modules
@@ -252,7 +252,23 @@ async function adim(ad, f) {
 "J6": {"olcum": "olculdu", "aciklama": "Müşteri kartında aynı müşteri iki satırdaysa tutar iki satırın ikisinde de görünür. Genel toplam doğru kalır ama satırların toplamı ona uymaz.", "yanlis": "Musteri tablosunda MusteriNo 1 iki kez: İstanbul ve Ankara", "dogru": "Script'te anahtar başına tek satır", "sonuc": "Satırların toplamı 280, genel toplam {T16|toplam}: 100 tutarındaki kayıt iki şehirde birden göründü."},
 "J8": {"olcum": "olculdu", "aciklama": "Tarih alanı görünürde günü gösterir, altında saat taşır. Aynı günün kayıtları ayrı değerler sayılır.", "yanlis": "IslemTarihi = 31.12.2026 14:05, görünüm 31.12.2026", "dogru": "Script: Date(Floor(IslemTarihi)) as IslemTarihi", "sonuc": "Aynı gün için saatli alanda {T14|0}, temiz alanda {T14|1} farklı değer var. Güne eşitleyen set iki kaydı da buldu: {T14|2}; rakam kaybı görülmedi."},
 "J9": {"olcum": "olculdu", "aciklama": "Qlik 01, 1 ve 001'i aynı sayı olarak okur ve tek değere indirir. Üç ayrı ürünün ya da şubenin tutarı birleşir.", "yanlis": "LOAD Kod", "dogru": "LOAD Text(Kod) as Kod", "sonuc": "Üç ayrı kod sayı olarak yüklenince {T13|0}, metin olarak yüklenince {T13|1} farklı değer kaldı. 19 haneli iki numara birleşmedi."},
-"J10": {"olcum": "olculmedi", "aciklama": "Alan, boş satırlarda da yer tutar. Satırdaki yeri alanın tekil değer sayısı belirler: 1.000 tekil değer 10 bit, 1 milyon tekil değer 20 bit ister. Bellekteki yer bu uzunluk ile satır sayısının çarpımıdır. Tekil değer yüklemelerle arttıkça uzunluk da artar ve boş satırlar dahil bütün satırlar büyür.\n\nAlan, tabloda zaten bulunan bir anahtarla ayrı tabloya alınıp yalnız dolu satırlar yüklenirse boş satırlar yer tutmaz. Bunun için hareket tablosuna yeni bir anahtar eklemek kazancı geri alır.\n\nByte'a yuvarlama iki yerde farklıdır: QVD dosyasında ve QlikView 11'de satırın tamamı tam byte'a yuvarlanır, bu yüzden birkaç bitlik alanı çıkarmak satırı kısaltmayabilir. Qlik Sense'in belleğinde her kolon ayrı durur ve yuvarlama kolonun bütününe yapılır; çıkarılan her bit kazançtır.", "yanlis": "10 milyon satırın %1'inde dolu, 1.000 tekil değerli IptalNedeni: 10 bit × 10 milyon satır = 12 MB", "dogru": "IptalNedeni, IslemNo anahtarlı ayrı tabloda, yalnız dolu 100.000 satır", "sonuc": "Ölçülmedi, testte bu durum kurulmadı. Bit uzunluğu ve yuvarlama Henric Cronström'ün \"Symbol Tables and Bit-Stuffed Pointers\" yazısından ve altındaki yanıtlarından, ayrı tablo önerisi Rob Wunderlich'in yazısından."}
+"J10": {"olcum": "olculmedi", "aciklama": "Alan, boş satırlarda da yer tutar. Satırdaki yeri alanın tekil değer sayısı belirler: 1.000 tekil değer 10 bit, 1 milyon tekil değer 20 bit ister. Bellekteki yer bu uzunluk ile satır sayısının çarpımıdır. Tekil değer yüklemelerle arttıkça uzunluk da artar ve boş satırlar dahil bütün satırlar büyür.\n\nAlan, tabloda zaten bulunan bir anahtarla ayrı tabloya alınıp yalnız dolu satırlar yüklenirse boş satırlar yer tutmaz. Bunun için hareket tablosuna yeni bir anahtar eklemek kazancı geri alır.\n\nByte'a yuvarlama iki yerde farklıdır: QVD dosyasında ve QlikView 11'de satırın tamamı tam byte'a yuvarlanır, bu yüzden birkaç bitlik alanı çıkarmak satırı kısaltmayabilir. Qlik Sense'in belleğinde her kolon ayrı durur ve yuvarlama kolonun bütününe yapılır; çıkarılan her bit kazançtır.", "yanlis": "10 milyon satırın %1'inde dolu, 1.000 tekil değerli IptalNedeni: 10 bit × 10 milyon satır = 12 MB", "dogru": "IptalNedeni, IslemNo anahtarlı ayrı tabloda, yalnız dolu 100.000 satır", "sonuc": "Ölçülmedi, testte bu durum kurulmadı. Bit uzunluğu ve yuvarlama Henric Cronström'ün \"Symbol Tables and Bit-Stuffed Pointers\" yazısından ve altındaki yanıtlarından, ayrı tablo önerisi Rob Wunderlich'in yazısından."},
+  "K1": {"olcum": "olculmedi", "aciklama": "Count, değerin ne olduğuna değil dolu olmasına bakar; 0 da dolu bir değerdir. Count(distinct If(koşul, No, 0)) yazımında 0 ayrı bir değer olur ve sonuç bir fazla çıkar.", "yanlis": "Count(If(Durum='Açık',1,0))", "dogru": "Sum(If(Durum='Açık',1,0)) ya da Count({<Durum*={'Açık'}>} No)", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 10 kaydın 4'ü açıksa 4 yerine 10 çıkar."},
+  "K2": {"olcum": "olculmedi", "aciklama": "Max(Tutar,2) en büyük ikinci değeri verir. 0 ya da eksi sıra yoktur; alan yazılırsa değeri sıra numarası gibi okunur. 1 ve üzeri tam sayı, değişken ve sıra numarası tutan alan (Sira, No) bilerek yazılmış sayılır.", "yanlis": "Max(Tutar,0)", "dogru": "RangeMax(Max(Tutar),0)", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Eksi sonucu 0 yapmak için yazılan 0, sıra numarası olarak okunur."},
+  "K3": {"olcum": "olculmedi", "aciklama": "Alt, parametrelerinden ilk sayısal olanı verir; metin değerleri atlar. Yalnız modelin sayısal olmadığını bildirdiği alanda ve yedek değer de metinse yazılır. Alt(Kod,0) gibi sayı olmayanı 0 yapan yazım yazılmaz.", "yanlis": "Alt(MusteriAdi,'Yok')", "dogru": "Coalesce(MusteriAdi,'Yok')", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Adı dolu müşteride de “Yok” görünür."},
+  "K4": {"olcum": "olculmedi", "aciklama": "Jokeri yalnız WildMatch tanır. Match ve MixMatch yıldızı metnin parçası sayar. Yıldızın ortada olduğu ya da tek başına durduğu yazım bilerek yapılmış olabileceği için yazılmaz.", "yanlis": "Match(Kod,'A*')", "dogru": "WildMatch(Kod,'A*')", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: A1 ve A2 kodları için Match 0, WildMatch 1 döndürür."},
+  "K5": {"olcum": "olculmedi", "aciklama": "Round, Ceil ve Floor'da ikinci parametre yuvarlama adımıdır. Yalnız 2, 3 ve 4 yazılır; 5, 10, 100, 1000 bilerek kullanılan adımlardır. Boyutlar ile saat, gün, süre ve yaş gibi aralığa bölünen değerler de yazılmaz.", "yanlis": "Round(12.345,2)", "dogru": "Round(12.345,0.01)", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 12,35 yerine 12 çıkar."},
+  "K6": {"olcum": "olculmedi", "aciklama": "Date ve Num yalnız görüntüyü değiştirir, değer aynı kalır. Tarih tarafı yalnız saat taşıdığı bilinen alanda (model etiketi), Now() ve ReloadTime()'da yazılır. Num tarafı oran, bölme ve ortalamada yazılır; 0 ile karşılaştırma yazılmaz.", "yanlis": "If(Date(Zaman)=Today(), Tutar)", "dogru": "If(Floor(Zaman)=Today(), Tutar)", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Bugün 14:05'te girilen kayıt Date ile bugüne eşit çıkmaz."},
+  "K7": {"olcum": "olculmedi", "aciklama": "InYear, InMonth, InYearToDate, YearToDate ve benzerleri doğru için -1, yanlış için 0 verir. Başında eksi, fabs ya da ikinci bir -1 çarpanı varsa işaret düzeldiği için yazılmaz. Karşılaştırmanın toplandığı yazım H8'dir.", "yanlis": "Sum(InYearToDate(Tarih,Today(),0)*Tutar)", "dogru": "-Sum(InYearToDate(Tarih,Today(),0)*Tutar)", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 500 yerine -500 görünür."},
+  "K8": {"olcum": "olculmedi", "aciklama": "Age önce bakılan günü, sonra doğum tarihini ister. In… fonksiyonları önce kaydın tarihini, sonra dönemi belirleyen günü ister. Age yalnız alan adı doğum ya da başlangıç anlattığında yazılır. InYear(Today(),Tarih,0) iki sırada da aynı sonucu verdiği için yazılmaz.", "yanlis": "Age(DogumTarihi,Today())", "dogru": "Age(Today(),DogumTarihi)", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Yaş yanlış çıkar; yılbaşından bugüne kayıtlar yerine başka kayıtlar seçilir."},
+  "K9": {"olcum": "olculmedi", "aciklama": "MonthEnd, QuarterEnd, YearEnd, WeekEnd ve DayEnd dönemin son anını verir. <= ile karşılaştırma doğrudur, yazılmaz. Adı dönem sonu anlatan alan (AySonu gibi) MonthEnd ile üretilmiş olabileceği için yazılmaz.", "yanlis": "If(Tarih=MonthEnd(Tarih), Bakiye)", "dogru": "If(Tarih=Floor(MonthEnd(Tarih)), Bakiye)", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 31.12.2026 ile 31.12.2026 23:59:59 eşit değildir, koşul hiç tutmaz."},
+  "K10": {"olcum": "olculmedi", "aciklama": "AddMonths ayın aynı gününe gider. Yalnız alan, ölçü ya da nesne adında bakiye veya stok geçiyorsa ve tek gün isteniyorsa yazılır. Üçüncü parametresi 1 olan AddMonths ay sonuna göre saydığı için yazılmaz.", "yanlis": "Sum({<Tarih={'$(=Date(AddMonths(Max(Tarih),-1)))'}>} Bakiye)", "dogru": "Sum({<Tarih={'$(=Date(Floor(MonthEnd(Max(Tarih),-1))))'}>} Bakiye)", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 30 Haziran seçiliyken 31 Mayıs yerine 30 Mayıs bakiyesi gelir."},
+  "K11": {"olcum": "olculmedi", "aciklama": "WeekDay 0 ile 6 arasında değer verir. Hafta pazartesi başlıyorsa pazartesi 0, pazar 6'dır; ilk gün FirstWeekDay ayarına göre değişir. Pick ise 1'den başlar.", "yanlis": "Pick(WeekDay(Tarih),'Pzt','Sal','Çar','Per','Cum','Cmt','Paz')", "dogru": "Pick(WeekDay(Tarih)+1,'Pzt','Sal','Çar','Per','Cum','Cmt','Paz')", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Pazartesi boş kalır, salı “Pzt” görünür."},
+  "K12": {"olcum": "olculmedi", "aciklama": "Bu iki fonksiyon verilen metni harf listesi olarak okur. Yalnız tek bir sözcük verilmişse yazılır. Rakam, noktalama, alfabe ya da iki boyuyla yazılmış harf listesi ile sayıya çevrilen ya da adı tutar anlatan alan yazılmaz; oradaki TL temizliği doğru çalışır.", "yanlis": "PurgeChar(Ad,'TL')", "dogru": "Replace(Ad,'TL','')", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: ATLAS TL, “AAS ” olur."},
+  "K13": {"olcum": "olculmedi", "aciklama": "İkinci parametre kaç satır gidileceğidir, varsayılanı 1'dir. Üç parametreli Above(Sum(X),0,3) bu satırdan başlayan bir pencere olduğu için yazılmaz; Range içindeki ve değişkenden gelen 0 da yazılmaz.", "yanlis": "Sum(Tutar)-Above(Sum(Tutar),0)", "dogru": "Sum(Tutar)-Above(Sum(Tutar))", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Her satırda fark 0 görünür."},
+  "K14": {"olcum": "olculmedi", "aciklama": "Column yalnız ölçüleri sayar. Tablodaki kolon sırası yazılınca boyut sayısı kadar kayar. Yalnız nesnedeki ölçü sayısını aşan numara yazılır; yanlış ama var olan bir ölçüyü gösteren numara anlaşılamaz.", "yanlis": "2 boyut, 3 ölçü: Column(4)", "dogru": "Column(2)", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Dördüncü ölçü olmadığı için sonuç boş gelir."},
+  "K15": {"olcum": "olculmedi", "aciklama": "Ölçü, satırın hangi değer olduğunu ancak ValueList'i boyuttakiyle aynı parametrelerle yazarsa öğrenir. Yalnız değerler karşılaştırılır; sırası farklı olan liste yazılmaz, çünkü belgede bunun etkisi yazmıyor.", "yanlis": "boyut ValueList('A','B','C'), ölçü If(ValueList('A','B')='A', Sum(X))", "dogru": "If(ValueList('A','B','C')='A', Sum(X))", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Ölçü satırı tanımaz."},
+  "K16": {"olcum": "olculmedi", "aciklama": "Qlik yalnız verilen parametreleri açar, kalan $2 metin olarak ifadede durur. Bilerek boş bırakılan parametre $(vDonem('Açık',)) yazımıyla verilmiş sayılır. Fazla parametre H11'dir.", "yanlis": "$(vTutar('Açık')), vTutar = Sum({<Durum={$1}, Kanal={$2}>} Tutar)", "dogru": "$(vTutar('Açık','Web'))", "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Kanal alanında $2 adında bir değer aranır, bulunmaz."}
 }
 
 <<<<<<<<<< BUNDLE END: kural-aciklamalari.json >>>>>>>>>>
@@ -7496,6 +7512,198 @@ async function adim(ad, f) {
    "veri": "",
    "tablolar": [],
    "kanit": []
+  },
+  "K1": {
+   "olcum": "olculmedi",
+   "aciklama": "Count, değerin ne olduğuna değil dolu olmasına bakar; 0 da dolu bir değerdir. Count(distinct If(koşul, No, 0)) yazımında 0 ayrı bir değer olur ve sonuç bir fazla çıkar.",
+   "ornek": {
+    "yanlis": "Count(If(Durum='Açık',1,0))",
+    "dogru": "Sum(If(Durum='Açık',1,0)) ya da Count({<Durum*={'Açık'}>} No)"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 10 kaydın 4'ü açıksa 4 yerine 10 çıkar.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K2": {
+   "olcum": "olculmedi",
+   "aciklama": "Max(Tutar,2) en büyük ikinci değeri verir. 0 ya da eksi sıra yoktur; alan yazılırsa değeri sıra numarası gibi okunur. 1 ve üzeri tam sayı, değişken ve sıra numarası tutan alan (Sira, No) bilerek yazılmış sayılır.",
+   "ornek": {
+    "yanlis": "Max(Tutar,0)",
+    "dogru": "RangeMax(Max(Tutar),0)"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Eksi sonucu 0 yapmak için yazılan 0, sıra numarası olarak okunur.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K3": {
+   "olcum": "olculmedi",
+   "aciklama": "Alt, parametrelerinden ilk sayısal olanı verir; metin değerleri atlar. Yalnız modelin sayısal olmadığını bildirdiği alanda ve yedek değer de metinse yazılır. Alt(Kod,0) gibi sayı olmayanı 0 yapan yazım yazılmaz.",
+   "ornek": {
+    "yanlis": "Alt(MusteriAdi,'Yok')",
+    "dogru": "Coalesce(MusteriAdi,'Yok')"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Adı dolu müşteride de “Yok” görünür.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K4": {
+   "olcum": "olculmedi",
+   "aciklama": "Jokeri yalnız WildMatch tanır. Match ve MixMatch yıldızı metnin parçası sayar. Yıldızın ortada olduğu ya da tek başına durduğu yazım bilerek yapılmış olabileceği için yazılmaz.",
+   "ornek": {
+    "yanlis": "Match(Kod,'A*')",
+    "dogru": "WildMatch(Kod,'A*')"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: A1 ve A2 kodları için Match 0, WildMatch 1 döndürür.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K5": {
+   "olcum": "olculmedi",
+   "aciklama": "Round, Ceil ve Floor'da ikinci parametre yuvarlama adımıdır. Yalnız 2, 3 ve 4 yazılır; 5, 10, 100, 1000 bilerek kullanılan adımlardır. Boyutlar ile saat, gün, süre ve yaş gibi aralığa bölünen değerler de yazılmaz.",
+   "ornek": {
+    "yanlis": "Round(12.345,2)",
+    "dogru": "Round(12.345,0.01)"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 12,35 yerine 12 çıkar.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K6": {
+   "olcum": "olculmedi",
+   "aciklama": "Date ve Num yalnız görüntüyü değiştirir, değer aynı kalır. Tarih tarafı yalnız saat taşıdığı bilinen alanda (model etiketi), Now() ve ReloadTime()'da yazılır. Num tarafı oran, bölme ve ortalamada yazılır; 0 ile karşılaştırma yazılmaz.",
+   "ornek": {
+    "yanlis": "If(Date(Zaman)=Today(), Tutar)",
+    "dogru": "If(Floor(Zaman)=Today(), Tutar)"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Bugün 14:05'te girilen kayıt Date ile bugüne eşit çıkmaz.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K7": {
+   "olcum": "olculmedi",
+   "aciklama": "InYear, InMonth, InYearToDate, YearToDate ve benzerleri doğru için -1, yanlış için 0 verir. Başında eksi, fabs ya da ikinci bir -1 çarpanı varsa işaret düzeldiği için yazılmaz. Karşılaştırmanın toplandığı yazım H8'dir.",
+   "ornek": {
+    "yanlis": "Sum(InYearToDate(Tarih,Today(),0)*Tutar)",
+    "dogru": "-Sum(InYearToDate(Tarih,Today(),0)*Tutar)"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 500 yerine -500 görünür.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K8": {
+   "olcum": "olculmedi",
+   "aciklama": "Age önce bakılan günü, sonra doğum tarihini ister. In… fonksiyonları önce kaydın tarihini, sonra dönemi belirleyen günü ister. Age yalnız alan adı doğum ya da başlangıç anlattığında yazılır. InYear(Today(),Tarih,0) iki sırada da aynı sonucu verdiği için yazılmaz.",
+   "ornek": {
+    "yanlis": "Age(DogumTarihi,Today())",
+    "dogru": "Age(Today(),DogumTarihi)"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Yaş yanlış çıkar; yılbaşından bugüne kayıtlar yerine başka kayıtlar seçilir.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K9": {
+   "olcum": "olculmedi",
+   "aciklama": "MonthEnd, QuarterEnd, YearEnd, WeekEnd ve DayEnd dönemin son anını verir. <= ile karşılaştırma doğrudur, yazılmaz. Adı dönem sonu anlatan alan (AySonu gibi) MonthEnd ile üretilmiş olabileceği için yazılmaz.",
+   "ornek": {
+    "yanlis": "If(Tarih=MonthEnd(Tarih), Bakiye)",
+    "dogru": "If(Tarih=Floor(MonthEnd(Tarih)), Bakiye)"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 31.12.2026 ile 31.12.2026 23:59:59 eşit değildir, koşul hiç tutmaz.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K10": {
+   "olcum": "olculmedi",
+   "aciklama": "AddMonths ayın aynı gününe gider. Yalnız alan, ölçü ya da nesne adında bakiye veya stok geçiyorsa ve tek gün isteniyorsa yazılır. Üçüncü parametresi 1 olan AddMonths ay sonuna göre saydığı için yazılmaz.",
+   "ornek": {
+    "yanlis": "Sum({<Tarih={'$(=Date(AddMonths(Max(Tarih),-1)))'}>} Bakiye)",
+    "dogru": "Sum({<Tarih={'$(=Date(Floor(MonthEnd(Max(Tarih),-1))))'}>} Bakiye)"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: 30 Haziran seçiliyken 31 Mayıs yerine 30 Mayıs bakiyesi gelir.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K11": {
+   "olcum": "olculmedi",
+   "aciklama": "WeekDay 0 ile 6 arasında değer verir. Hafta pazartesi başlıyorsa pazartesi 0, pazar 6'dır; ilk gün FirstWeekDay ayarına göre değişir. Pick ise 1'den başlar.",
+   "ornek": {
+    "yanlis": "Pick(WeekDay(Tarih),'Pzt','Sal','Çar','Per','Cum','Cmt','Paz')",
+    "dogru": "Pick(WeekDay(Tarih)+1,'Pzt','Sal','Çar','Per','Cum','Cmt','Paz')"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Pazartesi boş kalır, salı “Pzt” görünür.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K12": {
+   "olcum": "olculmedi",
+   "aciklama": "Bu iki fonksiyon verilen metni harf listesi olarak okur. Yalnız tek bir sözcük verilmişse yazılır. Rakam, noktalama, alfabe ya da iki boyuyla yazılmış harf listesi ile sayıya çevrilen ya da adı tutar anlatan alan yazılmaz; oradaki TL temizliği doğru çalışır.",
+   "ornek": {
+    "yanlis": "PurgeChar(Ad,'TL')",
+    "dogru": "Replace(Ad,'TL','')"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: ATLAS TL, “AAS ” olur.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K13": {
+   "olcum": "olculmedi",
+   "aciklama": "İkinci parametre kaç satır gidileceğidir, varsayılanı 1'dir. Üç parametreli Above(Sum(X),0,3) bu satırdan başlayan bir pencere olduğu için yazılmaz; Range içindeki ve değişkenden gelen 0 da yazılmaz.",
+   "ornek": {
+    "yanlis": "Sum(Tutar)-Above(Sum(Tutar),0)",
+    "dogru": "Sum(Tutar)-Above(Sum(Tutar))"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Her satırda fark 0 görünür.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K14": {
+   "olcum": "olculmedi",
+   "aciklama": "Column yalnız ölçüleri sayar. Tablodaki kolon sırası yazılınca boyut sayısı kadar kayar. Yalnız nesnedeki ölçü sayısını aşan numara yazılır; yanlış ama var olan bir ölçüyü gösteren numara anlaşılamaz.",
+   "ornek": {
+    "yanlis": "2 boyut, 3 ölçü: Column(4)",
+    "dogru": "Column(2)"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Dördüncü ölçü olmadığı için sonuç boş gelir.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K15": {
+   "olcum": "olculmedi",
+   "aciklama": "Ölçü, satırın hangi değer olduğunu ancak ValueList'i boyuttakiyle aynı parametrelerle yazarsa öğrenir. Yalnız değerler karşılaştırılır; sırası farklı olan liste yazılmaz, çünkü belgede bunun etkisi yazmıyor.",
+   "ornek": {
+    "yanlis": "boyut ValueList('A','B','C'), ölçü If(ValueList('A','B')='A', Sum(X))",
+    "dogru": "If(ValueList('A','B','C')='A', Sum(X))"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Ölçü satırı tanımaz.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
+  "K16": {
+   "olcum": "olculmedi",
+   "aciklama": "Qlik yalnız verilen parametreleri açar, kalan $2 metin olarak ifadede durur. Bilerek boş bırakılan parametre $(vDonem('Açık',)) yazımıyla verilmiş sayılır. Fazla parametre H11'dir.",
+   "ornek": {
+    "yanlis": "$(vTutar('Açık')), vTutar = Sum({<Durum={$1}, Kanal={$2}>} Tutar)",
+    "dogru": "$(vTutar('Açık','Web'))"
+   },
+   "sonuc": "Ölçülmedi, Qlik belgesine dayanıyor. Örnek: Kanal alanında $2 adında bir değer aranır, bulunmaz.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
   }
  }
 }
@@ -9866,13 +10074,13 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package-lock.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "qlik-ifade-denetim",
-      "version": "1.16.0",
+      "version": "1.17.0",
       "license": "UNLICENSED",
       "workspaces": [
         "web",
@@ -16694,7 +16902,7 @@ function askHidden(q) {
     },
     "server": {
       "name": "qid-server",
-      "version": "1.16.0",
+      "version": "1.17.0",
       "dependencies": {
         "@nestjs/common": "^11.2.12",
         "@nestjs/core": "^11.2.12",
@@ -16742,7 +16950,7 @@ function askHidden(q) {
     },
     "web": {
       "name": "qid-web",
-      "version": "1.16.0",
+      "version": "1.17.0",
       "dependencies": {
         "react": "^19.3.1",
         "react-dom": "^19.3.1"
@@ -17501,7 +17709,7 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "private": true,
   "description": "Qlik Sense app'lerindeki ifadeleri veri yüklemeden okur, ayrıştırır ve 100 kuralla denetler",
   "license": "UNLICENSED",
@@ -17523,7 +17731,7 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: README.md >>>>>>>>>>
 # qlik-ifade-denetim
 
-Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 101 kuralla denetler.
+Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 117 kuralla denetler.
 Her bulguda sorunlu parça, etkisi ve yapılacak iş yazar. Bulgular nesne, kural ve "modele taşınacak iş" bazında listelenir.
 Uygulama yalnız okur; Qlik'te hiçbir şeyi değiştirmez.
 
@@ -17676,7 +17884,7 @@ Gerçek Qlik'e bağlı ortamda giriş zorunludur. Kullanıcı AD adı ve şifres
 
 ## Veri modeli
 
-Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` adresinden okunur. Bu yol çalışmazsa D1'in tablolar arası kontrolü, B6, C9, D7-D9, D11, D15, E1, E9, E13, J1-J10 ve H1'in alan kontrolü çalışmaz; ekranda app'in üstünde yazar.
+Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` adresinden okunur. Bu yol çalışmazsa D1'in tablolar arası kontrolü, B6, C9, D7-D9, D11, D15, E1, E9, E13, J1-J10, K3 ve H1'in alan kontrolü çalışmaz; ekranda app'in üstünde yazar.
 `qlik.modelOkuma`: `metadata` (varsayılan), `veriyle` (metadata okunamazsa app **veriyle** açılır; sunucuya yük bindirir), `kapali`.
 
 ## Ekran
@@ -17785,6 +17993,18 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **D16:** `Sum`, `Avg`, `Median`, `Min` ve `Max` içinde sabitle çarpma ya da bölme. Sabit; sayı, tek değer veren `$(=…)` ya da sayı tutan değişkendir. `Sum(X+1)`, `Sum(100/X)`, `Count`, koşul içindeki sayılar ve `Min`/`Max` içinde eksi sayı ya da değişken yazılmaz. Önemi Bilgi'dir, hız farkı ölçülmedi.
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
+
+**Yanlış kullanılan parametreler, K1-K16 (1.17):**
+
+Hata vermeden yanlış rakam üreten parametreler. Hepsi Qlik belgesine dayanır, gerçek Engine'de ölçülmedi. K10 Uyarı, ötekiler Kritik. Yazımdan kesin anlaşılmayan durum yazılmaz:
+
+- **K1** yalnız 0 ya da boş metin sayıldığında, **K2** yalnız sıra olamayacak değerde yazılır; `Max(X,2)`, değişken ve sıra numarası tutan alan (`Sira`, `No`) yazılmaz.
+- **K3** yalnız modelin sayısal değil dediği alanda ve yedek değer de metinse. `Alt(Kod,0)` yazılmaz.
+- **K4** yıldız metnin başında ya da sonundaysa. **K5** yalnız 2, 3 ve 4; boyutta ve saat, gün, süre, yaş gibi aralığa bölünen değerlerde yazılmaz.
+- **K6** yalnız saat taşıdığı bilinen alanda ve oranlarda; 0 ile karşılaştırma yazılmaz. **K9** adı dönem sonu anlatan alanda yazılmaz.
+- **K8** `Age` için alan adına bakar (doğum, başlangıç, açılış, giriş). **K10** yalnız alan, ölçü ya da nesne adında bakiye veya stok geçiyorsa.
+- **K12** yalnız tek sözcükte; sayıya çevrilen ya da adı tutar anlatan alanda yazılmaz. **K14** yalnız ölçü sayısını aşan numarada. **K15** yalnız değerler farklıysa; yalnız sırası farklı liste yazılmaz.
+- **K16:** çağrıda verilmeyen `$2`, Qlik'te olduğu gibi açılmış ifadede de yazı olarak görünür.
 
 **Önbellek ve benzer ifadeler (10M satır, Engine 12.2386.21):**
 
@@ -17960,7 +18180,7 @@ QMC > Certificates > Export (Platform-independent PEM, şifresiz) ile alınan `r
 <<<<<<<<<< BUNDLE FILE: server/package.json >>>>>>>>>>
 {
   "name": "qid-server",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "private": true,
   "description": "qlik-ifade-denetim backend: app'leri veri yüklemeden okur, ifadeleri denetler, arayüzü sunar (NestJS)",
   "scripts": {
@@ -18890,6 +19110,8 @@ export interface Acilmis {
   tanimsiz: string[];
   /** çağrıda tanımın kullandığından ($1, $2…) çok parametre var */
   fazla: { ad: string; verilen: number; beklenen: number; ham: string }[];
+  /** tanımdaki $2 gibi parametrelerden çağrıda verilmeyenler; Qlik bunları açmaz, yazı olarak bırakır */
+  eksik: { ad: string; verilen: number; eksik: number[]; ham: string }[];
   /** iç içe değişken zinciri: ['v1','v2'] (2 ve daha derinse) */
   zincir?: string[];
 }
@@ -18948,7 +19170,7 @@ export function yorumsuz(x: string, desen = PARCALAR): string {
 /** Değişkenleri ($(v), $(v(a,b))) metin olarak açar; hesaplanan genişletmelerin yerine yer tutucu koyar. Açıklamalar atılır. */
 export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
   const kucuk = new Map([...tanimlar.keys()].map((k) => [k.toLowerCase(), k]));
-  const r: Acilmis = { ozgun: yorumsuz(ozgun), metin: '', yt: [], parcalar: [], degiskenler: [], tanimsiz: [], fazla: [] };
+  const r: Acilmis = { ozgun: yorumsuz(ozgun), metin: '', yt: [], parcalar: [], degiskenler: [], tanimsiz: [], fazla: [], eksik: [] };
   const koy = (y: YerTutucu) => `${YT_BAS}${r.yt.push(y) - 1}${YT_SON}`;
 
   const cevir = (x: string, yol: string[], parca?: (metin: string, s: number, e: number, degisken?: string) => void): string => {
@@ -19003,7 +19225,10 @@ export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
       const verilen = arg.map((a) => a !== '').lastIndexOf(true) + 1;
       const beklenen = Math.max(0, ...[...tanim.matchAll(/\$([1-9])/g)].map((y) => Number(y[1])));
       if (verilen > beklenen && !r.fazla.some((y) => y.ham === ham)) r.fazla.push({ ad: gercek, verilen, beklenen, ham });
-      tanim = tanim.replace(/\$([1-9])/g, (_, n) => arg[Number(n) - 1] ?? '');
+      const eksik = [...new Set([...tanim.matchAll(/\$([1-9])/g)].map((y) => Number(y[1])))].filter((n) => n > arg.length).sort();
+      // ReplaceRegEx(X,'(..)','$1') içindeki $1 parametre değildir
+      if (eksik.length && (arg.length || !/regex/i.test(tanim)) && !r.eksik.some((y) => y.ham === ham)) r.eksik.push({ ad: gercek, verilen: arg.length, eksik, ham });
+      tanim = tanim.replace(/\$([1-9])/g, (m, n) => arg[Number(n) - 1] ?? m);
       if (!tanim.trim()) ekle(koy({ tur: 'bos', ad: gercek, ham }), k, i, gercek);
       else if (tanim.trimStart().startsWith('=')) ekle(koy({ tur: 'degisken', ad: gercek, ifade: tanim.trimStart().slice(1), ham }), k, i, gercek);
       else ekle(cevir(tanim, yeniYol), k, i, gercek);
@@ -19079,7 +19304,7 @@ export function katmanlar(ozgun: string, tanimlar: DegiskenTanimlari): Katmanlar
       const d = (ad[yol.length] ??= []);
       if (!d.includes(v)) d.push(v);
       const arg = m?.[2] !== undefined ? bol(m[2]).map((a) => a.trim()) : [];
-      const dolu = tanim.replace(/\$([1-9])/g, (_, n) => arg[Number(n) - 1] ?? '');
+      const dolu = tanim.replace(/\$([1-9])/g, (m, n) => arg[Number(n) - 1] ?? m);
       out += dolu.startsWith('=') ? `$(${cevir(dolu, [...yol, v], en)})` : cevir(dolu, [...yol, v], en);
     }
   };
@@ -19092,6 +19317,25 @@ export function katmanlar(ozgun: string, tanimlar: DegiskenTanimlari): Katmanlar
 }
 
 <<<<<<<<<< BUNDLE END: server/src/ifade/ac.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/src/ifade/agac.ts >>>>>>>>>>
+import type { Dugum, Fn } from './ayristir';
+import * as F from './fonksiyonlar';
+
+/** Ağaçta gezmek ve düğüm tanımak için ortak yardımcılar */
+export const cocuklar = (d: Dugum): Dugum[] => (d.k === 'fn' || d.k === 'liste' ? d.a : d.k === 'iki' ? [d.l, d.r] : d.k === 'tek' || d.k === 'kumeli' ? [d.x] : []);
+export const toplamMi = (d: Dugum): d is Fn => d.k === 'fn' && F.TOPLAM.has(d.ad);
+export const fnMi = <A extends string>(d: Dugum, ad: A): d is Fn & { ad: A } => d.k === 'fn' && d.ad === ad;
+export const sabitMi = (d: Dugum): boolean => d.k === 'sayi' || d.k === 'metin' || (d.k === 'tek' && sabitMi(d.x)) || (d.k === 'fn' && (d.ad === 'null' || F.RENK.has(d.ad) || (d.ad === 'dual' && d.a.every(sabitMi))) && d.a.every(sabitMi)) || (d.k === 'fn' && !d.a.length && !F.TOPLAM.has(d.ad) && /^(light|dark)?(red|green|blue|gray|cyan|magenta|yellow|black|white|brown)$/.test(d.ad));
+export function icerir(d: Dugum, f: (x: Dugum) => boolean): boolean {
+  return f(d) || cocuklar(d).some((c) => icerir(c, f));
+}
+export function kes(x: string, n = 60) {
+  const t = x.replace(/\s+/g, ' ').trim();
+  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
+}
+
+<<<<<<<<<< BUNDLE END: server/src/ifade/agac.ts >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: server/src/ifade/ayristir.ts >>>>>>>>>>
 import { AyristirmaHatasi, sozcukler, type Sozcuk } from './sozcuk';
@@ -20002,6 +20246,18 @@ export const bayrakAdi = (ad: string) => {
 };
 /** +1/-1 taşıyan alan: çarpmak filtre değildir */
 export const isaretAdi = (ad: string) => sozler(ad).some((x) => /^(isaret|isareti|yon|yonu|sign|carpan|katsayi)$/.test(x));
+/** bir şeyin başladığı gün: yaş ve kıdem bundan bugüne sayılır */
+export const baslangicAdi = (ad: string) => sozler(ad).some((x) => /^(dogum|birth|dob|baslangic|baslama|giris|acilis|uyelik|kurulus)$/.test(x));
+export const dogumAdi = (ad: string) => sozler(ad).some((x) => /^(dogum|birth|dob)$/.test(x));
+/** dönemin son günü */
+export const sonuAdi = (ad: string) => sozler(ad).some((x) => /^(son|sonu|end|bitis|bitisi)$/.test(x));
+/** dönem sonunda okunan, günleri toplanmayan değer */
+export const stokAdi = (ad: string) => sozler(ad).some((x) => /^(bakiye|bakiyesi|bakiyeler|balance|stok|stoku|stogu|stock)$/.test(x));
+/** tam sayı aralığına bölünmesi olağan olan: yaş, süre, gün */
+export const aralikAdi = (ad: string) => sozler(ad).some((x) => /^(yas|yasi|sure|suresi|gun|gunu|saat|dakika|sira|no)$/.test(x));
+export const siraAdi = (ad: string) => sozler(ad).some((x) => /^(sira|sirasi|rank|no|n)$/.test(x));
+/** para, miktar: metin olsa da sayı olarak temizleniyor olabilir */
+export const tutarAdi = (ad: string) => sozler(ad).some((x) => /^(tutar|tutari|fiyat|fiyati|ucret|ucreti|bakiye|deger|degeri|miktar|miktari|kur|kuru|amount|price)/.test(x));
 
 <<<<<<<<<< BUNDLE END: server/src/kural/alan-adi.ts >>>>>>>>>>
 
@@ -20181,6 +20437,7 @@ function sinifi(d: Fn): Sinif | undefined {
 
 <<<<<<<<<< BUNDLE FILE: server/src/kural/denetle.ts >>>>>>>>>>
 import { createHash } from 'crypto';
+import { cocuklar, fnMi, icerir, kes, sabitMi, toplamMi } from '../ifade/agac';
 import { ac, bol, goster, katmanlar, ozgunYazim, yorumsuz, type Acilmis, type DegiskenTanimlari, type YerTutucu } from '../ifade/ac';
 import { ayristir, tersiMi, type Alan, type Degistirici, type Dugum, type Fn, type Kume, type KumeOge, type KumeTerim } from '../ifade/ayristir';
 import { Acilimlar, EN_COK_METIN, ifadeYerindekiler, yerineKoy, type Acilim } from '../ifade/dinamik';
@@ -20194,6 +20451,7 @@ import { adlar, AlanKullanimi } from './alanlar';
 import { baglam, disIslecler, ondalikVirgul, yuzdeBicimi } from './gizli';
 import { COZULEMEDI, DINAMIK, KURAL } from './katalog';
 import { ModelGrafi } from './model';
+import { ayGeri, DOGRU_EKSI, parametreKurallari, sabitDegerler, stokMu, yildizli } from './parametre';
 
 export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, rangeHesap: 3, aggrNesne: 3, buyukTablo: 100_000, metinSatir: 1_000_000, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
 export const VARSAYILAN_AYAR: DenetimAyari = { kapali: ['D11'], onem: {}, fayda: {}, kolaylik: {}, limit: VARSAYILAN_LIMIT };
@@ -20306,17 +20564,6 @@ export const karariAnahtari = (nesneId: string | null, b: { kural: string; anaht
 const kucult = (x: string) => x.toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
 const say = (n: number) => n.toLocaleString('tr-TR');
 
-const cocuklar = (d: Dugum): Dugum[] => (d.k === 'fn' || d.k === 'liste' ? d.a : d.k === 'iki' ? [d.l, d.r] : d.k === 'tek' || d.k === 'kumeli' ? [d.x] : []);
-const toplamMi = (d: Dugum): d is Fn => d.k === 'fn' && F.TOPLAM.has(d.ad);
-const fnMi = <A extends string>(d: Dugum, ad: A): d is Fn & { ad: A } => d.k === 'fn' && d.ad === ad;
-const sabitMi = (d: Dugum): boolean => d.k === 'sayi' || d.k === 'metin' || (d.k === 'tek' && sabitMi(d.x)) || (d.k === 'fn' && (d.ad === 'null' || F.RENK.has(d.ad) || (d.ad === 'dual' && d.a.every(sabitMi))) && d.a.every(sabitMi)) || (d.k === 'fn' && !d.a.length && !F.TOPLAM.has(d.ad) && /^(light|dark)?(red|green|blue|gray|cyan|magenta|yellow|black|white|brown)$/.test(d.ad));
-function icerir(d: Dugum, f: (x: Dugum) => boolean): boolean {
-  return f(d) || cocuklar(d).some((c) => icerir(c, f));
-}
-function kes(x: string, n = 60) {
-  const t = x.replace(/\s+/g, ' ').trim();
-  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
-}
 
 /** Satır ve farklı değer sayısı girmez: veri arttıkça işaret düşmesin */
 const alanOzelligi = (f: ModelAlani): Record<string, string> => ({
@@ -20668,7 +20915,8 @@ class Denetim {
   // ---------- alanlar ----------
   /** x bir alan değil de değişken adı mı */
   private degiskenAdi(x: Alan): boolean {
-    return x.q === 'ad' && !this.model?.var(x.ad) && this.tanimlar.has(x.ad);
+    // $2: çağrıda verilmeyen parametre (K16), alan değil
+    return x.q === 'ad' && (/^\$[1-9]$/.test(x.ad) || (!this.model?.var(x.ad) && this.tanimlar.has(x.ad)));
   }
   /** Set analysis dışındaki alanlar. toplamDisi: iç toplamların ve Aggr'ın içine girmez. */
   private alanlar(d: Dugum, toplamDisi = false): Alan[] {
@@ -20727,6 +20975,7 @@ class Denetim {
       const virgullu = this.ondalikDegisken(i);
       this.parantezsizDegisken(i);
       this.fazlaParametre(i);
+      this.eksikParametre(i);
       const engine = virgullu ? undefined : this.ic.sozdizimi?.[h.metin];
       let hata: AyristirmaHatasi | undefined;
       try {
@@ -20845,7 +21094,7 @@ class Denetim {
     if (kok.k === 'bos') return;
     const ozgun = goster(metin, yt);
     // değişken '': metnin parçaları özgün yazımla eşleşmez, ozgunYazim bilinmiyor der
-    const acik: Acilmis = { ozgun, metin, yt, parcalar: [{ s: 0, e: metin.length, os: 0, oe: ozgun.length, degisken: '' }], degiskenler: i.acik.degiskenler, tanimsiz: [], fazla: [] };
+    const acik: Acilmis = { ozgun, metin, yt, parcalar: [{ s: 0, e: metin.length, os: 0, oe: ozgun.length, degisken: '' }], degiskenler: i.acik.degiskenler, tanimsiz: [], fazla: [], eksik: [] };
     const alt: Ifade = { ...i, acik, kok, norm: '', anlam: '', birebir: ozgun };
     alt.norm = this.n(kok, alt);
     alt.anlam = this.anlam(kok, alt);
@@ -20947,6 +21196,7 @@ class Denetim {
   private altIfade(metin: string, i: Ifade, ham: string) {
     const acik = ac(metin, this.tanimlar);
     acik.degiskenler.forEach((v) => this.kullanilanDegisken.add(v));
+    this.eksikParametre({ ...i, acik });
     let kok: Dugum;
     try {
       kok = ayristir(acik.metin);
@@ -21013,6 +21263,7 @@ class Denetim {
   private gez(d: Dugum, i: Ifade, c: Ctx): void {
     if (d.k === 'kumeli') this.kumeKurallari(d.kume, i, c);
     if (d.k === 'iki') this.islecKurallari(d, i);
+    if (d.k === 'iki' || d.k === 'fn') this.parametreler(d, i, c);
     if (d.k === 'fn') {
       if (d.kume) this.kumeKurallari(d.kume, i, c, d);
       this.fonksiyonKurallari(d, i, c);
@@ -21113,7 +21364,8 @@ class Denetim {
     let oneri: string | undefined;
     if (m.k === 'fn') degerler = m.a.slice(1);
     else if (m.k === 'iki') degerler = [m.r];
-    const joker = m.k === 'iki' || (m.k === 'fn' && m.ad.startsWith('wild'));
+    // Match içindeki yıldız da joker niyetiyle yazılmıştır (K4)
+    const joker = m.k === 'iki' || (m.k === 'fn' && (m.ad.startsWith('wild') || degerler.some((x) => x.k === 'metin' && yildizli(x.v))));
     if (alanlar.length === 1 && degerler.length && degerler.every((x) => x.k === 'metin' || x.k === 'sayi')) {
       const v = degerler.map((x) => (x.k === 'metin' ? (joker && /[*?]/.test(x.v) ? `"${x.v}"` : metinYaz(x.v)) : this.duz(x, i)));
       oneri = `{<${alanYaz(alanlar[0])}*={${v.join(',')}}>}`;
@@ -22000,6 +22252,7 @@ class Denetim {
     // doğru = -1. İki karşılaştırmanın çarpımı yeniden artı olur
     const bul = (x: Dugum): Dugum[] => {
       if (x.k === 'tek') return x.op === 'not' && this.satirAlani(x) ? [x] : [];
+      if (x.k === 'fn') return DOGRU_EKSI.has(x.ad) && this.satirAlani(x) ? [x] : [];
       if (x.k !== 'iki') return [];
       if (KARSILASTIRMA.has(x.op)) return this.satirAlani(x) ? [x] : [];
       if (x.op === '*' && (eksiBir(x.l) || eksiBir(x.r))) return [];
@@ -22009,6 +22262,10 @@ class Denetim {
     };
     const k = bul(arg)[0];
     if (!k) return;
+    if (k.k === 'fn') {
+      this.bulgu('K7', i, d, `${k.ozgunAd} doğru olunca 1 değil -1 verir; toplam eksi çıkar.`, { oneri: `-${this.duz(d, i)}` });
+      return;
+    }
     const kalan = arg.k === 'iki' && arg.op === '*' ? (arg.l === k ? arg.r : arg.r === k ? arg.l : undefined) : undefined;
     const eger: Fn | undefined = kalan && { k: 'fn', ad: 'if', ozgunAd: 'If', a: [k, kalan], s: arg.s, e: arg.e };
     this.bulgu('H8', i, d, `${kes(this.kaynak(k, i))} doğru olunca -1 değerini alır; toplam eksi çıkar.`, {
@@ -22076,6 +22333,65 @@ class Denetim {
       const yer = i.acik.parcalar.find((p) => p.degisken === x.ad && i.acik.ozgun.slice(p.os, p.oe) === x.ham) ?? { s: 0, e: i.acik.metin.length };
       this.bulgu('H11', i, yer, `${kes(x.ham)} ${x.verilen} parametre gönderiyor, ${x.ad} ${x.beklenen ? `yalnız ${x.beklenen} parametre kullanıyor; kalanı` : 'hiç parametre kullanmıyor; hepsi'} sessizce düşüyor.`, { kimlik: `h11|${x.ham}`, ...this.parametreOnerisi(x, i) });
     }
+  }
+
+  /** K16: $(vDonem('Açık')), tanımda $2 de var. Açılmayan $2 ifadede yazı olarak kalır */
+  private eksikParametre(i: Ifade) {
+    for (const x of i.acik.eksik) {
+      const yer = i.acik.parcalar.find((p) => p.degisken === x.ad && i.acik.ozgun.slice(p.os, p.oe) === x.ham) ?? { s: 0, e: i.acik.metin.length };
+      const l = x.eksik.map((n) => `$${n}`).join(', ');
+      this.bulgu('K16', i, yer, `${kes(x.ham)} ${x.verilen ? `${x.verilen} parametre` : 'parametre'} ${x.verilen ? 'gönderiyor' : 'göndermiyor'}, ${x.ad} tanımında ${l} de var. ${l} boş kalmaz, ifadede yazı olarak durur.`, {
+        kimlik: `k16|${x.ham}`,
+        oneriYok: `${l} yerine hangi değerin geleceği ifadeden anlaşılmıyor. Değeri çağrıya ekle ya da ${l} parçasını ${x.ad} tanımından çıkar.`,
+      });
+    }
+  }
+
+  private readonly listeler = new Map<HamNesne, string[][]>();
+  /** Nesnenin boyutlarındaki ValueList değerleri; değeri bilinmeyen liste varsa boş döner */
+  private boyutListeleri(n: HamNesne): string[][] {
+    const var_ = this.listeler.get(n);
+    if (var_) return var_;
+    const out: string[][] = [];
+    let belirsiz = false;
+    const gez = (x: Dugum): void => {
+      if (!fnMi(x, 'valuelist')) return cocuklar(x).forEach(gez);
+      const l = sabitDegerler(x);
+      if (l) out.push(l);
+      else belirsiz = true;
+    };
+    for (const h of n.ifadeler.filter((x) => x.yer === 'Boyut')) {
+      try {
+        gez(ayristir(ac(h.metin, this.tanimlar).metin));
+      } catch {
+        belirsiz = true;
+      }
+    }
+    const l = belirsiz ? [] : out;
+    this.listeler.set(n, l);
+    return l;
+  }
+  /** K1-K6, K8, K9, K11-K15 */
+  private parametreler(d: Fn | Extract<Dugum, { k: 'iki' }>, i: Ifade, c: Ctx) {
+    const n = i.nesne;
+    parametreKurallari(d, {
+      model: this.model,
+      boyutta: i.yer === 'Boyut',
+      // $(=…) ve Aggr içinde nesnenin satırları ve ölçüleri yoktur
+      satirda: n.hiperkup && SATIRLI.has(i.yer) && !c.tekSefer && !c.aggr,
+      boyutlar: () => this.boyutAlanlari(n),
+      listeler: () => this.boyutListeleri(n),
+      olcu: () => Math.max(n.kolon - n.boyutlar.length, n.ifadeler.filter((x) => x.yer === 'Ölçü').length, ...n.ifadeler.map((x) => Number(/^Ölçü (\d+)/.exec(x.konum ?? '')?.[1] ?? 0))),
+      stok: () => stokMu([...this.alanlar(i.kok).map((x) => x.ad), i.etiket ?? '', n.baslik]),
+      alanlar: (x) => this.alanlar(x, true),
+      hepsi: (x) => this.alanlar(x),
+      degiskenden: (x) => this.degiskenden(i, x),
+      duz: (x) => this.duz(x, i),
+      kaynak: (x) => this.kaynak(x, i),
+      degistir: (x, l) => this.degistir(x, i, l),
+      adi: (x, yeni) => ({ s: this.adYeri(x, i), e: this.adYeri(x, i) + x.ozgunAd.length, yeni }),
+      bulgu: (k, x, aciklama, ek) => this.bulgu(k, i, x, aciklama, ek),
+    });
   }
 
   /** I4, I5 */
@@ -22556,7 +22872,18 @@ class Denetim {
     const h = this.tekHesap(d, d.ogeler[0], i);
     if (!h) return;
     this.tekSecimDegeri(d, h, i);
+    this.aySonu(d, h, i, f);
     if (d.op === '=' && this.oncekiDonemMi(d.alan, h.k)) this.oncekiDonem(d, h.k, t, i, c, f);
+  }
+
+  /** K10: {<Tarih={'$(=Date(AddMonths(Max(Tarih),-1)))'}>}, yalnız bakiye ve stok gibi dönem sonu değeri toplanırken */
+  private aySonu(d: Degistirici, { y, k }: { y: YerTutucu; k: Dugum }, i: Ifade, f?: Fn) {
+    const a = ayGeri(k);
+    if (!a || !stokMu([...this.alanlar(f ?? i.kok).map((x) => x.ad), i.etiket ?? '', i.nesne.baslik])) return;
+    const o = { yt: ac(y.ifade!, this.tanimlar).yt };
+    this.bulgu('K10', i, d, `${kes(yaz(a.x, o))} ayın aynı gününe gider: 30 Haziran’dan 30 Mayıs’a. Bir önceki ayın son günü 31 Mayıs ise bakiyesi alınmaz.`, {
+      ...tekOneri(`{<${alanYaz(d.alan)}${d.op}{'$(=Date(Floor(MonthEnd(${yaz(a.tarih, o)}, -${a.ay}))))'}>}`, 'Varsayım: istenen, önceki ayın son günü. Ay ortasındaki bir gün geçen ayın aynı günüyle karşılaştırılıyorsa bugünkü yazım doğrudur.'),
+    });
   }
 
   /** E15: {<Yil={$(=Only(Yil))}>} */
@@ -23548,6 +23875,22 @@ export const KURALLAR: Kural[] = ([
   {"id": "J8", "grup": "Veri modeli", "ad": "Tarih alanı saat de taşıyor", "onem": "uyari", "tur": "dogruluk", "ornek": "IslemTarihi = 31.12.2026 14:05", "etki": "Ekranda aynı gün birden çok satır olur, bellek artar", "aksiyon": "Script’te Floor() ile günü ayır"},
   {"id": "J9", "grup": "Veri modeli", "ad": "Kod alanı sayı olarak yüklenmiş", "onem": "uyari", "tur": "dogruluk", "ornek": "01, 1 ve 001 → 1", "etki": "Üç ayrı kod tek kod olur", "aksiyon": "Kodlar 0 ile başlayabiliyorsa script’te Text() ile yükle"},
   {"id": "J10", "grup": "Veri modeli", "ad": "Çoğu satırda boş alan", "onem": "bilgi", "tur": "hiz", "ornek": "1 milyon satırın %5’inden azında dolu alan (sınırlar ayarlanabilir)", "etki": "Alan boş satırlarda da yer tutar: satır başına bit uzunluğu × satır sayısı. Tekil değer sayısı yüklemelerle büyüdükçe bütün satırlar uzar", "aksiyon": "Alanı, tabloda zaten bulunan anahtarla ayrı küçük tabloya al ve yalnız dolu satırları yükle. Bunun için yeni anahtar üretmek kazancı geri alır"},
+  {"id": "K1", "grup": "Fonksiyon parametreleri", "ad": "Count içinde 0 da sayılıyor", "onem": "kritik", "tur": "dogruluk", "ornek": "Count(If(Durum='Açık',1,0))", "etki": "Koşula uymayan kayıtlar da sayılır; adet, koşul hiç yokmuş gibi çıkar", "aksiyon": "Sum(If(…,1,0)) yaz ya da 0 dalını kaldır; en iyisi Count içinde set analysis"},
+  {"id": "K2", "grup": "Fonksiyon parametreleri", "ad": "Max ya da Min’de ikinci parametre sıra değil değer", "onem": "kritik", "tur": "dogruluk", "ornek": "Max(Tutar,0), Max(Tutar,Limit)", "etki": "İkinci parametre sıra numarası sayılır; karşılaştırma yapılmaz, rakam yanlış ya da boş gelir", "aksiyon": "Değerleri RangeMax ya da RangeMin ile karşılaştır: RangeMax(Max(Tutar),0)"},
+  {"id": "K3", "grup": "Fonksiyon parametreleri", "ad": "Alt içinde metin alan", "onem": "kritik", "tur": "dogruluk", "ornek": "Alt(MusteriAdi,'Yok')", "etki": "Alt ilk sayısal değeri arar; ad dolu olsa da her satırda yedek değer yazar", "aksiyon": "Coalesce kullan: Coalesce(MusteriAdi,'Yok')"},
+  {"id": "K4", "grup": "Fonksiyon parametreleri", "ad": "Match içinde joker", "onem": "kritik", "tur": "dogruluk", "ornek": "Match(Kod,'A*')", "etki": "Yıldız harf olarak aranır, hiçbir değer eşleşmez", "aksiyon": "WildMatch(Kod,'A*') ya da set analysis araması kullan"},
+  {"id": "K5", "grup": "Fonksiyon parametreleri", "ad": "Yuvarlamada basamak sayısı, adım yerine yazılmış", "onem": "kritik", "tur": "dogruluk", "ornek": "Round(Tutar,2)", "etki": "Sonuç iki basamağa değil 2’nin katına yuvarlanır", "aksiyon": "Adımı yaz: iki basamak için Round(Tutar,0.01)"},
+  {"id": "K6", "grup": "Fonksiyon parametreleri", "ad": "Date ya da Num ile biçimlenmiş değer eşitlikte", "onem": "kritik", "tur": "dogruluk", "ornek": "If(Date(Zaman)=Today(),…), If(Num(Oran,'0%')=0.5,…)", "etki": "Saat ve ondalık altta durur; eşitlik tutmaz, koşul çalışmaz", "aksiyon": "Değeri değiştiren fonksiyon kullan: Floor(Zaman)=Today(), Round(Oran,0.01)=0.5"},
+  {"id": "K7", "grup": "Fonksiyon parametreleri", "ad": "Dönem fonksiyonunun sonucu toplanıyor", "onem": "kritik", "tur": "dogruluk", "ornek": "Sum(InYearToDate(Tarih,Today(),0)*Tutar)", "etki": "Bu fonksiyonlar doğru için -1 verir, toplam eksi çıkar", "aksiyon": "Başına eksi koy ya da bayrağı script’te 1/0 olarak üret"},
+  {"id": "K8", "grup": "Fonksiyon parametreleri", "ad": "Tarih fonksiyonunda sıra ters", "onem": "kritik", "tur": "dogruluk", "ornek": "Age(DogumTarihi,Today()), InYearToDate(Today(),Tarih,0)", "etki": "Yaş ya da dönem yanlış hesaplanır", "aksiyon": "Önce bakılan günü ya da kaydın tarihini yaz: Age(Today(),DogumTarihi), InYearToDate(Tarih,Today(),0)"},
+  {"id": "K9", "grup": "Fonksiyon parametreleri", "ad": "Dönem sonu ile gün eşitliği", "onem": "kritik", "tur": "dogruluk", "ornek": "If(Tarih=MonthEnd(Tarih),…)", "etki": "MonthEnd 23:59:59 verir; saati olmayan ay sonu kaydı eşleşmez", "aksiyon": "Saati at: Tarih=Floor(MonthEnd(Tarih))"},
+  {"id": "K10", "grup": "Fonksiyon parametreleri", "ad": "Ay sonu bakiyesi AddMonths ile bulunuyor", "onem": "uyari", "tur": "dogruluk", "ornek": "Sum({<Tarih={'$(=Date(AddMonths(Max(Tarih),-1)))'}>} Bakiye)", "etki": "30 Haziran’dan 30 Mayıs’a gider, 31 Mayıs bakiyesi alınmaz", "aksiyon": "Ay sonunu iste: Floor(MonthEnd(Max(Tarih),-1))"},
+  {"id": "K11", "grup": "Fonksiyon parametreleri", "ad": "WeekDay 1’den başlıyor sanılmış", "onem": "kritik", "tur": "dogruluk", "ornek": "Pick(WeekDay(Tarih),'Pzt','Sal',…), WeekDay(Tarih)=7", "etki": "Haftanın ilk günü boş kalır, öteki günler kayar; 7 hiç gelmez", "aksiyon": "Bir ekle: Pick(WeekDay(Tarih)+1,…); son gün için 6 yaz"},
+  {"id": "K12", "grup": "Fonksiyon parametreleri", "ad": "PurgeChar ya da KeepChar’a sözcük verilmiş", "onem": "kritik", "tur": "dogruluk", "ornek": "PurgeChar(Ad,'TL')", "etki": "Sözcük değil, geçen bütün T ve L harfleri silinir", "aksiyon": "Sözcük için Replace kullan: Replace(Ad,'TL','')"},
+  {"id": "K13", "grup": "Fonksiyon parametreleri", "ad": "Above ya da Below’da 0 kayma", "onem": "kritik", "tur": "dogruluk", "ornek": "Sum(X)-Above(Sum(X),0)", "etki": "0 aynı satırdır; önceki dönemle fark hep 0 çıkar", "aksiyon": "İkinci parametreyi kaldır ya da 1 yaz: Above(Sum(X))"},
+  {"id": "K14", "grup": "Fonksiyon parametreleri", "ad": "Column olmayan ölçüyü gösteriyor", "onem": "kritik", "tur": "dogruluk", "ornek": "3 ölçülü tabloda Column(4)", "etki": "Sonuç boş gelir", "aksiyon": "Boyutları saymadan ölçünün sırasını yaz"},
+  {"id": "K15", "grup": "Fonksiyon parametreleri", "ad": "Boyuttaki ve ölçüdeki ValueList farklı", "onem": "kritik", "tur": "dogruluk", "ornek": "boyut ValueList('A','B','C'), ölçü If(ValueList('A','B')='A',…)", "etki": "Ölçü boyutun satırıyla eşleşmez, satırlar boş ya da yanlış gelir", "aksiyon": "Listeyi iki yerde de aynı yaz; en kolayı listeyi tek değişkene almak"},
+  {"id": "K16", "grup": "Fonksiyon parametreleri", "ad": "Değişkene eksik parametre gönderiliyor", "onem": "kritik", "tur": "dogruluk", "ornek": "$(vDonem('Açık')), tanımda $1 ve $2 var", "etki": "$2 boş kalmaz, ifadede yazı olarak durur; set içindeyse hata vermeden 0 gelebilir", "aksiyon": "Eksik parametreyi ver ya da $2’yi tanımdan çıkar"},
 ] as Kural[]).map((k) => ({ ...k, fayda: KURAL_FAYDA.get(k.id), kolaylik: KURAL_KOLAYLIK.get(k.id) }));
 /** Kural değil, ayrı bir önem kategorisi: ifade okunamadığı için hiçbir kuraldan geçmedi. Kapatılamaz, önemi değişmez */
 export const COZULEMEDI = 'X1';
@@ -23694,13 +24037,13 @@ import type { Fayda, Kolaylik, Onem, Oncelik } from '../tipler';
  */
 const FAYDA: Record<Fayda, string> = {
   yuksek: `A1 A3 A6 A9 A12 A13 B2 C2 C3 C4 C5 C7 C8 C9 D1 D6 D8 D9 D10 D12 D13 D14 E1 E2 E5 E6 E10 E11 E13 E14 E16 F2 F3 G1 G4 H1 H3 H5 H6 H8 H9 H10 H11
-    I4 I5 I7 J6 J9`,
-  orta: 'A4 A5 A7 A8 A11 A14 A15 B1 B3 B4 B5 B6 C1 C6 C10 C11 C12 C13 D2 D3 D4 D5 D7 D15 E4 E15 F1 H2 H7 I1 I3 I6 I8 J1 J3 J8',
+    I4 I5 I7 J6 J9 K1 K2 K3 K4 K5 K6 K7 K8 K9 K11 K12 K13 K14 K15 K16`,
+  orta: 'A4 A5 A7 A8 A11 A14 A15 B1 B3 B4 B5 B6 C1 C6 C10 C11 C12 C13 D2 D3 D4 D5 D7 D15 E4 E15 F1 H2 H7 I1 I3 I6 I8 J1 J3 J8 K10',
   dusuk: 'A2 A10 D11 D16 E3 E7 E8 E9 E12 G2 G3 H4 I2 J2 J4 J5 J10',
 };
 const KOLAYLIK: Record<Kolaylik, string> = {
-  kolay: 'A1 A3 A6 A8 A10 A11 A12 A13 A15 B5 B6 C3 C4 C8 D16 E2 E3 E5 E6 E10 E12 F2 G1 H7 H9 H10 I1 I2 I3 I4 I5 I6 I7 I8',
-  orta: 'A9 A14 C5 C6 C9 C10 C11 C12 C13 D5 D6 D9 D10 D12 D14 D15 E4 E13 E14 E15 E16 F1 F3 G2 G3 G4 H1 H2 H3 H4 H5 H6 H8 H11',
+  kolay: 'A1 A3 A6 A8 A10 A11 A12 A13 A15 B5 B6 C3 C4 C8 D16 E2 E3 E5 E6 E10 E12 F2 G1 H7 H9 H10 I1 I2 I3 I4 I5 I6 I7 I8 K1 K2 K3 K4 K5 K6 K7 K8 K9 K11 K12 K13 K15',
+  orta: 'A9 A14 C5 C6 C9 C10 C11 C12 C13 D5 D6 D9 D10 D12 D14 D15 E4 E13 E14 E15 E16 F1 F3 G2 G3 G4 H1 H2 H3 H4 H5 H6 H8 H11 K10 K14 K16',
   zor: 'A2 A4 A5 A7 B1 B2 B3 B4 C1 C2 C7 D1 D2 D3 D4 D7 D8 D11 D13 E1 E7 E8 E9 E11 J1 J2 J3 J4 J5 J6 J8 J9 J10',
 };
 const ters = <T extends string>(x: Record<T, string>) => new Map((Object.entries(x) as [T, string][]).flatMap(([k, l]) => l.split(/\s+/).map((id) => [id, k] as const)));
@@ -23722,6 +24065,332 @@ const TABLO: Record<Fayda, Record<Kolaylik, Oncelik>> = { yuksek: { kolay: 1, or
 export const oncelikBul = (f: Fayda, k: Kolaylik): Oncelik => TABLO[f][k];
 
 <<<<<<<<<< BUNDLE END: server/src/kural/oncelik.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/src/kural/parametre.ts >>>>>>>>>>
+import { cocuklar, fnMi, icerir, kes, sabitMi, toplamMi } from '../ifade/agac';
+import type { Alan, Dugum, Fn } from '../ifade/ayristir';
+import * as F from '../ifade/fonksiyonlar';
+import { metinYaz } from '../ifade/yaz';
+import type { Oneri } from '../tipler';
+import { aralikAdi, baslangicAdi, dogumAdi, oranAdi, saatAdi, siraAdi, sonuAdi, stokAdi, tarihAdi, tutarAdi, zamanAdi } from './alan-adi';
+import type { ModelGrafi } from './model';
+
+/**
+ * K kuralları: parametresi hata vermeden yanlış çalışan fonksiyonlar. Kaynak: https://claude.ai/artifact/BPX3KBTxT7UGASesWbAyic
+ * Yanlışlığı yazımdan kesin anlaşılmayan durum yazılmaz. K7 (toplamda -1) H8 ile, K10 ve K16'nın set ve değişken tarafı denetle.ts'tedir.
+ */
+type Yer = { s: number; e: number };
+type Degisim = Yer & { yeni: string };
+type Iki = Extract<Dugum, { k: 'iki' }>;
+export interface Arac {
+  model?: ModelGrafi;
+  boyutta: boolean;
+  /** nesnenin satırlarında çalışan ifade: Above, Column ve ValueList burada anlamlıdır */
+  satirda: boolean;
+  boyutlar(): Set<string>;
+  listeler(): string[][];
+  /** nesnedeki ölçü sayısı */
+  olcu(): number;
+  stok(): boolean;
+  /** toplam dışındaki alanlar */
+  alanlar(d: Dugum): Alan[];
+  /** toplamların içindekiler de */
+  hepsi(d: Dugum): Alan[];
+  degiskenden(d: Yer): boolean;
+  duz(d: Dugum): string;
+  kaynak(d: Dugum): string;
+  degistir(d: Yer, l: Degisim[]): string;
+  /** fonksiyonun yalnız adını değiştirir */
+  adi(d: Fn, yeni: string): Degisim;
+  bulgu(kural: string, d: Yer, aciklama: string, ek: { oneri?: string; oneriler?: Oneri[]; oneriYok?: string }): void;
+}
+
+const k = (x: string) => new Set(x.split(' '));
+/** Doğru için -1 döndüren dönem fonksiyonları */
+export const DOGRU_EKSI = k('inyear inyeartodate inquarter inquartertodate inmonth inmonthtodate inmonths inmonthstodate inweek inweektodate inlunarweek inlunarweektodate inday indaytotime yeartodate');
+/** Günün değil, dönemin son anını (23:59:59) verenler */
+const SON_AN = k('yearend quarterend monthend monthsend weekend lunarweekend dayend');
+const BUGUN = k('today now reloadtime');
+const SAYI_ISTEYEN = k('num# money# interval# sum avg min max median rangesum rangeavg rangemax rangemin round floor ceil');
+
+const oneri = (metin: string, uyari?: string, niyet?: string): Oneri => ({ niyet, parcalar: [{ metin }], uyari });
+const bosMu = (x?: Dugum) => !x || x.k === 'bos' || fnMi(x, 'null');
+/** sayı sabiti; -1 de */
+const sayi = (x?: Dugum): number | undefined => (x?.k === 'sayi' ? x.v : x?.k === 'tek' && x.op === '-' && x.x.k === 'sayi' ? -x.x.v : undefined);
+/** Yalnız görüntüyü değiştiren fonksiyonların içi */
+const soyun = (x: Dugum): Dugum => (x.k === 'fn' && ['date', 'num', 'timestamp'].includes(x.ad) && x.a[0] ? soyun(x.a[0]) : x);
+/** Max(Tarih) → Tarih */
+const tekAlan = (x: Dugum): Alan | undefined => (x.k === 'alan' ? x : x.k === 'fn' && ['only', 'max', 'min'].includes(x.ad) && x.a.length === 1 ? tekAlan(x.a[0]) : undefined);
+export const yildizli = (v: string) => /^\*+[\p{L}\p{N}]|[\p{L}\p{N}]\*+$/u.test(v.trim());
+export const stokMu = (adlar: string[]) => adlar.some(stokAdi);
+/** Değerlerinin hepsi sabitse listesi */
+export const sabitDegerler = (d: Fn): string[] | undefined => {
+  const l = d.a.map((x) => (x.k === 'metin' ? x.v : sayi(x) !== undefined ? String(sayi(x)) : undefined));
+  return l.length && l.every((x) => x !== undefined && !x.includes('\uE000')) ? (l as string[]) : undefined;
+};
+/** Date(AddMonths(Max(Tarih),-1)): ayın aynı gününe geri gider. Üçüncü parametre 1 ise ay sonuna göre sayar, sorun yoktur */
+export function ayGeri(d: Dugum): { x: Fn; tarih: Dugum; ay: number } | undefined {
+  let x = soyun(d);
+  if (fnMi(x, 'floor') && x.a[0]) x = soyun(x.a[0]);
+  const ay = fnMi(x, 'addmonths') ? sayi(x.a[1]) : undefined;
+  if (!fnMi(x, 'addmonths') || ay === undefined || ay >= 0 || !x.a[0] || (x.a[2] && sayi(x.a[2]) !== 0)) return undefined;
+  if (icerir(x.a[0], (y) => y.k === 'fn' && /(start|name)$/.test(y.ad))) return undefined;
+  return { x, tarih: x.a[0], ay: -ay };
+}
+
+/** Sonucu sayı olarak kullanılan PurgeChar: '1.250 TL' → 1.250 doğru çalışır */
+const sayiyaDonen = new WeakSet<Dugum>();
+/** Range içindeki Above(x,0) pencerenin parçası olabilir */
+const pencerede = new WeakSet<Dugum>();
+
+export function parametreKurallari(d: Fn | Iki, a: Arac): void {
+  if (d.k === 'iki') {
+    if ('+-*/'.includes(d.op)) isaretle(d, sayiyaDonen, 'purgechar');
+    if (d.op === '=' || d.op === '<>') esitlik(d, a);
+    return;
+  }
+  if (SAYI_ISTEYEN.has(d.ad)) isaretle(d, sayiyaDonen, 'purgechar');
+  if (F.RANGE.has(d.ad)) d.a.forEach((x) => pencerede.add(x));
+  if (d.ad === 'count' || d.ad === 'numericcount') sifirSayan(d, a);
+  else if (d.ad === 'max' || d.ad === 'min') ikinciDeger(d, a);
+  else if (d.ad === 'alt') metinAlt(d, a);
+  else if (d.ad === 'match' || d.ad === 'mixmatch') eslesme(d, a);
+  else if (['round', 'ceil', 'floor'].includes(d.ad)) basamak(d, a);
+  else if (d.ad === 'age' || DOGRU_EKSI.has(d.ad)) tarihSirasi(d, a);
+  else if (d.ad === 'pick') gunSecme(d, a);
+  else if (d.ad === 'purgechar' || d.ad === 'keepchar') sozcukSilme(d, a);
+  else if (a.satirda) satirKurallari(d, a);
+}
+function isaretle(d: Dugum, w: WeakSet<Dugum>, ad: string) {
+  for (const x of cocuklar(d)) {
+    if (x.k === 'iki' && x.op === '&') continue;
+    if (fnMi(x, ad)) w.add(x);
+    else isaretle(x, w, ad);
+  }
+}
+
+/** K1: Count(If(Durum='Açık',1,0)) */
+function sifirSayan(d: Fn, a: Arac) {
+  const kok = d.a[0];
+  if (!kok || !fnMi(kok, 'if') || !kok.a[0] || !a.alanlar(kok.a[0]).length) return;
+  const yaprak: { x?: Dugum; once?: Dugum; son: boolean }[] = [];
+  const gez = (f: Fn) =>
+    [1, 2].forEach((n) => {
+      const x = f.a[n];
+      if (x && fnMi(x, 'if')) gez(x);
+      else yaprak.push({ x, once: f.a[n - 1], son: n === 2 });
+    });
+  gez(kok);
+  const dolu = yaprak.filter((y) => !bosMu(y.x));
+  const sayilir = (x: Dugum) => (d.ad === 'count' ? sabitMi(x) : sayi(x) !== undefined);
+  const hic = dolu.filter((y) => sayi(y.x) === 0 || (d.ad === 'count' && y.x!.k === 'metin' && !y.x!.v.trim()));
+  const oteki = dolu.filter((y) => !hic.includes(y));
+  const hepsiSabit = !d.distinct && dolu.length === yaprak.length && dolu.every((y) => sayilir(y.x!));
+  if (!(hic.length && oteki.length && (!d.distinct || oteki.some((y) => a.alanlar(y.x!).length))) && !hepsiSabit) return;
+  const sifir = hic.length ? a.kaynak(hic[0].x!) : undefined;
+  const aciklama = d.distinct
+    ? `${d.ozgunAd} boş olmayan her değeri sayar; koşula uymayan kayıtların ${sifir} değeri de ayrı bir değer sayılır, sonuç bir fazla çıkar.`
+    : `${d.ozgunAd} değerin ne olduğuna değil dolu olmasına bakar${sifir ? `; ${sifir} da sayılır` : ''}. Koşula uymayan kayıtlar da sayıya girer.`;
+  if (!d.distinct && dolu.length === yaprak.length && dolu.every((y) => [0, 1].includes(sayi(y.x) ?? -1)) && hic.length)
+    return a.bulgu('K1', d, aciklama, { oneriler: [oneri(a.degistir(d, [a.adi(d, 'Sum')]), 'Rakam düşer: yalnız koşula uyan kayıtlar sayılır.')] });
+  if (!hic.length) return a.bulgu('K1', d, aciklama, { oneriYok: 'Hangi sonucun sayılacağı ifadeden anlaşılmıyor. Sayılmayacak dalı boş bırak: Count(If(koşul, 1)).' });
+  const l = hic.map((y) => (y.son ? { s: y.once!.e, e: y.x!.e, yeni: '' } : { s: y.x!.s, e: y.x!.e, yeni: 'Null()' }));
+  a.bulgu('K1', d, aciklama, { oneriler: [oneri(a.degistir(d, l), 'Rakam düşer: yalnız koşula uyan kayıtlar sayılır.')] });
+}
+
+/** K2: Max(Tutar,0), Max(Tutar,Limit) */
+function ikinciDeger(d: Fn, a: Arac) {
+  const [x, p] = d.a;
+  if (!x || !p || p.k === 'bos') return;
+  const buyuk = d.ad === 'max';
+  const range = buyuk ? 'RangeMax' : 'RangeMin';
+  const sade = a.duz({ ...d, a: [x] });
+  const ne = `${d.ozgunAd} içinde ikinci parametre karşılaştırılacak değer değil, sıradır: 2 yazılırsa ikinci en ${buyuk ? 'büyük' : 'küçük'} değer gelir`;
+  const n = sayi(p);
+  if (n !== undefined) {
+    if (n >= 1 && Number.isInteger(n)) return;
+    return a.bulgu('K2', d, `${ne}; ${a.kaynak(p)} diye bir sıra yok.`, { oneriler: [oneri(`${range}(${sade}, ${a.kaynak(p)})`, `Varsayım: sonuç ${a.kaynak(p)} değerinden ${buyuk ? 'küçük' : 'büyük'} olmayacak.`)] });
+  }
+  if (icerir(p, toplamMi)) {
+    if (icerir(x, toplamMi) && !d.kume && !d.total) a.bulgu('K2', d, `${ne}. İki hesabın ${buyuk ? 'büyüğünü' : 'küçüğünü'} ${range} verir.`, { oneriler: [oneri(`${range}(${a.duz(x)}, ${a.duz(p)})`)] });
+    return;
+  }
+  const alanlar = a.alanlar(p);
+  // Max(total Tutar, Sira): satırdaki sıra numarası parametre olarak bilerek verilir
+  if (!alanlar.length || alanlar.some((y) => siraAdi(y.ad) || a.boyutlar().has(y.ad))) return;
+  a.bulgu('K2', d, `${ne}. ${kes(a.kaynak(p), 40)} sıra numarası gibi okunuyor.`, {
+    oneriler: [
+      oneri(a.duz({ ...d, a: [{ k: 'fn', ad: range.toLowerCase(), ozgunAd: range, a: [x, p], s: x.s, e: p.e }] }), undefined, `Her kayıtta ${buyuk ? 'büyük' : 'küçük'} olan alınıp sonra en ${buyuk ? 'büyüğüne' : 'küçüğüne'} bakılacaksa`),
+      oneri(`${range}(${sade}, ${a.duz({ ...d, a: [p] })})`, undefined, `İki alanın en ${buyuk ? 'büyük' : 'küçük'} değerleri karşılaştırılacaksa`),
+    ],
+  });
+}
+
+/** K3: Alt(MusteriAdi,'Yok'). Yalnız modelin sayısal olmadığını söylediği alanda */
+function metinAlt(d: Fn, a: Arac) {
+  const metinAlan = (x: Dugum): boolean => {
+    if (x.k === 'fn' && ['only', 'maxstring', 'minstring', 'concat'].includes(x.ad) && x.a[0]) return metinAlan(x.a[0]);
+    return x.k === 'alan' && a.model?.sayisal(x.ad) === false && !['tarih', 'zaman'].includes(a.model.tarihTuru(x.ad) ?? '');
+  };
+  // Alt(Kod, 0) sayı olmayanı 0 yapmak için bilerek yazılır; yedeği de metin olan yazım ise ad ve açıklama içindir
+  const metin = (x: Dugum) => metinAlan(x) || (x.k === 'metin' && !x.v.includes('\uE000') && (!x.v.trim() || !Number.isFinite(Number(x.v.replace(',', '.')))));
+  const n = d.a.findIndex(metinAlan);
+  if (n < 0 || !d.a.slice(n + 1).some(metin)) return;
+  a.bulgu('K3', d, `${d.ozgunAd} ilk sayısal değeri arar. ${kes(a.kaynak(d.a[n]), 40)} metin olduğu için atlanır, sonuç hep sondaki değer olur.`, {
+    oneriler: [oneri(a.degistir(d, [a.adi(d, 'Coalesce')]), 'Coalesce boş (null) olmayan ilk değeri alır; boş metin dolu sayılır.')],
+  });
+}
+
+const haftaGunu = (x?: Dugum): Fn | undefined => {
+  const y = x && soyun(x);
+  return y && fnMi(y, 'weekday') ? y : undefined;
+};
+
+/** K4: Match(Kod,'A*') · K11: Match(WeekDay(T),1,…,7) */
+function eslesme(d: Fn, a: Arac) {
+  const [x, ...l] = d.a;
+  const y = l.find((m) => m.k === 'metin' && !m.v.includes('\uE000') && yildizli(m.v));
+  if (y)
+    a.bulgu('K4', d, `${d.ozgunAd} içinde * joker değildir; ${kes(a.kaynak(y), 40)} yıldızıyla birlikte aranır ve bulunmaz.`, {
+      oneriler: [oneri(a.degistir(d, [a.adi(d, 'WildMatch')]), d.ad === 'match' ? 'WildMatch büyük ve küçük harfi ayırmaz, Match ayırır.' : undefined)],
+    });
+  if (haftaGunu(x) && l.some((m) => sayi(m) === 7))
+    a.bulgu('K11', d, 'WeekDay 0 ile 6 arasında değer verir; 7 hiç gelmez, haftanın ilk günü de 0’dır.', { oneriler: [oneri(a.degistir(d, [{ s: x.e, e: x.e, yeni: '+1' }]), GUN)] });
+}
+const GUN = 'Varsayım: 1 haftanın ilk günüdür. İlk gün app’in FirstWeekDay ayarına göre değişir.';
+
+/** K11: Pick(WeekDay(T),'Pzt','Sal',…) */
+function gunSecme(d: Fn, a: Arac) {
+  const x = d.a[0];
+  if (!haftaGunu(x)) return;
+  a.bulgu('K11', d, 'WeekDay 0’dan başlar, Pick 1’den. Haftanın ilk günü boş kalır, öteki günler bir önceki günün değerini alır.', { oneriler: [oneri(a.degistir(d, [{ s: x.e, e: x.e, yeni: '+1' }]), GUN)] });
+}
+
+/** K5: Round(X,2). 5, 10, 100 gibi adımlar bilerek yazılır; saat, gün ve yaş 2'li, 3'lü aralığa bölünebilir */
+function basamak(d: Fn, a: Arac) {
+  const [x, p] = d.a;
+  const n = sayi(p);
+  if (!x || d.a.length !== 2 || n === undefined || ![2, 3, 4].includes(n) || a.boyutta) return;
+  if (icerir(x, (y) => (y.k === 'fn' && (F.TARIH.has(y.ad) || ['rowno', 'rank', 'floor', 'ceil', 'networkdays'].includes(y.ad))) || (y.k === 'alan' && (zamanAdi(y.ad) || saatAdi(y.ad) || aralikAdi(y.ad))))) return;
+  const adim = (1 / 10 ** n).toFixed(n);
+  a.bulgu('K5', d, `${d.ozgunAd} içinde ikinci parametre basamak sayısı değil adımdır; sonuç ${n} basamağa değil, ${n}’${n === 2 ? 'nin' : 'ün'} katına yuvarlanır.`, {
+    oneriler: [oneri(a.degistir(d, [{ s: p.s, e: p.e, yeni: adim }]), `Varsayım: ${n} ondalık basamak isteniyor.`)],
+  });
+}
+
+/** K6, K9, K10, K11 */
+function esitlik(d: Iki, a: Arac) {
+  for (const [x, y] of [[d.l, d.r], [d.r, d.l]]) {
+    if (bicimEsitligi(d, x, y, a) || donemSonu(d, x, y, a)) return;
+    if (haftaGunu(x) && sayi(y) === 7) return a.bulgu('K11', d, 'WeekDay 0 ile 6 arasında değer verir, 7 hiç gelmez.', { oneriler: [oneri(a.degistir(d, [{ s: y.s, e: y.e, yeni: '6' }]), 'Varsayım: haftanın son günü isteniyor; hafta pazartesi başlıyorsa pazar 6’dır.')] });
+    const g = ayGeri(x);
+    if (g && tarihli(tekAlan(soyun(y)), a) && a.stok())
+      return a.bulgu('K10', d, `${kes(a.kaynak(g.x))} ayın aynı gününe gider: 30 Haziran’dan 30 Mayıs’a. Bir önceki ayın son günü 31 Mayıs ise bakiyesi alınmaz.`, {
+        oneriler: [oneri(a.degistir(d, [{ s: x.s, e: x.e, yeni: `Floor(MonthEnd(${a.duz(g.tarih)}, -${g.ay}))` }]), 'Varsayım: istenen, önceki ayın son günü. Ay ortasındaki bir gün geçen ayın aynı günüyle karşılaştırılıyorsa bugünkü yazım doğrudur.')],
+      });
+  }
+}
+const tarihli = (x: Alan | undefined, a: Arac): boolean => !!x && (a.model?.tarihTuru(x.ad) === 'tarih' || (a.model?.tarihTuru(x.ad) === undefined && tarihAdi(x.ad)));
+const saatli = (x: Alan, a: Arac): boolean => a.model?.tarihTuru(x.ad) === 'zaman' || (a.model?.tarihTuru(x.ad) === undefined && saatAdi(x.ad) && tarihAdi(x.ad));
+
+/** K6: Date(Zaman)=Today(), Num(Kar/Ciro,'0%')=0.5 */
+function bicimEsitligi(d: Iki, x: Dugum, y: Dugum, a: Arac): boolean {
+  if (x.k !== 'fn' || (x.ad !== 'date' && x.ad !== 'num') || !x.a[0]) return false;
+  const ic = x.a[0];
+  const simdi = ic.k === 'fn' && (ic.ad === 'now' || ic.ad === 'reloadtime') ? ic : undefined;
+  const alan = tekAlan(ic);
+  const baska = soyun(y);
+  if (simdi || (alan && saatli(alan, a))) {
+    // iki yanı da saatli ya da metin olan eşitliğin niyeti bilinmez
+    if (y.k === 'metin' || a.alanlar(baska).some((z) => saatli(z, a)) || (tekAlan(baska) && saatli(tekAlan(baska)!, a))) return false;
+    if (simdi && !tarihli(tekAlan(baska), a)) return false;
+    const l: Degisim[] = [{ s: x.s, e: x.e, yeni: simdi?.ad === 'now' ? 'Today()' : `Floor(${a.duz(ic)})` }];
+    if (baska.k === 'fn' && baska.ad === 'now') l.push({ s: y.s, e: y.e, yeni: 'Today()' });
+    else if (baska.k === 'fn' && baska.ad === 'reloadtime') l.push({ s: y.s, e: y.e, yeni: 'Floor(ReloadTime())' });
+    a.bulgu('K6', d, `${x.ozgunAd} yalnız görüntüyü değiştirir; ${kes(a.kaynak(ic), 40)} içindeki saat altta durur, gün ile ${d.op === '=' ? 'eşitlik tutmaz' : 'hep farklı çıkar'}.`, { oneriler: [oneri(a.degistir(d, l))] });
+    return true;
+  }
+  const desen = x.a[1];
+  const n = sayi(y);
+  if (x.ad !== 'num' || desen?.k !== 'metin' || !desen.v.trim() || desen.v.includes('\uE000') || !n) return false;
+  const oran = icerir(ic, (z) => (z.k === 'iki' && z.op === '/') || fnMi(z, 'avg') || (z.k === 'alan' && oranAdi(z.ad)));
+  if (!oran || icerir(ic, (z) => z.k === 'fn' && ['round', 'floor', 'ceil'].includes(z.ad))) return false;
+  const ondalik = /[.,]([0#]+)[^0#.,]*$/.exec(desen.v.replace(/#[.,]##0/, '0'))?.[1].length ?? 0;
+  const basamak = ondalik + (desen.v.includes('%') ? 2 : 0);
+  a.bulgu('K6', d, `${x.ozgunAd} yalnız görüntüyü değiştirir; ${desen.v} biçiminde aynı görünen değerler altta farklıdır, eşitlik tutmaz.`, { oneriler: [oneri(a.degistir(d, [{ s: x.s, e: x.e, yeni: `Round(${a.duz(ic)}, ${basamak ? (1 / 10 ** basamak).toFixed(basamak) : 1})` }]))] });
+  return true;
+}
+
+/** K9: Tarih=MonthEnd(Tarih). Adı dönem sonu olan alan MonthEnd ile üretilmiş olabilir */
+function donemSonu(d: Iki, x: Dugum, y: Dugum, a: Arac): boolean {
+  const son = soyun(x);
+  const t = soyun(y);
+  if (son.k !== 'fn' || !SON_AN.has(son.ad) || icerir(t, (z) => z.k === 'fn' && SON_AN.has(z.ad))) return false;
+  const alan = tekAlan(t);
+  if (!(alan ? tarihli(alan, a) && !sonuAdi(alan.ad) : t.k === 'fn' && ['today', 'floor', 'makedate'].includes(t.ad))) return false;
+  a.bulgu('K9', d, `${son.ozgunAd} dönemin son gününün 23:59:59 anını verir; saati olmayan ${kes(a.kaynak(t), 40)} buna hiç eşit olmaz.`, { oneriler: [oneri(a.degistir(d, [{ s: x.s, e: x.e, yeni: `Floor(${a.duz(son)})` }]))] });
+  return true;
+}
+
+/** K8: Age(DogumTarihi,Today()), InYearToDate(Today(),Tarih,0) */
+function tarihSirasi(d: Fn, a: Arac) {
+  const n = d.ad.startsWith('inmonths') ? 1 : 0;
+  const [x, y, kayma] = d.a.slice(n);
+  if (!x || !y || x.k === 'bos' || y.k === 'bos') return;
+  const bugun = (z: Dugum) => !a.alanlar(z).length && icerir(z, (q) => q.k === 'fn' && BUGUN.has(q.ad));
+  let neden: string;
+  if (d.ad === 'age') {
+    const [p, q] = [tekAlan(soyun(x)), tekAlan(soyun(y))];
+    if (!p || (q && baslangicAdi(q.ad)) || !(dogumAdi(p.ad) ? q || bugun(y) : baslangicAdi(p.ad) && bugun(y))) return;
+    neden = `önce bakılan gün, sonra ${p.ad} yazılır`;
+  } else {
+    if (d.ad === 'yeartodate' || !bugun(x) || !a.alanlar(y).length) return;
+    // InYear(Today(),Tarih,0) ile InYear(Tarih,Today(),0) aynı sonucu verir; fark "bugüne kadar" ve kaydırılmış dönemde çıkar
+    if (!/to(date|time)$/.test(d.ad) && (!kayma || sayi(kayma) === 0 || sayi(kayma) === undefined)) return;
+    neden = `önce kaydın tarihi (${kes(a.kaynak(y), 30)}), sonra dönemi belirleyen gün yazılır`;
+  }
+  a.bulgu('K8', d, `${d.ozgunAd} içinde tarihlerin sırası ters: ${neden}.`, { oneriler: [oneri(a.degistir(d, [{ s: x.s, e: x.e, yeni: a.kaynak(y) }, { s: y.s, e: y.e, yeni: a.kaynak(x) }]))] });
+}
+
+/** K12: PurgeChar(Ad,'TL'). Rakam, noktalama, alfabe ya da iki harf boyuyla yazılmış harf listesi bilerek verilmiştir */
+function sozcukSilme(d: Fn, a: Arac) {
+  const [x, p] = d.a;
+  if (!x || p?.k !== 'metin' || sayiyaDonen.has(d) || a.hepsi(x).some((y) => tutarAdi(y.ad))) return;
+  const v = p.v.trim();
+  if (!/^\p{L}{2,9}$/u.test(v)) return;
+  const harf = [...v.toLocaleLowerCase('tr')];
+  const ikiBoy = new Set(v).size > new Set(harf).size;
+  const ardisik = harf.every((c, n) => !n || c.codePointAt(0)! - harf[n - 1].codePointAt(0)! === 1);
+  if (ikiBoy || ardisik || harf.every((c) => 'aeıioöuü'.includes(c))) return;
+  const sil = d.ad === 'purgechar';
+  a.bulgu('K12', d, `${d.ozgunAd} sözcüğe değil harflere bakar: ${metinYaz(v)} sözcüğünü değil, metindeki bütün ${[...new Set(v)].join(', ')} harflerini ${sil ? 'siler' : 'bırakır, ötekileri siler'}.`, {
+    oneriler: [sil ? oneri(`Replace(${a.duz(x)}, ${metinYaz(v)}, '')`) : oneri(`If(Index(${a.duz(x)}, ${metinYaz(v)})>0, ${metinYaz(v)})`, undefined, `Metinde ${v} geçip geçmediği aranıyorsa`)],
+  });
+}
+
+/** K13, K14, K15 */
+function satirKurallari(d: Fn, a: Arac) {
+  if (['above', 'below', 'before', 'after'].includes(d.ad) && d.a.length === 2 && sayi(d.a[1]) === 0 && !pencerede.has(d) && !a.degiskenden(d.a[1]))
+    a.bulgu('K13', d, `${d.ozgunAd} içinde 0, satırın kendisidir; ${['below', 'after'].includes(d.ad) ? 'sonraki' : 'önceki'} değer değil aynı değer gelir.`, { oneriler: [oneri(a.duz({ ...d, a: [d.a[0]] }), 'Rakam değişir: komşu satırın ya da kolonun değeri gelir.')] });
+  if (d.ad === 'column') {
+    const [n, say] = [sayi(d.a[0]), a.olcu()];
+    if (n !== undefined && say && (n > say || n < 1)) a.bulgu('K14', d, `Nesnede ${say} ölçü var, ${n}. ölçü yok; sonuç boş gelir. Column yalnız ölçüleri sayar, boyutları saymaz.`, { oneriYok: `Hangi ölçünün istendiği ifadeden anlaşılmıyor. Boyutları saymadan ölçünün sırasını yaz (1 ile ${say} arası).` });
+  }
+  if (d.ad === 'valuelist' && !a.boyutta) {
+    const l = sabitDegerler(d);
+    const boyut = a.listeler();
+    const sirali = (x: string[]) => [...x].sort().join('\u0000');
+    // sıranın da aynı olması gerekip gerekmediği belgede yazmıyor; yalnız değerler karşılaştırılır
+    if (!l || !boyut.length || boyut.some((b) => sirali(b) === sirali(l))) return;
+    const fark = boyut.length === 1 ? [...boyut[0].filter((v) => !l.includes(v)), ...l.filter((v) => !boyut[0].includes(v))] : [];
+    a.bulgu('K15', d, `ValueList değerleri boyuttaki listeyle aynı değil${fark.length ? ` (fark: ${fark.map(metinYaz).join(', ')})` : ''}; ölçü, boyutun satırıyla eşleşmez.`, {
+
+      ...(boyut.length === 1 ? { oneriler: [oneri(`ValueList(${boyut[0].map((v) => (/^-?\d+(\.\d+)?$/.test(v) ? v : metinYaz(v))).join(', ')})`, 'Varsayım: doğru liste boyuttakidir. Liste bir If ya da Pick seçiyorsa onların değerlerini de denetle.')] } : { oneriYok: 'Boyutlarda birden çok ValueList var; hangisinin istendiği ifadeden anlaşılmıyor.' }),
+    });
+  }
+}
+
+<<<<<<<<<< BUNDLE END: server/src/kural/parametre.ts >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: server/src/main.ts >>>>>>>>>>
 import 'reflect-metadata';
@@ -24450,7 +25119,7 @@ const APPLER: MockApp[] = [
   },
   {
     id: '1c0a7f52-0002-4d3e-9a10-000000000002', ad: 'Olay Yönetimi', stream: 'Operasyon', sahip: 'Ekip B', degistiren: 'mehmet.k', dakikaOnce: 22, boyut: 265_000_000, model: OLAY,
-    degiskenler: { vGosterge: '1', vHamTutar: 'Maliyet', vNetTutar: '$(vHamTutar)-KesintiDk', vYilFiltre: "TakvimYil={$(=Max(TakvimYil))}, Durum-={'$1'}", vNetOlcu: "Sum({<$(vYilFiltre(İptal))>} $(vNetTutar))", vSecim: "=If(vGosterge=1,'MALIYET','ADET')", vOlcu_MALIYET: "Sum(If(Durum='Kapalı',Maliyet))", vOlcu_ADET: 'Count(distinct OlayNo)', vSla: '240', vFark: 'Sum(Maliyet)-100', vKatsayi: '0,5', vDurumlu: 'Sum({<Durum={$1}>} Maliyet)', vTakim: 'TakimAdi', vTakimKisa: 'Left($(vTakim),$(vKisaBoy))', vKisaBoy: '12', vTakimBoyut: "$(vTakimKisa)&' / '&UygulamaAdi" },
+    degiskenler: { vGosterge: '1', vHamTutar: 'Maliyet', vNetTutar: '$(vHamTutar)-KesintiDk', vYilFiltre: "TakvimYil={$(=Max(TakvimYil))}, Durum-={'$1'}", vNetOlcu: "Sum({<$(vYilFiltre(İptal))>} $(vNetTutar))", vSecim: "=If(vGosterge=1,'MALIYET','ADET')", vOlcu_MALIYET: "Sum(If(Durum='Kapalı',Maliyet))", vOlcu_ADET: 'Count(distinct OlayNo)', vSla: '240', vFark: 'Sum(Maliyet)-100', vKatsayi: '0,5', vDurumKanal: 'Sum({<Durum={$1}, Kanal={$2}>} Maliyet)', vDurumlu: 'Sum({<Durum={$1}>} Maliyet)', vTakim: 'TakimAdi', vTakimKisa: 'Left($(vTakim),$(vKisaBoy))', vKisaBoy: '12', vTakimBoyut: "$(vTakimKisa)&' / '&UygulamaAdi" },
     sayfalar: [
       {
         id: 'ol-1', ad: 'Olay özeti', grafikler: [
@@ -24473,6 +25142,7 @@ const APPLER: MockApp[] = [
           { id: 'onKpi1', tip: 'kpi', ad: 'Önerisi duruma bağlı ifadeler', olcu: [['Bin TL', 'Sum(Maliyet/1000)'], ['Son günün maliyeti', 'Sum(If(AcilisGunu=Max(AcilisGunu), Maliyet))'], ['Birimli', "Num(Sum(Maliyet),'#.##0') & ' TL'"], ['Son kanal', 'FirstSortedValue(Kanal,-AcilisGunu)'], ['Dakika başına', 'If(Sum(KesintiDk)>0, Sum(Maliyet)/Sum(KesintiDk))'], ['Seçilen gösterge', 'If(vGosterge=1, Sum(Maliyet), Count(distinct OlayNo))']] },
           { id: 'gzTab1', tip: 'table', ad: 'Takım özeti', bosGizli: true, boyut: ['TakimAdi'], olcu: [['Uygulama', 'Count(distinct UygulamaKod)', { toplam: 'Sum' }], ['Kesinti payı', 'Sum(KesintiDk)/Sum(CozumDk)*100', { bicim: '0,0%' }], ['Tekil maliyet', 'Sum(distinct Maliyet)']] },
           { id: 'gzTab2', tip: 'table', ad: 'Olay dökümü', boyut: ['OlayNo', 'TakimAdi', 'UygulamaAdi', 'OncelikKodu', 'IslemTarihi'], olcu: [['Son durum', 'FirstSortedValue(Durum,-IslemTarihi)'], ['İlk 10', 'If(Rank(Sum(Maliyet))<=10, Sum(Maliyet))']] },
+          { id: 'prTab1', tip: 'table', ad: 'Yanlış parametreler', boyut: ['TakimAdi'], olcu: [['Açık olay', "Count(If(Durum='Açık',1,0))"], ['En az sıfır', 'Max(Maliyet,0)'], ['Yuvarlanmış', 'Round(Sum(Maliyet),2)'], ['Bugünkü', 'Sum(If(Date(IslemTarihi)=Today(), Maliyet))'], ['Yılbaşından beri', 'Sum(InYearToDate(AcilisGunu,Today(),0)*Maliyet)'], ['Önceki satır', 'Sum(Maliyet)-Above(Sum(Maliyet),0)'], ['Dokuzuncu ölçü', 'Column(9)'], ['Duruma göre', "$(vDurumKanal('Açık'))"]] },
           { id: 'gzBar2', tip: 'barchart', ad: 'Değişikliğe göre maliyet', boyut: ['DegisiklikNo'], olcu: [['Maliyet', 'Sum(Maliyet)']] },
           { id: 'gzBar3', tip: 'barchart', ad: 'Takım ve uygulama', boyut: [['Takım ve uygulama', '=$(vTakimBoyut)'], ['Takım', '[$(vTakim)]']], olcu: [['Olay', 'Count(distinct OlayNo)']] },
           { id: 'gzLine', tip: 'linechart', ad: 'Haftalık olay', boyut: [['Hafta', "=Year(AcilisGunu)&'-'&Week(AcilisGunu)"]], olcu: [['Olay', 'Count(distinct OlayNo)']] },
@@ -27258,7 +27928,7 @@ const olcu = (x: string, v?: Record<string, string>) => bul(nesne('n', { olcu: x
 const boyut = (x: string) => bul(nesne('n', { boyutlar: [{ alanlar: [`=${x}`] }], ifadeler: [{ yer: 'Boyut', metin: `=${x}` }] }));
 const oneri = (x: string, kural: string, v?: Record<string, string>) => olcu(x, v).find((b) => b.kural === kural)?.oneri;
 
-it('katalogda 101 kural var', () => expect(KURALLAR.length).toBe(101));
+it('katalogda 117 kural var', () => expect(KURALLAR.length).toBe(117));
 
 describe('ölçü kuralları', () => {
   it.each<[string, string]>([
@@ -27811,6 +28481,124 @@ describe('öneriler', () => {
 });
 
 <<<<<<<<<< BUNDLE END: server/test/oneriler.spec.ts >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: server/test/parametre.spec.ts >>>>>>>>>>
+import { denetle, VARSAYILAN_AYAR } from '../src/kural/denetle';
+import type { HamIfade, HamNesne, Model, ModelAlani } from '../src/tipler';
+
+const a = (ad: string, ek: Partial<ModelAlani> = {}): ModelAlani => ({ ad, farkli: 50, tablolar: ['T'], sayisal: true, tarih: 'degil', ...ek });
+const MODEL: Model = {
+  tablolar: [{ ad: 'T', satir: 100 }],
+  alanlar: [
+    ...['Tutar', 'Limit', 'Kar', 'Ciro', 'Oran', 'Bakiye', 'No', 'Sira', 'Sure', 'X', 'Yas'].map((x) => a(x)),
+    ...['Durum', 'Kod', 'Ad', 'Unvan', 'Kanal', 'TutarMetin'].map((x) => a(x, { sayisal: false })),
+    ...['Tarih', 'DogumTarihi', 'AySonu', 'VadeTarihi', 'AcilisTarihi'].map((x) => a(x, { tarih: 'tarih' })),
+    a('Zaman', { tarih: 'zaman' }),
+  ],
+};
+type O = { v?: Record<string, string>; nesne?: Partial<HamNesne>; ek?: HamIfade[]; model?: null; yer?: HamIfade['yer'] };
+const calis = (x: string, o: O = {}) =>
+  denetle(
+    {
+      nesneler: [{ id: 'n', tip: 'table', baslik: 'n', hiperkup: true, hesaplamaKosulu: true, kolon: 2, boyutlar: [{ alanlar: ['Kanal'] }], ifadeler: [{ yer: o.yer ?? 'Ölçü', metin: x }, ...(o.ek ?? [])], ...o.nesne }],
+      degiskenler: Object.entries(o.v ?? {}).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [], model: o.model === null ? undefined : MODEL,
+    },
+    VARSAYILAN_AYAR,
+  );
+const k = (x: string, o?: O) => calis(x, o).bulgular.filter((b) => b.kural[0] === 'K');
+const vl = (x: string): HamIfade => ({ yer: 'Boyut', metin: x });
+const BOYUT3: O = { ek: [vl("=ValueList('A','B','C')")], nesne: { boyutlar: [{ alanlar: ["=ValueList('A','B','C')"] }] } };
+
+describe('yanlış parametre: yakalananlar ve önerileri', () => {
+  it.each<[string, string, string[], O?]>([
+    ['K1', "Count(If(Durum='Açık',1,0))", ["Sum(If(Durum='Açık',1,0))"]],
+    ['K1', "Count(If(Durum='a',1,If(Durum='b',1,0)))", ["Sum(If(Durum='a',1,If(Durum='b',1,0)))"]],
+    ['K1', "Count(distinct If(Durum='Açık',No,0))", ["Count(distinct If(Durum='Açık',No))"]],
+    ['K1', "Count({<Kanal={'x'}>} If(Durum='İptal',0,No))", ["Count({<Kanal={'x'}>} If(Durum='İptal',Null(),No))"]],
+    ['K1', "Count(If(Durum='Açık',No,''))", ["Count(If(Durum='Açık',No))"]],
+    ['K2', 'Max(Tutar,0)', ['RangeMax(Max(Tutar), 0)']],
+    ['K2', "Min({<Durum={'a'}>} Tutar, -1)", ["RangeMin(Min({<Durum={'a'}>} Tutar), -1)"]],
+    ['K2', 'Max(Tutar,Limit)', ['Max(RangeMax(Tutar,Limit))', 'RangeMax(Max(Tutar), Max(Limit))']],
+    ['K2', 'Max(Sum(Tutar),Sum(Limit))', ['RangeMax(Sum(Tutar), Sum(Limit))']],
+    ['K3', "Alt(Ad,'Yok')", ["Coalesce(Ad,'Yok')"]],
+    ['K3', "Alt(Only(Ad),Unvan,'-')", ["Coalesce(Only(Ad),Unvan,'-')"]],
+    ['K4', "Match(Kod,'A*')", ["WildMatch(Kod,'A*')"]],
+    ['K4', "Sum(If(MixMatch(Kod,'B','*Kredi*'),Tutar))", ["WildMatch(Kod,'B','*Kredi*')"]],
+    ['K5', 'Round(Sum(Tutar),2)', ['Round(Sum(Tutar),0.01)']],
+    ['K5', 'Sum(Floor(Kar/Ciro, 3))', ['Floor(Kar/Ciro, 0.001)']],
+    ['K5', 'Round(Sum(Tutar),$(vB))', ['Round(Sum(Tutar),0.01)'], { v: { vB: '2' } }],
+    ['K6', 'Sum(If(Date(Zaman)=Today(),Tutar))', ['Floor(Zaman)=Today()']],
+    ['K6', "If(Date(Max(Zaman),'DD.MM.YYYY')=Date(Now()),1)", ['Floor(Max(Zaman))=Today()']],
+    ['K6', 'Sum(If(Tarih=Date(Now()),Tutar))', ['Tarih=Today()']],
+    ['K6', "If(Num(Sum(Kar)/Sum(Ciro),'0%')=0.5,1)", ['Round(Sum(Kar)/Sum(Ciro), 0.01)=0.5']],
+    ['K6', "If(Num(Avg(Oran),'#.##0,0')<>1.5,1)", ['Round(Avg(Oran), 0.1)<>1.5']],
+    ['K7', 'Sum(InYearToDate(Tarih,Today(),0)*Tutar)', ['-Sum(InYearToDate(Tarih,Today(),0)*Tutar)']],
+    ['K8', 'Avg(Age(DogumTarihi,Today()))', ['Age(Today(),DogumTarihi)']],
+    ['K8', 'Avg(Age(AcilisTarihi,Today()))', ['Age(Today(),AcilisTarihi)']],
+    ['K8', 'Sum(If(InYearToDate(Today(),Tarih,0),Tutar))', ['InYearToDate(Tarih,Today(),0)']],
+    ['K8', 'Sum(If(InMonths(3,Today(),Tarih,-1),Tutar))', ['InMonths(3,Tarih,Today(),-1)']],
+    ['K9', 'Sum(If(Tarih=MonthEnd(Tarih),Tutar))', ['Tarih=Floor(MonthEnd(Tarih))']],
+    ['K9', 'Sum(If(Date(YearEnd(Tarih))=Tarih,Tutar))', ['Floor(YearEnd(Tarih))=Tarih']],
+    ['K10', "Sum({<Tarih={'$(=Date(AddMonths(Max(Tarih),-1)))'}>} Bakiye)", ["{<Tarih={'$(=Date(Floor(MonthEnd(Max(Tarih), -1))))'}>}"]],
+    ['K10', 'Sum(If(Tarih=AddMonths(Max(total Tarih),-12),Bakiye))', ['Tarih=Floor(MonthEnd(Max(total Tarih), -12))']],
+    ['K11', "Pick(WeekDay(Tarih),'Pzt','Sal')", ["Pick(WeekDay(Tarih)+1,'Pzt','Sal')"]],
+    ['K11', 'Sum(If(WeekDay(Tarih)=7,Tutar))', ['WeekDay(Tarih)=6']],
+    ['K11', 'Sum(If(Match(Num(WeekDay(Tarih)),6,7),Tutar))', ['Match(Num(WeekDay(Tarih))+1,6,7)']],
+    ['K12', "PurgeChar(Only(Ad),'TL')", ["Replace(Only(Ad), 'TL', '')"]],
+    ['K12', "KeepChar(Only(Ad),'Ltd')", ["If(Index(Only(Ad), 'Ltd')>0, 'Ltd')"]],
+    ['K13', 'Sum(X)-Above(Sum(X),0)', ['Above(Sum(X))']],
+    ['K13', 'Sum(X)/Below(total Sum(X),0)', ['Below(total Sum(X))']],
+    ['K15', "If(ValueList('A','B')='A',Sum(X))", ["ValueList('A', 'B', 'C')"], BOYUT3],
+  ])('%s %s', (...[kural, x, oneri, o]) => {
+    const l = k(x, o);
+    expect(l.map((b) => b.kural)).toEqual([kural]);
+    expect([...(l[0].oneri ? [l[0].oneri] : []), ...(l[0].oneriler ?? []).flatMap((y) => y.parcalar.map((p) => p.metin))]).toEqual(oneri);
+    expect(l[0].bas).toBeDefined();
+  });
+  it('K14: ölçü sayısını aşan numara; renk ifadesinde de', () => {
+    expect(k('Column(3)/Sum(X)', { ek: [{ yer: 'Ölçü', etiket: 'b', metin: 'Sum(X)' }], nesne: { kolon: 3 } })[0]).toMatchObject({ kural: 'K14', oneriYok: expect.stringContaining('1 ile 2') });
+    expect(k('Column(0)').map((b) => b.kural)).toEqual(['K14']);
+    expect(k('Sum(X)', { ek: [{ yer: 'Renk/öznitelik', metin: 'If(Column(2)>0,Red())' }] }).map((b) => b.kural)).toEqual(['K14']);
+  });
+  it('K16: eksik parametre yazı olarak kalır, ifade yine denetlenir', () => {
+    const v = { vD: 'Sum({<Durum={$1}, Kanal={$2}>} Tutar)' };
+    const s = calis("$(vD('Açık'))/2", { v });
+    expect(s.ifadeler[0].acik).toContain('Kanal={$2}');
+    expect(s.cozulemeyen).toBe(0);
+    expect(s.bulgular.filter((b) => b.kural === 'K16')).toMatchObject([{ parca: expect.stringContaining('$2'), aciklama: expect.stringContaining('$2 de var') }]);
+    expect(k('$(vD)', { v })[0].aciklama).toContain('$1, $2');
+    expect(k('Sum($(vK(5))*X)', { v: { vK: '$1*$2' } }).map((b) => b.kural)).toEqual(['K16']);
+    expect(calis('Sum($(vK(5))*X)', { v: { vK: '$1*$2' } }).bulgular.some((b) => b.kural === 'H1' || b.kural === 'H2')).toBe(false);
+    expect(k("Sum({<Tutar={\"=$(vK(5))>1\"}>} X)", { v: { vK: 'Sum(X)*$1*$2' } }).map((b) => b.kural)).toContain('K16');
+  });
+  it('A3 jokerli Match için set araması önerir', () => {
+    expect(calis("Sum(If(Match(Kod,'A*'),Tutar))").bulgular.find((b) => b.kural === 'A3')!.oneri).toBe('{<Kod*={"A*"}>}');
+  });
+});
+
+describe('yanlış alarm vermez', () => {
+  it.each<[string, O?]>([
+    ["Count(If(Durum='Açık',1))"], ["Count(If(Durum='Açık',No))"], ["Count(If(Durum='İptal',Null(),1))"], ["Sum(If(Durum='Açık',1,0))"], ["Count(distinct If(Durum='a','x','y'))"], ['Count(distinct If(Durum=1,No,Null()))'], ['Count(If(vS=1,No,0))', { v: { vS: '1' } }], ["TextCount(If(Durum='a','x',0))"],
+    ['Max(Tutar,2)'], ['Max(Tutar)'], ['Max(Tutar,vN)', { v: { vN: '3' } }], ['Max(total Tutar,Sira)'], ['Max(total Tutar,RowNo())'], ['RangeMax(Max(Tutar),0)'],
+    ["Alt(Tutar,'Yok')"], ['Alt(Only(Kod),0)'], ["Alt(Only(Ad),'0')"], ['Alt(Sum(X),0)'], ["Alt(Num#(Only(Kod)),'Yok')"], ["Coalesce(Only(Ad),'Yok')"], ["Alt(Ad,'Yok')", { model: null }], ["Alt(Only(Tarih),'-')"],
+    ["WildMatch(Only(Kod),'A*')"], ["Match(Only(Kod),'*')"], ["Match(Only(Kod),'5*10')"], ["Match(Only(Kod),'***')"],
+    ['Round(Sum(X),0.01)'], ['Round(Sum(X),5)'], ['Round(Sum(X),100)'], ['Round(Sum(X))'], ['Floor(Hour(Max(Zaman)),2)'], ['Floor(Avg(Yas),3)'], ['Floor(Sum(Sure),4)'], ['=Floor(Tutar,2)', { yer: 'Boyut' }], ['Ceil(RowNo()/50,2)'],
+    ['If(Floor(Max(Zaman))=Today(),1)'], ['If(Date(Max(Tarih))=Today(),1)'], ['If(Date(Floor(Max(Zaman)))=Today(),1)'], ['If(Date(Max(Zaman))>=Today(),1)'], ["If(Num(Sum(Kar)/Sum(Ciro),'0%')=0,1)"], ["If(Num(Round(Avg(Oran),0.01),'0%')=0.5,1)"], ['If(Num(Max(No))=5,1)'], ['If(Date(Max(Zaman))=Date(Max(total Zaman)),1)'],
+    ['-Sum(InYear(Tarih,Today(),0)*X)'], ['Sum(-InYear(Tarih,Today(),0)*X)'], ['Sum(InYear(Tarih,Today(),0)*X)*-1'], ['fabs(Sum(YearToDate(Tarih)*X))'], ['Sum(InYear(Tarih,Today(),0)*InMonth(Tarih,Today(),0)*X)'], ['Sum(If(InYear(Tarih,Today(),0),X))'],
+    ['Avg(Age(Today(),DogumTarihi))'], ['Avg(Age(VadeTarihi,Today()))'], ['Avg(Age(Tarih,DogumTarihi))'], ['Sum(If(InYear(Today(),Tarih,0),X))'], ['Sum(If(InYearToDate(Tarih,Today(),-1),X))'],
+    ['Sum(If(Tarih<=MonthEnd(Today()),X))'], ['Sum(If(Tarih=Floor(MonthEnd(Tarih)),X))'], ['Sum(If(AySonu=MonthEnd(Tarih),X))'], ['Sum(If(MonthEnd(Tarih)=MonthEnd(Today()),X))'], ['Sum(If(Tarih=MonthStart(Tarih),X))'],
+    ["Sum({<Tarih={'$(=Date(AddMonths(Max(Tarih),-1)))'}>} Tutar)"], ["Sum({<Tarih={'$(=Date(AddMonths(Max(Tarih),-1,1)))'}>} Bakiye)"], ["Sum({<Tarih={'$(=Date(MonthEnd(AddMonths(Max(Tarih),-1))))'}>} Bakiye)"], ["Sum({<Tarih={\">=$(=Date(AddMonths(Max(Tarih),-1)))\"}>} Bakiye)"],
+    ["Pick(WeekDay(Max(Tarih))+1,'Pzt','Sal')"], ['If(WeekDay(Max(Tarih))=6,1)'], ['If(Day(Max(Tarih))=7,1)'],
+    ["PurgeChar(Only(Ad),'0123456789')"], ["PurgeChar(Only(Ad),'.,- ')"], ["KeepChar(Only(Ad),'ABCDEF')"], ["KeepChar(Only(Ad),'aAbBtTlL')"], ["Num#(PurgeChar(Only(Ad),'TL'))"], ["PurgeChar(Only(Ad),'TL')*1"], ["PurgeChar(Only(TutarMetin),'TL')"], ["PurgeChar(Only(Ad),'aeıioöuü')"],
+    ['Above(Sum(X))'], ['Above(Sum(X),1)'], ['RangeSum(Above(Sum(X),0,3))'], ['RangeSum(Above(Sum(X),0))'], ['Above(Sum(X),$(vN))', { v: { vN: '0' } }],
+    ['Column(1)'], ['Column(1)', { nesne: { hiperkup: false } }],
+    ["If(ValueList('A','B','C')='A',Sum(X))", BOYUT3], ["If(ValueList('C','B','A')='A',Sum(X))", BOYUT3], ["If(ValueList('A','B')='A',Sum(X))"],
+    ['$(vD(1,2))', { v: { vD: 'Sum(X)*$1*$2' } }], ['$(vD(1,))', { v: { vD: 'Sum(X)*$1+0$2' } }], ['$(vA(3))', { v: { vA: '$(vB($1))*2', vB: 'Sum(X)*$1' } }], ['$(vR)', { v: { vR: "ReplaceRegEx(Only(Ad),'(a)','$1')" } }],
+    // (x, o) yazılırsa tek değerli satırda jest ikinci parametreyi done sanıp bekler
+  ])('%s', (...[x, o]) => expect(k(x, o).map((b) => b.kural)).toEqual([]));
+});
+
+<<<<<<<<<< BUNDLE END: server/test/parametre.spec.ts >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: server/test/qrs.spec.ts >>>>>>>>>>
 import { loadConfig } from '../src/config';
@@ -28739,7 +29527,7 @@ const bin = (n) => Number(n).toLocaleString('tr-TR');
 const sayi = (x) => (x === null || x === undefined ? 'boş' : typeof x === 'number' ? x.toLocaleString('tr-TR', { maximumFractionDigits: 6 }) : String(x));
 const sure = (x) => (x >= 1000 ? `${(x / 1000).toFixed(1).replace('.', ',')} sn` : `${x} ms`);
 const boyut = (x) => (x === null ? 'bildirilmedi' : x >= 1024 ? `${bin(Math.round(x / 1024))} MB` : `${x} KB`);
-const kurallar = (t) => t.kural.split(',').map((k) => k.trim().replace(/^yeni /, '')).filter((k) => /^[A-J]\d+$/.test(k));
+const kurallar = (t) => t.kural.split(',').map((k) => k.trim().replace(/^yeni /, '')).filter((k) => /^[A-K]\d+$/.test(k));
 
 /* ---------- Karşılaştırma ---------- */
 const esit = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)) : a === b);
@@ -29777,7 +30565,7 @@ if (written + skipped === 0) {
 <<<<<<<<<< BUNDLE FILE: web/package.json >>>>>>>>>>
 {
   "name": "qid-web",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "private": true,
   "type": "module",
   "scripts": {

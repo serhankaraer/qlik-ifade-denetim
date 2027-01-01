@@ -31,3 +31,15 @@ export const bayrakAdi = (ad: string) => {
 };
 /** +1/-1 taşıyan alan: çarpmak filtre değildir */
 export const isaretAdi = (ad: string) => sozler(ad).some((x) => /^(isaret|isareti|yon|yonu|sign|carpan|katsayi)$/.test(x));
+/** bir şeyin başladığı gün: yaş ve kıdem bundan bugüne sayılır */
+export const baslangicAdi = (ad: string) => sozler(ad).some((x) => /^(dogum|birth|dob|baslangic|baslama|giris|acilis|uyelik|kurulus)$/.test(x));
+export const dogumAdi = (ad: string) => sozler(ad).some((x) => /^(dogum|birth|dob)$/.test(x));
+/** dönemin son günü */
+export const sonuAdi = (ad: string) => sozler(ad).some((x) => /^(son|sonu|end|bitis|bitisi)$/.test(x));
+/** dönem sonunda okunan, günleri toplanmayan değer */
+export const stokAdi = (ad: string) => sozler(ad).some((x) => /^(bakiye|bakiyesi|bakiyeler|balance|stok|stoku|stogu|stock)$/.test(x));
+/** tam sayı aralığına bölünmesi olağan olan: yaş, süre, gün */
+export const aralikAdi = (ad: string) => sozler(ad).some((x) => /^(yas|yasi|sure|suresi|gun|gunu|saat|dakika|sira|no)$/.test(x));
+export const siraAdi = (ad: string) => sozler(ad).some((x) => /^(sira|sirasi|rank|no|n)$/.test(x));
+/** para, miktar: metin olsa da sayı olarak temizleniyor olabilir */
+export const tutarAdi = (ad: string) => sozler(ad).some((x) => /^(tutar|tutari|fiyat|fiyati|ucret|ucreti|bakiye|deger|degeri|miktar|miktari|kur|kuru|amount|price)/.test(x));

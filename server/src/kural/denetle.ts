@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { cocuklar, fnMi, icerir, kes, sabitMi, toplamMi } from '../ifade/agac';
 import { ac, bol, goster, katmanlar, ozgunYazim, yorumsuz, type Acilmis, type DegiskenTanimlari, type YerTutucu } from '../ifade/ac';
 import { ayristir, tersiMi, type Alan, type Degistirici, type Dugum, type Fn, type Kume, type KumeOge, type KumeTerim } from '../ifade/ayristir';
 import { Acilimlar, EN_COK_METIN, ifadeYerindekiler, yerineKoy, type Acilim } from '../ifade/dinamik';
@@ -12,6 +13,7 @@ import { adlar, AlanKullanimi } from './alanlar';
 import { baglam, disIslecler, ondalikVirgul, yuzdeBicimi } from './gizli';
 import { COZULEMEDI, DINAMIK, KURAL } from './katalog';
 import { ModelGrafi } from './model';
+import { ayGeri, DOGRU_EKSI, parametreKurallari, sabitDegerler, stokMu, yildizli } from './parametre';
 
 export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, rangeHesap: 3, aggrNesne: 3, buyukTablo: 100_000, metinSatir: 1_000_000, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
 export const VARSAYILAN_AYAR: DenetimAyari = { kapali: ['D11'], onem: {}, fayda: {}, kolaylik: {}, limit: VARSAYILAN_LIMIT };
@@ -124,17 +126,6 @@ export const karariAnahtari = (nesneId: string | null, b: { kural: string; anaht
 const kucult = (x: string) => x.toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
 const say = (n: number) => n.toLocaleString('tr-TR');
 
-const cocuklar = (d: Dugum): Dugum[] => (d.k === 'fn' || d.k === 'liste' ? d.a : d.k === 'iki' ? [d.l, d.r] : d.k === 'tek' || d.k === 'kumeli' ? [d.x] : []);
-const toplamMi = (d: Dugum): d is Fn => d.k === 'fn' && F.TOPLAM.has(d.ad);
-const fnMi = <A extends string>(d: Dugum, ad: A): d is Fn & { ad: A } => d.k === 'fn' && d.ad === ad;
-const sabitMi = (d: Dugum): boolean => d.k === 'sayi' || d.k === 'metin' || (d.k === 'tek' && sabitMi(d.x)) || (d.k === 'fn' && (d.ad === 'null' || F.RENK.has(d.ad) || (d.ad === 'dual' && d.a.every(sabitMi))) && d.a.every(sabitMi)) || (d.k === 'fn' && !d.a.length && !F.TOPLAM.has(d.ad) && /^(light|dark)?(red|green|blue|gray|cyan|magenta|yellow|black|white|brown)$/.test(d.ad));
-function icerir(d: Dugum, f: (x: Dugum) => boolean): boolean {
-  return f(d) || cocuklar(d).some((c) => icerir(c, f));
-}
-function kes(x: string, n = 60) {
-  const t = x.replace(/\s+/g, ' ').trim();
-  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
-}
 
 /** Satır ve farklı değer sayısı girmez: veri arttıkça işaret düşmesin */
 const alanOzelligi = (f: ModelAlani): Record<string, string> => ({
@@ -486,7 +477,8 @@ class Denetim {
   // ---------- alanlar ----------
   /** x bir alan değil de değişken adı mı */
   private degiskenAdi(x: Alan): boolean {
-    return x.q === 'ad' && !this.model?.var(x.ad) && this.tanimlar.has(x.ad);
+    // $2: çağrıda verilmeyen parametre (K16), alan değil
+    return x.q === 'ad' && (/^\$[1-9]$/.test(x.ad) || (!this.model?.var(x.ad) && this.tanimlar.has(x.ad)));
   }
   /** Set analysis dışındaki alanlar. toplamDisi: iç toplamların ve Aggr'ın içine girmez. */
   private alanlar(d: Dugum, toplamDisi = false): Alan[] {
@@ -545,6 +537,7 @@ class Denetim {
       const virgullu = this.ondalikDegisken(i);
       this.parantezsizDegisken(i);
       this.fazlaParametre(i);
+      this.eksikParametre(i);
       const engine = virgullu ? undefined : this.ic.sozdizimi?.[h.metin];
       let hata: AyristirmaHatasi | undefined;
       try {
@@ -663,7 +656,7 @@ class Denetim {
     if (kok.k === 'bos') return;
     const ozgun = goster(metin, yt);
     // değişken '': metnin parçaları özgün yazımla eşleşmez, ozgunYazim bilinmiyor der
-    const acik: Acilmis = { ozgun, metin, yt, parcalar: [{ s: 0, e: metin.length, os: 0, oe: ozgun.length, degisken: '' }], degiskenler: i.acik.degiskenler, tanimsiz: [], fazla: [] };
+    const acik: Acilmis = { ozgun, metin, yt, parcalar: [{ s: 0, e: metin.length, os: 0, oe: ozgun.length, degisken: '' }], degiskenler: i.acik.degiskenler, tanimsiz: [], fazla: [], eksik: [] };
     const alt: Ifade = { ...i, acik, kok, norm: '', anlam: '', birebir: ozgun };
     alt.norm = this.n(kok, alt);
     alt.anlam = this.anlam(kok, alt);
@@ -765,6 +758,7 @@ class Denetim {
   private altIfade(metin: string, i: Ifade, ham: string) {
     const acik = ac(metin, this.tanimlar);
     acik.degiskenler.forEach((v) => this.kullanilanDegisken.add(v));
+    this.eksikParametre({ ...i, acik });
     let kok: Dugum;
     try {
       kok = ayristir(acik.metin);
@@ -831,6 +825,7 @@ class Denetim {
   private gez(d: Dugum, i: Ifade, c: Ctx): void {
     if (d.k === 'kumeli') this.kumeKurallari(d.kume, i, c);
     if (d.k === 'iki') this.islecKurallari(d, i);
+    if (d.k === 'iki' || d.k === 'fn') this.parametreler(d, i, c);
     if (d.k === 'fn') {
       if (d.kume) this.kumeKurallari(d.kume, i, c, d);
       this.fonksiyonKurallari(d, i, c);
@@ -931,7 +926,8 @@ class Denetim {
     let oneri: string | undefined;
     if (m.k === 'fn') degerler = m.a.slice(1);
     else if (m.k === 'iki') degerler = [m.r];
-    const joker = m.k === 'iki' || (m.k === 'fn' && m.ad.startsWith('wild'));
+    // Match içindeki yıldız da joker niyetiyle yazılmıştır (K4)
+    const joker = m.k === 'iki' || (m.k === 'fn' && (m.ad.startsWith('wild') || degerler.some((x) => x.k === 'metin' && yildizli(x.v))));
     if (alanlar.length === 1 && degerler.length && degerler.every((x) => x.k === 'metin' || x.k === 'sayi')) {
       const v = degerler.map((x) => (x.k === 'metin' ? (joker && /[*?]/.test(x.v) ? `"${x.v}"` : metinYaz(x.v)) : this.duz(x, i)));
       oneri = `{<${alanYaz(alanlar[0])}*={${v.join(',')}}>}`;
@@ -1818,6 +1814,7 @@ class Denetim {
     // doğru = -1. İki karşılaştırmanın çarpımı yeniden artı olur
     const bul = (x: Dugum): Dugum[] => {
       if (x.k === 'tek') return x.op === 'not' && this.satirAlani(x) ? [x] : [];
+      if (x.k === 'fn') return DOGRU_EKSI.has(x.ad) && this.satirAlani(x) ? [x] : [];
       if (x.k !== 'iki') return [];
       if (KARSILASTIRMA.has(x.op)) return this.satirAlani(x) ? [x] : [];
       if (x.op === '*' && (eksiBir(x.l) || eksiBir(x.r))) return [];
@@ -1827,6 +1824,10 @@ class Denetim {
     };
     const k = bul(arg)[0];
     if (!k) return;
+    if (k.k === 'fn') {
+      this.bulgu('K7', i, d, `${k.ozgunAd} doğru olunca 1 değil -1 verir; toplam eksi çıkar.`, { oneri: `-${this.duz(d, i)}` });
+      return;
+    }
     const kalan = arg.k === 'iki' && arg.op === '*' ? (arg.l === k ? arg.r : arg.r === k ? arg.l : undefined) : undefined;
     const eger: Fn | undefined = kalan && { k: 'fn', ad: 'if', ozgunAd: 'If', a: [k, kalan], s: arg.s, e: arg.e };
     this.bulgu('H8', i, d, `${kes(this.kaynak(k, i))} doğru olunca -1 değerini alır; toplam eksi çıkar.`, {
@@ -1894,6 +1895,65 @@ class Denetim {
       const yer = i.acik.parcalar.find((p) => p.degisken === x.ad && i.acik.ozgun.slice(p.os, p.oe) === x.ham) ?? { s: 0, e: i.acik.metin.length };
       this.bulgu('H11', i, yer, `${kes(x.ham)} ${x.verilen} parametre gönderiyor, ${x.ad} ${x.beklenen ? `yalnız ${x.beklenen} parametre kullanıyor; kalanı` : 'hiç parametre kullanmıyor; hepsi'} sessizce düşüyor.`, { kimlik: `h11|${x.ham}`, ...this.parametreOnerisi(x, i) });
     }
+  }
+
+  /** K16: $(vDonem('Açık')), tanımda $2 de var. Açılmayan $2 ifadede yazı olarak kalır */
+  private eksikParametre(i: Ifade) {
+    for (const x of i.acik.eksik) {
+      const yer = i.acik.parcalar.find((p) => p.degisken === x.ad && i.acik.ozgun.slice(p.os, p.oe) === x.ham) ?? { s: 0, e: i.acik.metin.length };
+      const l = x.eksik.map((n) => `$${n}`).join(', ');
+      this.bulgu('K16', i, yer, `${kes(x.ham)} ${x.verilen ? `${x.verilen} parametre` : 'parametre'} ${x.verilen ? 'gönderiyor' : 'göndermiyor'}, ${x.ad} tanımında ${l} de var. ${l} boş kalmaz, ifadede yazı olarak durur.`, {
+        kimlik: `k16|${x.ham}`,
+        oneriYok: `${l} yerine hangi değerin geleceği ifadeden anlaşılmıyor. Değeri çağrıya ekle ya da ${l} parçasını ${x.ad} tanımından çıkar.`,
+      });
+    }
+  }
+
+  private readonly listeler = new Map<HamNesne, string[][]>();
+  /** Nesnenin boyutlarındaki ValueList değerleri; değeri bilinmeyen liste varsa boş döner */
+  private boyutListeleri(n: HamNesne): string[][] {
+    const var_ = this.listeler.get(n);
+    if (var_) return var_;
+    const out: string[][] = [];
+    let belirsiz = false;
+    const gez = (x: Dugum): void => {
+      if (!fnMi(x, 'valuelist')) return cocuklar(x).forEach(gez);
+      const l = sabitDegerler(x);
+      if (l) out.push(l);
+      else belirsiz = true;
+    };
+    for (const h of n.ifadeler.filter((x) => x.yer === 'Boyut')) {
+      try {
+        gez(ayristir(ac(h.metin, this.tanimlar).metin));
+      } catch {
+        belirsiz = true;
+      }
+    }
+    const l = belirsiz ? [] : out;
+    this.listeler.set(n, l);
+    return l;
+  }
+  /** K1-K6, K8, K9, K11-K15 */
+  private parametreler(d: Fn | Extract<Dugum, { k: 'iki' }>, i: Ifade, c: Ctx) {
+    const n = i.nesne;
+    parametreKurallari(d, {
+      model: this.model,
+      boyutta: i.yer === 'Boyut',
+      // $(=…) ve Aggr içinde nesnenin satırları ve ölçüleri yoktur
+      satirda: n.hiperkup && SATIRLI.has(i.yer) && !c.tekSefer && !c.aggr,
+      boyutlar: () => this.boyutAlanlari(n),
+      listeler: () => this.boyutListeleri(n),
+      olcu: () => Math.max(n.kolon - n.boyutlar.length, n.ifadeler.filter((x) => x.yer === 'Ölçü').length, ...n.ifadeler.map((x) => Number(/^Ölçü (\d+)/.exec(x.konum ?? '')?.[1] ?? 0))),
+      stok: () => stokMu([...this.alanlar(i.kok).map((x) => x.ad), i.etiket ?? '', n.baslik]),
+      alanlar: (x) => this.alanlar(x, true),
+      hepsi: (x) => this.alanlar(x),
+      degiskenden: (x) => this.degiskenden(i, x),
+      duz: (x) => this.duz(x, i),
+      kaynak: (x) => this.kaynak(x, i),
+      degistir: (x, l) => this.degistir(x, i, l),
+      adi: (x, yeni) => ({ s: this.adYeri(x, i), e: this.adYeri(x, i) + x.ozgunAd.length, yeni }),
+      bulgu: (k, x, aciklama, ek) => this.bulgu(k, i, x, aciklama, ek),
+    });
   }
 
   /** I4, I5 */
@@ -2374,7 +2434,18 @@ class Denetim {
     const h = this.tekHesap(d, d.ogeler[0], i);
     if (!h) return;
     this.tekSecimDegeri(d, h, i);
+    this.aySonu(d, h, i, f);
     if (d.op === '=' && this.oncekiDonemMi(d.alan, h.k)) this.oncekiDonem(d, h.k, t, i, c, f);
+  }
+
+  /** K10: {<Tarih={'$(=Date(AddMonths(Max(Tarih),-1)))'}>}, yalnız bakiye ve stok gibi dönem sonu değeri toplanırken */
+  private aySonu(d: Degistirici, { y, k }: { y: YerTutucu; k: Dugum }, i: Ifade, f?: Fn) {
+    const a = ayGeri(k);
+    if (!a || !stokMu([...this.alanlar(f ?? i.kok).map((x) => x.ad), i.etiket ?? '', i.nesne.baslik])) return;
+    const o = { yt: ac(y.ifade!, this.tanimlar).yt };
+    this.bulgu('K10', i, d, `${kes(yaz(a.x, o))} ayın aynı gününe gider: 30 Haziran’dan 30 Mayıs’a. Bir önceki ayın son günü 31 Mayıs ise bakiyesi alınmaz.`, {
+      ...tekOneri(`{<${alanYaz(d.alan)}${d.op}{'$(=Date(Floor(MonthEnd(${yaz(a.tarih, o)}, -${a.ay}))))'}>}`, 'Varsayım: istenen, önceki ayın son günü. Ay ortasındaki bir gün geçen ayın aynı günüyle karşılaştırılıyorsa bugünkü yazım doğrudur.'),
+    });
   }
 
   /** E15: {<Yil={$(=Only(Yil))}>} */

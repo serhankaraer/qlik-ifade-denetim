@@ -34,6 +34,8 @@ export interface Acilmis {
   tanimsiz: string[];
   /** çağrıda tanımın kullandığından ($1, $2…) çok parametre var */
   fazla: { ad: string; verilen: number; beklenen: number; ham: string }[];
+  /** tanımdaki $2 gibi parametrelerden çağrıda verilmeyenler; Qlik bunları açmaz, yazı olarak bırakır */
+  eksik: { ad: string; verilen: number; eksik: number[]; ham: string }[];
   /** iç içe değişken zinciri: ['v1','v2'] (2 ve daha derinse) */
   zincir?: string[];
 }
@@ -92,7 +94,7 @@ export function yorumsuz(x: string, desen = PARCALAR): string {
 /** Değişkenleri ($(v), $(v(a,b))) metin olarak açar; hesaplanan genişletmelerin yerine yer tutucu koyar. Açıklamalar atılır. */
 export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
   const kucuk = new Map([...tanimlar.keys()].map((k) => [k.toLowerCase(), k]));
-  const r: Acilmis = { ozgun: yorumsuz(ozgun), metin: '', yt: [], parcalar: [], degiskenler: [], tanimsiz: [], fazla: [] };
+  const r: Acilmis = { ozgun: yorumsuz(ozgun), metin: '', yt: [], parcalar: [], degiskenler: [], tanimsiz: [], fazla: [], eksik: [] };
   const koy = (y: YerTutucu) => `${YT_BAS}${r.yt.push(y) - 1}${YT_SON}`;
 
   const cevir = (x: string, yol: string[], parca?: (metin: string, s: number, e: number, degisken?: string) => void): string => {
@@ -147,7 +149,10 @@ export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
       const verilen = arg.map((a) => a !== '').lastIndexOf(true) + 1;
       const beklenen = Math.max(0, ...[...tanim.matchAll(/\$([1-9])/g)].map((y) => Number(y[1])));
       if (verilen > beklenen && !r.fazla.some((y) => y.ham === ham)) r.fazla.push({ ad: gercek, verilen, beklenen, ham });
-      tanim = tanim.replace(/\$([1-9])/g, (_, n) => arg[Number(n) - 1] ?? '');
+      const eksik = [...new Set([...tanim.matchAll(/\$([1-9])/g)].map((y) => Number(y[1])))].filter((n) => n > arg.length).sort();
+      // ReplaceRegEx(X,'(..)','$1') içindeki $1 parametre değildir
+      if (eksik.length && (arg.length || !/regex/i.test(tanim)) && !r.eksik.some((y) => y.ham === ham)) r.eksik.push({ ad: gercek, verilen: arg.length, eksik, ham });
+      tanim = tanim.replace(/\$([1-9])/g, (m, n) => arg[Number(n) - 1] ?? m);
       if (!tanim.trim()) ekle(koy({ tur: 'bos', ad: gercek, ham }), k, i, gercek);
       else if (tanim.trimStart().startsWith('=')) ekle(koy({ tur: 'degisken', ad: gercek, ifade: tanim.trimStart().slice(1), ham }), k, i, gercek);
       else ekle(cevir(tanim, yeniYol), k, i, gercek);
@@ -223,7 +228,7 @@ export function katmanlar(ozgun: string, tanimlar: DegiskenTanimlari): Katmanlar
       const d = (ad[yol.length] ??= []);
       if (!d.includes(v)) d.push(v);
       const arg = m?.[2] !== undefined ? bol(m[2]).map((a) => a.trim()) : [];
-      const dolu = tanim.replace(/\$([1-9])/g, (_, n) => arg[Number(n) - 1] ?? '');
+      const dolu = tanim.replace(/\$([1-9])/g, (m, n) => arg[Number(n) - 1] ?? m);
       out += dolu.startsWith('=') ? `$(${cevir(dolu, [...yol, v], en)})` : cevir(dolu, [...yol, v], en);
     }
   };

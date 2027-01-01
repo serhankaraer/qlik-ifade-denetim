@@ -1,6 +1,6 @@
 # qlik-ifade-denetim
 
-Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 101 kuralla denetler.
+Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 117 kuralla denetler.
 Her bulguda sorunlu parça, etkisi ve yapılacak iş yazar. Bulgular nesne, kural ve "modele taşınacak iş" bazında listelenir.
 Uygulama yalnız okur; Qlik'te hiçbir şeyi değiştirmez.
 
@@ -153,7 +153,7 @@ Gerçek Qlik'e bağlı ortamda giriş zorunludur. Kullanıcı AD adı ve şifres
 
 ## Veri modeli
 
-Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` adresinden okunur. Bu yol çalışmazsa D1'in tablolar arası kontrolü, B6, C9, D7-D9, D11, D15, E1, E9, E13, J1-J10 ve H1'in alan kontrolü çalışmaz; ekranda app'in üstünde yazar.
+Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` adresinden okunur. Bu yol çalışmazsa D1'in tablolar arası kontrolü, B6, C9, D7-D9, D11, D15, E1, E9, E13, J1-J10, K3 ve H1'in alan kontrolü çalışmaz; ekranda app'in üstünde yazar.
 `qlik.modelOkuma`: `metadata` (varsayılan), `veriyle` (metadata okunamazsa app **veriyle** açılır; sunucuya yük bindirir), `kapali`.
 
 ## Ekran
@@ -262,6 +262,18 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **D16:** `Sum`, `Avg`, `Median`, `Min` ve `Max` içinde sabitle çarpma ya da bölme. Sabit; sayı, tek değer veren `$(=…)` ya da sayı tutan değişkendir. `Sum(X+1)`, `Sum(100/X)`, `Count`, koşul içindeki sayılar ve `Min`/`Max` içinde eksi sayı ya da değişken yazılmaz. Önemi Bilgi'dir, hız farkı ölçülmedi.
 
 - J1-J3 app'teki bütün nesneleri görmeyi gerektirir; tek nesne bile okunamazsa çalışmaz.
+
+**Yanlış kullanılan parametreler, K1-K16 (1.17):**
+
+Hata vermeden yanlış rakam üreten parametreler. Hepsi Qlik belgesine dayanır, gerçek Engine'de ölçülmedi. K10 Uyarı, ötekiler Kritik. Yazımdan kesin anlaşılmayan durum yazılmaz:
+
+- **K1** yalnız 0 ya da boş metin sayıldığında, **K2** yalnız sıra olamayacak değerde yazılır; `Max(X,2)`, değişken ve sıra numarası tutan alan (`Sira`, `No`) yazılmaz.
+- **K3** yalnız modelin sayısal değil dediği alanda ve yedek değer de metinse. `Alt(Kod,0)` yazılmaz.
+- **K4** yıldız metnin başında ya da sonundaysa. **K5** yalnız 2, 3 ve 4; boyutta ve saat, gün, süre, yaş gibi aralığa bölünen değerlerde yazılmaz.
+- **K6** yalnız saat taşıdığı bilinen alanda ve oranlarda; 0 ile karşılaştırma yazılmaz. **K9** adı dönem sonu anlatan alanda yazılmaz.
+- **K8** `Age` için alan adına bakar (doğum, başlangıç, açılış, giriş). **K10** yalnız alan, ölçü ya da nesne adında bakiye veya stok geçiyorsa.
+- **K12** yalnız tek sözcükte; sayıya çevrilen ya da adı tutar anlatan alanda yazılmaz. **K14** yalnız ölçü sayısını aşan numarada. **K15** yalnız değerler farklıysa; yalnız sırası farklı liste yazılmaz.
+- **K16:** çağrıda verilmeyen `$2`, Qlik'te olduğu gibi açılmış ifadede de yazı olarak görünür.
 
 **Önbellek ve benzer ifadeler (10M satır, Engine 12.2386.21):**
 
