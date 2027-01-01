@@ -24,7 +24,6 @@ export function useAcilir(genislik: number, dep?: unknown) {
     const yukari = alt < 260 && ust > alt;
     const width = Math.min(Math.max(genislik, r.width), window.innerWidth - 8);
     setPos({ width, left: Math.max(4, Math.min(r.left, window.innerWidth - width - 8)), maxHeight: Math.min(EN_COK, yukari ? ust : alt), ...(yukari ? { bottom: window.innerHeight - r.top + 2 } : { top: r.bottom + 2 }) });
-    // ilk seçimde üstte seçimler çubuğu açılır, düğme aşağı kayar
   }, [open, genislik, dep]);
   useEffect(() => {
     if (!open) return;
@@ -61,20 +60,25 @@ export const Degerler = ({ l, sec }: { l: Deger[]; sec: (v: string) => void }) =
   ));
 
 /** Alanın bütün değerleri: arama, temizle, liste */
-export function DegerListesi({ l, sec, temizle }: { l: Deger[]; sec: (v: string) => void; temizle: () => void }) {
+export function DegerListesi({ l, sec, temizle, baslik }: { l: Deger[]; sec: (v: string) => void; temizle: () => void; /** pencerede alanın adı */ baslik?: React.ReactNode }) {
   const [q, setQ] = useState('');
-  // sıra açılıştaki duruma göredir: tıklanan değer imlecin altından kaçmasın, renkler hemen değişir
-  const [sira] = useState(() => new Map(l.map((d, i) => [d.deger, i])));
-  const yer = (d: Deger) => sira.get(d.deger) ?? sira.size;
+  // imleç listedeyken sıra değişmez: tıklanan değer altından kaçmasın. Renkler hemen, sıra imleç çıkınca değişir
+  const icinde = useRef(false);
+  const sira = useRef(new Map<string, number>());
+  const [, yenile] = useState(0);
+  if (!icinde.current || !sira.current.size) sira.current = new Map(l.map((d, i) => [d.deger, i]));
+  const yer = (d: Deger) => sira.current.get(d.deger) ?? sira.current.size;
   const secili = l.filter((d) => d.durum === 'secili').length;
   const uyan = l.filter((d) => kucuk(d.ad).includes(kucuk(q.trim()))).sort((a, b) => yer(a) - yer(b));
+  const ara = l.length > ARAMA_ESIGI && <input type="search" autoFocus={!baslik} placeholder="Ara…" aria-label="Değer ara" value={q} onChange={(e) => setQ(e.target.value)} />;
   return (
     <>
       <div className="msel-head">
-        {l.length > ARAMA_ESIGI ? <input type="search" autoFocus placeholder="Ara…" value={q} onChange={(e) => setQ(e.target.value)} /> : <span className="muted small">{secili ? `${secili} seçili` : `${l.length} değer`}</span>}
+        {baslik ?? (ara || <span className="muted small">{secili ? `${secili} seçili` : `${l.length} değer`}</span>)}
         <button type="button" className="link small" disabled={!secili} onClick={temizle}>temizle</button>
       </div>
-      <div className="msel-list">
+      {baslik && ara && <div className="msel-head">{ara}</div>}
+      <div className="msel-list" onPointerEnter={() => (icinde.current = true)} onPointerLeave={() => ((icinde.current = false), yenile((x) => x + 1))}>
         <Degerler l={uyan} sec={sec} />
         {!uyan.length && <div className="muted small pad">Değer yok</div>}
       </div>

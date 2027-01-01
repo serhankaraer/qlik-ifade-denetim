@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { alanBazinda, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifDegerleri, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
 import { dizinAppleri, dizinKurallari, dizinSay, dizinSirala, dizinSuz } from '../src/indeks';
 import { BOS_SECIM, degerler, degerSec, secimSayilari, type Kapsam, type Secim } from '../src/secim';
+import { boyutla, sigdir } from '../src/components/SuzgecPenceresi';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -71,6 +72,14 @@ describe('süzgeç ve gruplama', () => {
   });
   it('her sınıflandırma değerinin açıklaması var', () => {
     for (const x of SINIF_ALANLARI) expect(Object.keys(SINIF_BILGI[x].degerler)).toEqual(sinifDegerleri(x));
+  });
+  it('süzgeç penceresi: karşı kenar sabit, en küçük boyut, ekrandan taşmaz', () => {
+    const y = { x: 100, y: 100, w: 600, h: 400 };
+    expect(boyutla(y, 'nw', 50, -30)).toEqual({ x: 150, y: 70, w: 550, h: 430 });
+    expect(boyutla(y, 'w', 900, 0)).toMatchObject({ x: 440, w: 260 });
+    expect(boyutla(y, 'se', -900, 20)).toEqual({ x: 100, y: 100, w: 260, h: 420 });
+    expect(sigdir({ x: 1200, y: -50, w: 600, h: 400 }, 1000, 700)).toEqual({ x: 396, y: 4, w: 600, h: 400 });
+    expect(sigdir(y, 390, 300)).toEqual({ x: 4, y: 4, w: 382, h: 292 });
   });
   describe('çağrışımlı seçim', () => {
     const appler = [{ id: 'a', ad: 'A', stream: 'X' }, { id: 'c', ad: 'C', stream: 'Y' }, { id: 'd', ad: 'D', stream: 'Z' }] as AppOzet[];

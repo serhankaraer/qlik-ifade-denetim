@@ -7,7 +7,7 @@ import { BulguDetay } from './components/BulguDetay';
 import { KuralRehberi, SINIF_BOLUMU } from './components/KuralRehberi';
 import { IfadeDene } from './components/IfadeDene';
 import { Login } from './components/Login';
-import { SecimCubugu, Suzgecler } from './components/SecimCubugu';
+import { SecimCubugu } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
 import { BOS_SECIM, secimSayilari, type Kapsam, type Secim } from './secim';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, zaman } from './suz';
@@ -202,7 +202,6 @@ export default function App() {
             <b>{me.ortamlar[0]?.ad}</b>
           )}
         </label>
-        {liste && !lay.max && <Suzgecler {...suzgecler} onRehber={() => setRehber(SINIF_BOLUMU)} />}
         <div className="spacer" />
         <div className="updated">
           {t && (
@@ -225,7 +224,7 @@ export default function App() {
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
-      {liste && <SecimCubugu {...suzgecler} dugme={lay.max && <Suzgecler {...suzgecler} onRehber={() => setRehber(SINIF_BOLUMU)} />} />}
+      {liste && <SecimCubugu {...suzgecler} onRehber={() => setRehber(SINIF_BOLUMU)} />}
       <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />

@@ -1,11 +1,12 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ALANLAR, alanSecimi, alanYaz, BOS_SECIM, degerler, degerSec, type AlanId, type Deger, type Kapsam, type Secim } from '../secim';
-import { kucuk, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifAdi, sinifMi, type SinifAlani } from '../suz';
-import type { Kural, Onem } from '../tipler';
+import { kucuk, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifAdi, type SinifAlani } from '../suz';
+import type { Kural } from '../tipler';
 import { kisaAd } from './AppGorunum';
-import { DegerKutusu, Degerler, DegerListesi, useAcilir } from './DegerListesi';
+import { DegerKutusu, DegerListesi } from './DegerListesi';
 import { SinifAciklamasi } from './SinifAciklamasi';
+import { SuzgecPenceresi } from './SuzgecPenceresi';
 
 interface Props {
   secim: Secim;
@@ -29,7 +30,7 @@ interface Alan {
 }
 
 const sinifAlani = (id: AlanId): id is SinifAlani => (SINIF_ALANLARI as string[]).includes(id);
-/** Bütün alanlar değerleriyle; seçimler çubuğu ve Süzgeçler düğmesi bunları kullanır */
+/** Bütün alanlar değerleriyle; seçimler çubuğu ve Süzgeçler penceresi bunları kullanır */
 function alanlar({ secim, setSecim, kapsam, kural, evren, sayilar }: Props): Alan[] {
   const ad = (id: AlanId, v: string) => (sinifAlani(id) ? sinifAdi(id, v) : id === 'kural' && kural.has(v) ? `${v} ${kisaAd(kural.get(v))}` : v);
   return ALANLAR.map((a) => {
@@ -39,13 +40,15 @@ function alanlar({ secim, setSecim, kapsam, kural, evren, sayilar }: Props): Ala
   });
 }
 
-/** Üst çubuğun altında, uygulanmış bütün seçimler; seçim yokken yer tutmaz */
-export function SecimCubugu({ dugme, ...p }: Props & { /** tam ekranda üst çubuk yok: Süzgeçler düğmesi burada durur */ dugme?: React.ReactNode }) {
+/** Üst çubuğun altında hep durur: başta Süzgeçler düğmesi, yanında uygulanmış bütün seçimler */
+export function SecimCubugu({ onRehber, ...p }: Props & { /** kural rehberinin sınıflandırma bölümü */ onRehber: () => void }) {
   const { secim, setSecim, kapsam } = p;
   const { suz, f } = secim;
+  const [pencere, setPencere] = useState(false);
   // son değer kaldırılınca açık liste kapanmasın, yerine başkası seçilebilsin
   const [acik, setAcik] = useState('');
-  const gorunen = alanlar(p).filter((a) => a.secili.length || a.id === acik);
+  const l = alanlar(p);
+  const gorunen = l.filter((a) => a.secili.length || a.id === acik);
   // listesi olmayanlar: aramalar ve işaret kutuları
   const q = (x: string) => x.trim() && `"${x.trim()}"`;
   const yazili = [
@@ -55,12 +58,13 @@ export function SecimCubugu({ dugme, ...p }: Props & { /** tam ekranda üst çub
     { ad: 'Bilinçliler', yazi: kapsam.sonuc && f.onayliHaric && 'onaylılar hariç', kaldir: () => setSecim({ ...secim, f: { ...f, onayliHaric: false } }) },
   ].filter((x) => x.yazi);
   const secimVar = !!gorunen.length || !!yazili.length;
-  if (!secimVar && !dugme) return null;
   const carpi = (ad: string, kaldir: () => void) => <button className="secim-x" title={`${ad} seçimini kaldır`} aria-label={`${ad} seçimini kaldır`} onClick={kaldir}>×</button>;
+  const temizle = secimVar && <button className="link" onClick={() => setSecim({ ...BOS_SECIM, suz: { ...BOS_SECIM.suz, sira: suz.sira } })}>Tümünü temizle</button>;
   return (
     <div className="secimler" role="group" aria-label="Seçimler">
-      {dugme}
+      <button className={`suzgec-dugme ${pencere ? 'on' : ''}`} aria-haspopup="dialog" aria-expanded={pencere} title="Süzülebilen bütün alanlar" onClick={() => setPencere(!pencere)}>Süzgeçler</button>
       <div className="secim-liste">
+        {!secimVar && <span className="muted">Seçim yok</span>}
         {gorunen.map((a) => (
           <span key={a.id} className="secim">
             <DegerKutusu ad={a.ad} l={a.degerler} sec={a.sec} temizle={a.temizle} genislik={a.id === 'kural' ? 440 : undefined} yazi={<><b>{a.ad}:</b> {a.yazi}</>} onAcik={(x) => setAcik((y) => (x ? a.id : y === a.id ? '' : y))} />
@@ -74,80 +78,50 @@ export function SecimCubugu({ dugme, ...p }: Props & { /** tam ekranda üst çub
           </span>
         ))}
       </div>
-      {secimVar && <button className="link" onClick={() => setSecim({ ...BOS_SECIM, suz: { ...BOS_SECIM.suz, sira: suz.sira } })}>Tümünü temizle</button>}
+      {temizle}
+      {pencere && createPortal(<SuzgecPenceresi baslik={temizle} onKapat={() => setPencere(false)}><Alanlar {...p} l={l} onRehber={onRehber} /></SuzgecPenceresi>, document.body)}
     </div>
   );
 }
 
-/** Üst çubukta hep duran düğme: süzülebilen bütün alanlar tek listede, alana tıklanınca değerleri */
-export function Suzgecler({ onRehber, ...p }: Props & { /** kural rehberinin sınıflandırma bölümü */ onRehber: () => void }) {
-  const { secim, setSecim, kapsam } = p;
+/** Pencerenin içi: süzülebilen bütün alanlar yan yana liste kutularında */
+function Alanlar({ l, secim, setSecim, kapsam, onRehber }: Props & { l: Alan[]; onRehber: () => void }) {
   const { f } = secim;
-  const { open, setOpen, pos, btn, pop } = useAcilir(470);
-  const [secili, setSecili] = useState('');
   const [q, setQ] = useState('');
   /** açıklaması görünen sınıflandırma */
   const [bilgi, setBilgi] = useState('');
-  const l = open ? alanlar(p) : [];
-  const alan = l.find((a) => a.id === secili);
   const ara = (x: string) => kucuk(x).includes(kucuk(q.trim()));
-  const uyan = l.filter((a) => [a.ad, a.bolum, ...(sinifAlani(a.id) ? a.degerler.map((d) => d.ad) : [])].some(ara));
+  const uyan = l.filter((a) => ara(a.ad) || ara(a.bolum));
   const isaretler = [
     { ad: 'Yalnız onay bekleyenler', deger: f.bekleyen, degis: (v: boolean) => setSecim({ ...secim, f: { ...f, bekleyen: v } }) },
     ...(kapsam.sonuc ? [{ ad: 'Onaylı bilinçliler hariç', deger: f.onayliHaric, degis: (v: boolean) => setSecim({ ...secim, f: { ...f, onayliHaric: v } }) }] : []),
-  ].filter((x) => ara(x.ad));
-  /** sınıflandırma değerleri tek satırda; ayrıştırılamadı ve dinamik ifade önem değildir, ayrı satırdadır */
-  const satirlar = (a: Alan) => {
-    const sinif = (d: Deger) => a.id === 'onem' && sinifMi(d.deger as Onem);
-    return [{ ad: a.ad, l: a.degerler.filter((d) => !sinif(d)) }, { ad: 'İfade sınıfı', l: a.degerler.filter(sinif) }].filter((x) => x.l.length);
-  };
+  ].filter((x) => ara(x.ad) || ara('Bilinçliler'));
   return (
     <>
-      <button ref={btn} aria-haspopup="true" aria-expanded={open} title="Süzülebilen bütün alanlar" onClick={() => (setSecili(''), setQ(''), setBilgi(''), setOpen(!open))}>Süzgeçler ▾</button>
-      {open &&
-        createPortal(
-          <div ref={pop} className="msel-pop suzgecler" style={pos} role="group" aria-label="Süzgeçler">
-            {alan ? (
-              <>
-                <button className="geri" onClick={() => setSecili('')}>‹ Alanlar <b>{alan.ad}</b></button>
-                <DegerListesi key={alan.id} l={alan.degerler} sec={alan.sec} temizle={alan.temizle} />
-              </>
-            ) : (
-              <>
-                <div className="msel-head"><input type="search" autoFocus placeholder="Alan ara…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-                <div className="msel-list">
-                  {[...new Set(uyan.map((a) => a.bolum))].map((b) => (
-                    <div key={b}>
-                      <div className="msel-group">{b}</div>
-                      {uyan.filter((a) => a.bolum === b).map((a) => sinifAlani(a.id) ? satirlar(a).map((x) => (
-                        <Fragment key={x.ad}>
-                          <div className="satir">
-                            <span>{x.ad}{x.ad === a.ad && <button className="bilgi" aria-expanded={bilgi === a.id} aria-label={`${a.ad} ne demek?`} title={SINIF_BILGI[a.id as SinifAlani].soru} onClick={() => setBilgi(bilgi === a.id ? '' : a.id)}>ⓘ</button>}</span>
-                            <Degerler l={x.l} sec={a.sec} />
-                          </div>
-                          {bilgi === a.id && x.ad === a.ad && <div className="sinif-aciklama small"><SinifAciklamasi a={a.id as SinifAlani} /><button className="link" onClick={() => (setOpen(false), onRehber())}>Hepsi kural rehberinde</button></div>}
-                        </Fragment>
-                      )) : (
-                        <button key={a.id} className={`alan ${a.secili.length ? 'on' : ''}`} onClick={() => setSecili(a.id)}>
-                          <span>{a.ad}</span>
-                          <i>{a.secili.length ? a.yazi : a.degerler.length}</i>›
-                        </button>
-                      ))}
-                    </div>
-                  ))}
-                  {!!isaretler.length && (
-                    <div>
-                      <div className="msel-group">Bilinçliler</div>
-                      {isaretler.map((x) => <label key={x.ad}><input type="checkbox" checked={x.deger} onChange={(e) => x.degis(e.target.checked)} /><span>{x.ad}</span></label>)}
-                    </div>
-                  )}
-                  {!uyan.length && !isaretler.length && <div className="muted small pad">Alan yok</div>}
-                </div>
-              </>
-            )}
-          </div>,
-          document.body,
-        )}
+      <input type="search" className="alan-ara" placeholder="Alan ara…" aria-label="Alan ara" value={q} onChange={(e) => setQ(e.target.value)} />
+      {['Sınıflandırma', 'Bulgular', "App'ler"].filter((b) => uyan.some((a) => a.bolum === b)).map((b) => (
+        <section key={b}>
+          <h4>{b}</h4>
+          <div className="kutu-izgara">
+            {uyan.filter((a) => a.bolum === b).map((a) => (
+              <div key={a.id} className={`liste-kutusu alan-${a.id}`} role="group" aria-label={a.ad}>
+                <DegerListesi
+                  l={a.degerler} sec={a.sec} temizle={a.temizle}
+                  baslik={<span className="kutu-ad"><b>{a.ad}</b>{sinifAlani(a.id) && <button className="bilgi" aria-expanded={bilgi === a.id} aria-label={`${a.ad} ne demek?`} title={SINIF_BILGI[a.id].soru} onClick={() => setBilgi(bilgi === a.id ? '' : a.id)}>ⓘ</button>} <span className="muted small">{a.secili.length > 1 ? a.yazi : a.degerler.length}</span></span>}
+                />
+                {bilgi === a.id && <div className="sinif-aciklama small"><SinifAciklamasi a={a.id as SinifAlani} /><button className="link" onClick={(e) => (e.currentTarget.blur(), onRehber())}>Hepsi kural rehberinde</button></div>}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+      {!!isaretler.length && (
+        <section>
+          <h4>Bilinçliler</h4>
+          {isaretler.map((x) => <label key={x.ad} className="chk"><input type="checkbox" checked={x.deger} onChange={(e) => x.degis(e.target.checked)} /> {x.ad}</label>)}
+        </section>
+      )}
+      {!uyan.length && !isaretler.length && <div className="muted small pad">Alan yok</div>}
     </>
   );
 }
