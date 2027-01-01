@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchKanit, type KuralBilgisi } from '../api';
-import { baytYaz, kanitGrupla, katYaz, ONEM_AD, sayiYaz, sinifMi, TUR_AD } from '../suz';
+import { baytYaz, FAYDA_AD, kanitGrupla, katYaz, KOLAYLIK_AD, ONEM_AD, SINIF_AD, SINIF_BILGI, sayiYaz, sinifMi, TUR_AD } from '../suz';
 import type { KanitDosyasi, KanitSatiri, Kural } from '../tipler';
 import { Onemli, Renkli } from './Parcalar';
+import { SinifRehberi } from './SinifAciklamasi';
+
+/** Kural yerine sınıflandırma bölümünü açar */
+export const SINIF_BOLUMU = 'siniflandirma';
 
 const ROL: Record<KanitSatiri['rol'], string> = { hatali: 'Hatalı yazım', dogru: 'Önerilen yazım', referans: 'Karşılaştırma' };
 const tarihYaz = (x: string) => /^\d{4}-\d\d-\d\d/.test(x) ? x.slice(0, 10).split('-').reverse().join('.') : x;
@@ -32,6 +36,7 @@ export function KuralRehberi({ bilgi, ilk, onKapat }: { bilgi: KuralBilgisi; ilk
   const ara = q.trim().toLocaleLowerCase('tr');
   const uyan = kurallar.filter((k) => (!yalniz || olculdu(k)) && (!ara || [k.id, k.ad, k.ornek, k.etki, d?.kurallar[k.id]?.aciklama].join(' ').toLocaleLowerCase('tr').includes(ara)));
   const l = uyan.filter((k) => !tur.length || tur.includes(k.tur));
+  const sinif = id === SINIF_BOLUMU;
   const k = kurallar.find((x) => x.id === id) ?? kurallar[0];
   return (
     <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && onKapat()}>
@@ -42,6 +47,7 @@ export function KuralRehberi({ bilgi, ilk, onKapat }: { bilgi: KuralBilgisi; ilk
         </div>
         <div className="rehber-ic">
           <div className="rehber-liste">
+            <button className={`sinif-bilgi ${sinif ? 'on' : ''}`} onClick={() => setId(SINIF_BOLUMU)}>Sınıflandırma: önem, etki, fayda, kolaylık, öncelik</button>
             <input type="search" placeholder="Kural ara" aria-label="Kural ara" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="onemler" role="group" aria-label="Kural türü">
               {(Object.keys(TUR_AD) as Kural['tur'][]).map((t) => (
@@ -55,7 +61,7 @@ export function KuralRehberi({ bilgi, ilk, onKapat }: { bilgi: KuralBilgisi; ilk
               {l.map((x, i) => (
                 <div key={x.id}>
                   {x.grup !== l[i - 1]?.grup && <h4>{x.grup}</h4>}
-                  <button ref={x.id === k.id ? secili : undefined} className={x.id === k.id ? 'on' : ''} onClick={() => setId(x.id)}>
+                  <button ref={x.id === id ? secili : undefined} className={x.id === id ? 'on' : ''} onClick={() => setId(x.id)}>
                     <Onemli o={bilgi.ayar.onem[x.id] ?? x.onem} kisa /> <span className="kod">{x.id}</span> <span>{x.ad}</span>
                   </button>
                 </div>
@@ -63,7 +69,7 @@ export function KuralRehberi({ bilgi, ilk, onKapat }: { bilgi: KuralBilgisi; ilk
               {!l.length && <p className="muted">Uyan kural yok.</p>}
             </div>
           </div>
-          <Bilgi key={k.id} k={k} d={d} bilgi={bilgi} />
+          {sinif ? <SinifRehberi /> : <Bilgi key={k.id} k={k} d={d} bilgi={bilgi} />}
         </div>
       </div>
     </div>
@@ -74,6 +80,8 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
   const x = d?.kurallar[k.id];
   const testler = kanitGrupla(d, k.id);
   const onem = bilgi.ayar.onem[k.id];
+  const fayda = bilgi.ayar.fayda[k.id] ?? k.fayda;
+  const kolaylik = bilgi.ayar.kolaylik[k.id] ?? k.kolaylik;
   return (
     <div className="kaydir details">
       <h3>{k.id} · {k.ad}</h3>
@@ -81,6 +89,7 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
         <Onemli o={onem ?? k.onem} /> <span className="muted">{TUR_AD[k.tur]} · {k.grup}{onem && onem !== k.onem ? ` · varsayılan önemi ${ONEM_AD[k.onem]}` : ''}</span>
         {bilgi.ayar.kapali.includes(k.id) && <span className="rozet">ayarlarda kapalı</span>}
       </p>
+      {fayda && kolaylik && <p className="muted">{SINIF_AD.fayda}: {FAYDA_AD[fayda]} ({SINIF_BILGI.fayda.degerler[fayda]}) · {SINIF_AD.kolaylik}: {KOLAYLIK_AD[kolaylik]} ({SINIF_BILGI.kolaylik.degerler[kolaylik]})</p>}
       {x?.aciklama && <><h4>Açıklama</h4>{x.aciklama.split(/\n{2,}/).map((p) => <p key={p}>{p}</p>)}</>}
       <h4>Örnek</h4>
       {x?.ornek?.yanlis || x?.ornek?.dogru ? (

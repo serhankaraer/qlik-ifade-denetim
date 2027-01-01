@@ -476,10 +476,11 @@ function aramaNesneleri(s: Sonuc): AramaNesnesi[] {
   for (const b of s.bulgular) {
     if (onayli(b)) continue;
     const l = m.get(b.nesneId) ?? new Map<string, AramaNesnesi['b'][number]>();
-    const x = l.get(`${b.kural}|${b.onem}`) ?? [b.kural, b.onem, 0, 0];
+    const anahtar = `${b.kural}|${b.onem}|${b.fayda}|${b.kolaylik}`;
+    const x = l.get(anahtar) ?? (b.oncelik ? [b.kural, b.onem, 0, 0, b.oncelik, b.fayda, b.kolaylik] : [b.kural, b.onem, 0, 0]);
     x[2]++;
     if (bekliyor(b)) x[3]++;
-    m.set(b.nesneId, l.set(`${b.kural}|${b.onem}`, x));
+    m.set(b.nesneId, l.set(anahtar, x));
   }
   return [...m].map(([id, l]) => ({ id, baslik: n.get(id)?.baslik ?? id, tip: n.get(id)?.tip ?? '', sayfa: n.get(id)?.sayfa, b: [...l.values()] }));
 }
@@ -514,5 +515,6 @@ export function ayarDuzelt(x: unknown): DenetimAyari {
   const kapali = !Array.isArray(g.kapali) ? VARSAYILAN_AYAR.kapali : g.limit?.kayitBoyut === undefined ? [...new Set([...g.kapali, ...VARSAYILAN_AYAR.kapali])] : g.kapali;
   const onem: DenetimAyari['onem'] = {};
   for (const [k, v] of Object.entries(g.onem ?? {})) if (KURAL.has(k) && !SINIF.has(k) && ['kritik', 'uyari', 'bilgi'].includes(v)) onem[k] = v;
-  return { ...VARSAYILAN_AYAR, kapali: kapali.filter((k) => KURAL.has(k) && !SINIF.has(k)), onem, limit };
+  const sec = <T extends string>(x: Record<string, T> | undefined, l: T[]): Record<string, T> => Object.fromEntries(Object.entries(x ?? {}).filter(([k, v]) => KURAL.has(k) && !SINIF.has(k) && l.includes(v)));
+  return { ...VARSAYILAN_AYAR, fayda: sec(g.fayda, ['yuksek', 'orta', 'dusuk']), kolaylik: sec(g.kolaylik, ['kolay', 'orta', 'zor']), kapali: kapali.filter((k) => KURAL.has(k) && !SINIF.has(k)), onem, limit };
 }

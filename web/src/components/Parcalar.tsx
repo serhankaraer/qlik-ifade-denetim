@@ -1,9 +1,14 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { isaretle, renklendir, type RenkParcasi } from '../renk';
-import { ONEM_AD, ONEMLER, sayiYaz, toplam, type OnemSayisi } from '../suz';
-import type { Onem } from '../tipler';
+import { ONCELIK_AD, ONEM_AD, ONEMLER, oncelikNedeni, SINIF_AD, sayiYaz, sinifYazilari, toplam, type OnemSayisi } from '../suz';
+import type { Bulgu, Kural, Onem } from '../tipler';
 
 export const Onemli = ({ o, kisa }: { o: Onem; kisa?: boolean }) => <span className={`onem ${o}`}>{kisa ? '' : ONEM_AD[o]}</span>;
+
+/** Bulgunun bütün sınıfları tek satırda */
+export const Siniflar = ({ b, k }: { b: Bulgu; k?: Kural }) => <dl className="siniflar">{sinifYazilari(b, k).map(([ad, v]) => <div key={ad}><dt>{ad}</dt><dd>{v}</dd></div>)}</dl>;
+/** Öncelik numarası; adı ve nedeni üzerine gelince */
+export const OncelikNo = ({ b, title }: { b: Pick<Bulgu, 'oncelik' | 'fayda' | 'kolaylik'>; title?: string }) => (b.oncelik ? <span className={`oncelik o${b.oncelik}`} title={title ?? `${SINIF_AD.oncelik} ${b.oncelik}, ${ONCELIK_AD[b.oncelik]}: ${oncelikNedeni(b)}`}>{b.oncelik}</span> : null);
 
 /** İfadeyi Qlik'in ifade ekranındaki gibi renklendirir; bas-son arası bulgunun parçasıdır */
 export const Renkli = memo(function Renkli({ metin, bas, son, degiskenler }: { metin: string; bas?: number; son?: number; degiskenler?: ReadonlySet<string> }) {

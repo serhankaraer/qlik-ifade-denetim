@@ -4,10 +4,12 @@ import { AppGorunum, type Duzen, type Sekme } from './components/AppGorunum';
 import { AppListe, TumAppler } from './components/AppListe';
 import { Ayarlar } from './components/Ayarlar';
 import { BulguDetay } from './components/BulguDetay';
-import { KuralRehberi } from './components/KuralRehberi';
+import { KuralRehberi, SINIF_BOLUMU } from './components/KuralRehberi';
 import { IfadeDene } from './components/IfadeDene';
 import { Login } from './components/Login';
+import { SecimCubugu } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
+import { BOS_SECIM, secimSayilari, type Kapsam, type Secim } from './secim';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
 import { CollapsedStrip, PanelBtns, Splitter, useLayout } from './ui/Layout';
@@ -143,6 +145,10 @@ export default function App() {
   }, [ortam, app, secili, me]);
 
   const kural = useMemo(() => new Map(bilgi?.kurallar.map((k) => [k.id, k])), [bilgi]);
+  // seçim listeleri: değerler veriden, durumları ve sayıları o anki süzgeçlerden
+  const kapsam = useMemo((): Kapsam => ({ appler: liste?.appler ?? [], ...(app ? { sonuc } : { dizin: dizin?.ortam === ortam ? dizin.d : undefined }) }), [liste, app, sonuc, dizin, ortam]);
+  const evren = useMemo(() => secimSayilari(kapsam, BOS_SECIM, kural), [kapsam, kural]);
+  const sayilar = useMemo(() => (kapsam.sonuc || kapsam.dizin ? secimSayilari(kapsam, { suz, f }, kural) : undefined), [kapsam, suz, f, kural]);
   const appSec = (id: string) => {
     if (id === app) return;
     setApp(id);
@@ -166,10 +172,12 @@ export default function App() {
   const bulguyaGit = (b: Bulgu) => {
     if (!sonuc) return;
     if (!bulguSuz(sonuc, f, kural).some((x) => x.id === b.id)) setF(BOS_SUZGEC);
-    if (!['nesne', 'ifade', 'kural'].includes(sekme)) setSekme('nesne');
+    if (!['nesne', 'ifade', 'oncelik', 'kural'].includes(sekme)) setSekme('nesne');
     setSecili(b.id);
     setGit((x) => x + 1);
   };
+
+  const suzgecler = { secim: { suz, f }, setSecim: (s: Secim) => (setSuz(s.suz), setF(s.f)), kapsam, kural, evren, sayilar };
 
   if (giris) return <Login mode={giris.mode} onDone={async () => location.reload()} />;
   if (!me || !bilgi) return <div className="empty">{hata ?? 'Yükleniyor…'}</div>;
@@ -216,6 +224,7 @@ export default function App() {
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
+      {liste && <SecimCubugu {...suzgecler} onRehber={() => setRehber(SINIF_BOLUMU)} />}
       <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />

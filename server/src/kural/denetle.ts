@@ -6,6 +6,7 @@ import * as F from '../ifade/fonksiyonlar';
 import { AyristirmaHatasi, sozcukler } from '../ifade/sozcuk';
 import { alanYaz, kumeYaz, metinYaz, yaz } from '../ifade/yaz';
 import type { AppIcerik, Bulgu, DenetimAyari, HamIfade, HamNesne, IfadeOzet, Limitler, ModelAlani, ModelIsi, NesneOzet, Onem, Oneri, Yer } from '../tipler';
+import { bulguFaydasi, bulguKolayligi, oncelikBul } from './oncelik';
 import { ayAdi, bayrakAdi, isaretAdi, kodAdi, oranAdi, saatAdi, takvimAdi, sozler, tarihAdi, yalinDonem, yilAdi, yilliAd, zamanAdi } from './alan-adi';
 import { adlar, AlanKullanimi } from './alanlar';
 import { baglam, disIslecler, ondalikVirgul, yuzdeBicimi } from './gizli';
@@ -13,7 +14,7 @@ import { COZULEMEDI, DINAMIK, KURAL } from './katalog';
 import { ModelGrafi } from './model';
 
 export const VARSAYILAN_LIMIT: Limitler = { ifKademe: 2, derinIf: 3, rangeHesap: 3, aggrNesne: 3, buyukTablo: 100_000, metinSatir: 1_000_000, sabitAlan: 3, aramaDeger: 10_000, ayniNesne: 3, tabloKolon: 10, tabloDeger: 100_000, kayitBoyut: 5, seyrekSatir: 1_000_000, seyrekYuzde: 5, ayrintiDeger: 1000, anahtarDeger: 10_000 };
-export const VARSAYILAN_AYAR: DenetimAyari = { kapali: ['D11'], onem: {}, limit: VARSAYILAN_LIMIT };
+export const VARSAYILAN_AYAR: DenetimAyari = { kapali: ['D11'], onem: {}, fayda: {}, kolaylik: {}, limit: VARSAYILAN_LIMIT };
 
 /** Her satır için ayrı hesaplanan yerler (başlık ve koşullar bir kez hesaplanır) */
 const SATIRLI = new Set<Yer>(['Ölçü', 'Boyut', 'Sıralama', 'Renk/öznitelik', 'Sınırlama']);
@@ -195,6 +196,7 @@ class Denetim {
       ozellik: n.boyutlar.length || n.hiperkup ? { Boyutlar: n.boyutlar.flatMap((b) => b.alanlar).join(', '), 'Ölçü sayısı': String(n.ifadeler.filter((i) => i.yer === 'Ölçü').length) } : undefined,
     });
     const alanlar = this.alanKurallari(nesneler);
+    this.duzeltmeler();
     return {
       nesneler: [...this.ogeler(nesneler, nesneler.map(ozetle)), ...alanlar],
       ifadeler: this.ifadeOzet,
@@ -378,8 +380,27 @@ class Denetim {
     const onem = this.ayar.onem[kural] ?? ek.onem ?? KURAL.get(kural)!.onem;
     const anahtar = anahtarYap(kural, ek.kimlik ?? parca);
     const id = ozet(`${nesneId}|${ifade ?? ''}|${kural}|${anahtar}`);
-    if (!this.bulgular.has(id)) this.bulgular.set(id, { id, kural, onem, nesneId, ifade, parca, aciklama, oneri: ek.oneri, oneriler: ek.oneriler, oneriYok: ek.oneriYok, anahtar, boyut: ek.boyut, ilgili: ek.ilgili, tasinmaz: ek.tasinmaz, ...yer });
+    if (!this.bulgular.has(id)) this.bulgular.set(id, { id, kural, onem, nesneId, ifade, parca, aciklama, oneri: ek.oneri, oneriler: ek.oneriler, oneriYok: ek.oneriYok, anahtar, boyut: ek.boyut, ilgili: ek.ilgili, tasinmaz: ek.tasinmaz, ...yer, ...this.oncelik(kural, ek) });
     if (ek.is) this.isEkle(ek.is, kural, onem, nesneId, id, parca, ek.kimlik ?? parca);
+  }
+
+  private oncelik(id: string, ek: Ek): Pick<Bulgu, 'fayda' | 'kolaylik' | 'oncelik'> {
+    const k = KURAL.get(id)!;
+    if (!k.fayda || !k.kolaylik) return {};
+    const hazir = !!ek.oneri || !!ek.oneriler?.some((o) => o.parcalar.length && o.parcalar.every((p) => !p.duz));
+    const fayda = this.ayar.fayda[id] ?? bulguFaydasi(k.fayda, k.onem, ek.onem ?? k.onem);
+    const kolaylik = this.ayar.kolaylik[id] ?? bulguKolayligi(k.kolaylik, hazir, !!ek.oneriYok);
+    return { fayda, kolaylik, oncelik: oncelikBul(fayda, kolaylik) };
+  }
+  /** Tek yerden birlikte düzelen bulgular: aynı değişkenin ya da ana öğenin içinde, ya da aynı model işi */
+  private duzeltmeler() {
+    const is = new Map([...this.isler.values()].flatMap((x) => x.bulgular.map((b) => [b, x.anahtar] as const)));
+    for (const b of this.bulgular.values()) {
+      const i = b.ifade === undefined ? undefined : this.ifadeOzet[b.ifade];
+      const yer = b.degisken ? `d|${b.degisken}` : i?.kutuphane ? `k|${i.yer === 'Boyut'}|${i.kutuphane}` : undefined;
+      if (yer) b.duzeltme = `${yer}|${b.kural}|${b.anahtar}`;
+      else if (b.kolaylik === 'zor' && is.has(b.id)) b.duzeltme = `is|${is.get(b.id)}|${b.kural}`;
+    }
   }
 
   private isEkle(t: IsTanimi, kural: string, onem: Onem, nesneId: string, bulguId: string, parca: string, kimlik: string) {

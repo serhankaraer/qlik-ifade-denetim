@@ -1,11 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { alanBazinda, baytYaz, bekliyor, bulguSuz, ifadeBazinda, isaretBazinda, ISARET_AD, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, onayli, say, sayfaAdresi, sayfaBazinda, sayiYaz, sinifMi, SIRA_AD, suzgecVar, TUR_AD, zaman, type NesneGrubu, type Sira, type Suzgec } from '../suz';
+import { alanBazinda, baytYaz, bekliyor, bulguSuz, ifadeBazinda, isaretBazinda, ISARET_AD, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONCELIK_AD, oncelikBazinda, oncelikNedeni, SINIF_AD, sinifYazilari, onayli, sayfaAdresi, sayfaBazinda, sayiYaz, sinifMi, SIRA_AD, suzgecVar, TUR_AD, zaman, type NesneGrubu, type Sira, type Suzgec } from '../suz';
 import type { AppOzet, Bulgu, IfadeOzet, Kural, NesneOzet, Sonuc } from '../tipler';
 import { BolumYazi } from './BulguDetay';
-import { Kopyala, Liste, Onemli, Renkli, Sayilar } from './Parcalar';
-import { SuzgecCubugu } from './SuzgecCubugu';
+import { Kopyala, Liste, OncelikNo, Onemli, Renkli, Sayilar } from './Parcalar';
 
-export type Sekme = 'nesne' | 'ifade' | 'kural' | 'model' | 'alan' | 'bilincli';
+export type Sekme = 'nesne' | 'ifade' | 'oncelik' | 'kural' | 'model' | 'alan' | 'bilincli';
 /** Sıralama ve gruplama; süzgeç değildir, temizlenmez */
 export interface Duzen {
   sira: Sira;
@@ -43,21 +42,9 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
   const ogeler = useMemo(() => ogeBazinda(s, l, f, f.q ? bulguSuz(s, { ...f, q: '' }, kural) : l), [s, l, f, kural]);
   const sayfalar = useMemo(() => sayfaBazinda(nesneler, duzen.sira), [nesneler, duzen.sira]);
   const kurallar = useMemo(() => kuralBazinda(l, kural), [l, kural]);
+  const oncelikler = useMemo(() => oncelikBazinda(l), [l]);
   const alanlar = useMemo(() => alanBazinda(s, l, kural), [s, l, kural]);
   const isler = useMemo(() => modelBazinda(s, l), [s, l]);
-  // önem düğmelerindeki sayılar, önem süzgeci dışındaki süzgeçlere göre
-  const sayi = useMemo(() => say(bulguSuz(s, { ...f, onem: [] }, kural)), [s, f, kural]);
-  const kuralSay = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const b of bulguSuz(s, { ...f, kural: [] }, kural)) m.set(b.kural, (m.get(b.kural) ?? 0) + (onayli(b) ? 0 : 1));
-    return m;
-  }, [s, f, kural]);
-  const tipSay = useMemo(() => {
-    const n = new Set(bulguSuz(s, { ...f, tip: [] }, kural).map((b) => b.nesneId));
-    const m = new Map<string, number>();
-    for (const x of s.nesneler) if (n.has(x.id)) m.set(x.tip, (m.get(x.tip) ?? 0) + 1);
-    return m;
-  }, [s, f, kural]);
   const kap = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!git) return;
@@ -71,8 +58,9 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
   const suzgecli = suzgecVar(f);
   const var_ = (l: Bulgu[]) => l.some((b) => b.id === secili);
 
+  const siniflar = (b: Bulgu) => sinifYazilari(b, kural.get(b.kural)).map((x) => x.join(': ')).join('\n');
   const satir = (b: Bulgu, nesneli: boolean) => (
-    <li key={b.id} className={`bulgu ${b.id === secili ? 'on' : ''} ${onayli(b) ? 'bilincli' : ''}`} onClick={() => onSec(b)}>
+    <li key={b.id} className={`bulgu ${b.id === secili ? 'on' : ''} ${onayli(b) ? 'bilincli' : ''}`} title={siniflar(b)} onClick={() => onSec(b)}>
       <Onemli o={b.onem} kisa />
       <div className="b-ic">
         <div className="b-ad">
@@ -90,6 +78,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
         <code className="tek"><Renkli metin={b.parca} /></code>
       </div>
       {b.boyut && <span className="muted small yer">boyut: {b.boyut}</span>}
+      <OncelikNo b={b} title={siniflar(b)} />
     </li>
   );
   /** Nesnenin bulguları ifadelerine göre; ifadesi olmayanlar (nesne ayarı) sonda */
@@ -154,6 +143,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
         <div className="seg">
           <button className={sekme === 'nesne' ? 'on' : ''} onClick={() => setSekme('nesne')}>Nesneler <span className="cnt">{nesneler.length}</span></button>
           <button className={sekme === 'ifade' ? 'on' : ''} onClick={() => setSekme('ifade')}>İfadeler <span className="cnt">{sayiYaz(ifadeler.length)}</span></button>
+          <button className={sekme === 'oncelik' ? 'on' : ''} onClick={() => setSekme('oncelik')} title="Neyin önce düzeltileceği: fayda ve kolaylığa göre">{SINIF_AD.oncelik} <span className="cnt">{sayiYaz(oncelikler.reduce((t, g) => t + g.l.length, 0))}</span></button>
           <button className={sekme === 'model' ? 'on' : ''} onClick={() => setSekme('model')}>Modele taşınacaklar <span className="cnt">{isler.length}</span></button>
           <button className={sekme === 'alan' ? 'on' : ''} onClick={() => setSekme('alan')}>Alanlar <span className="cnt">{sayiYaz(alanlar.reduce((t, g) => t + g.l.length, 0))}</span></button>
           <button className={sekme === 'kural' ? 'on' : ''} onClick={() => setSekme('kural')}>Kurallar <span className="cnt">{kurallar.length}</span></button>
@@ -163,10 +153,8 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
           <label className="chk">Sırala <select value={duzen.sira} onChange={(e) => setDuzen({ ...duzen, sira: e.target.value as Sira })}>{(Object.keys(SIRA_AD) as Sira[]).map((x) => <option key={x} value={x}>{SIRA_AD[x]}</option>)}</select></label>
         )}
         {sekme === 'nesne' && <label className="chk"><input type="checkbox" checked={duzen.sayfali} onChange={(e) => setDuzen({ ...duzen, sayfali: e.target.checked })} /> Sayfalara göre grupla</label>}
+        <input className="ara" type="search" placeholder="Nesne, ifade ya da hata türü ara" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
       </div>
-      <SuzgecCubugu f={f} setF={setF} sayi={sayi} kurallar={kuralSay} tipler={tipSay} kural={kural}>
-        <label className="chk"><input type="checkbox" checked={f.onayliHaric} onChange={(e) => setF({ ...f, onayliHaric: e.target.checked })} /> Onaylı bilinçliler hariç</label>
-      </SuzgecCubugu>
       <div className="kaydir gruplar" ref={kap}>
         {!l.length && sekme !== 'bilincli' && !(sekme === 'nesne' && ogeler.length) && <div className="empty">{suzgecli ? 'Bu süzgece uyan bulgu yok.' : "Bu app'te bulgu yok."}</div>}
         {sekme === 'nesne' && !duzen.sayfali && <Liste key={duzen.sira} l={nesneler} gor={nesneler.findIndex((g) => var_(g.bulgular))} cizim={(g) => nesneGrubu(g, false)} />}
@@ -221,6 +209,25 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             )}
           />
         )}
+        {sekme === 'oncelik' &&
+          oncelikler.map((g) => (
+            <Grup key={g.oncelik} sinif="sayfa" acik={g === oncelikler[0] || g.l.some((d) => var_(d.bulgular))} icinde={g.l.some((d) => var_(d.bulgular))} bas={<><OncelikNo b={{ oncelik: g.oncelik }} /><b>{ONCELIK_AD[g.oncelik]}</b><span className="muted">{sayiYaz(g.l.length)} düzeltme, {sayiYaz(g.bulgu)} bulgu</span></>} son={null}>
+              {() => (
+                <Liste
+                  l={g.l}
+                  gor={g.l.findIndex((d) => var_(d.bulgular))}
+                  cizim={(d) => {
+                    const b = d.bulgular[0];
+                    const bas = <><Onemli o={b.onem} kisa /><span className="kod">{b.kural}</span><b>{kisaAd(kural.get(b.kural))}</b><code className="tek"><Renkli metin={b.parca} /></code></>;
+                    const son = <span className="nw muted small">{oncelikNedeni(b)} · {d.nesne > 1 ? `tek düzeltmeyle ${sayiYaz(d.nesne)} nesne` : ad.get(b.nesneId)?.baslik}</span>;
+                    // tek bulguluk düzeltmede açılacak bir şey yok, satırın kendisi seçilir
+                    if (d.bulgular.length === 1) return <div key={d.anahtar} className={`bulgu tekli ${b.id === secili ? 'on' : ''}`} title={siniflar(b)} onClick={() => onSec(b)}>{bas}{son}</div>;
+                    return <Grup key={d.anahtar} acik={var_(d.bulgular)} icinde={var_(d.bulgular)} bas={bas} son={son}>{() => <ul>{d.bulgular.map((x) => satir(x, true))}</ul>}</Grup>;
+                  }}
+                />
+              )}
+            </Grup>
+          ))}
         {sekme === 'bilincli' && !isaretler.length && <div className="empty">{suzgecli ? 'Bu süzgece uyan bilinçli işaret yok.' : 'Bilinçli işaretlenen bulgu yok. Bir bulguyu seçip sağ panelden işaretleyebilirsiniz.'}</div>}
         {sekme === 'bilincli' &&
           isaretler.map((g) => (
@@ -292,6 +299,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                             <div className="b-ad"><b>{n.baslik}</b> {n.tip !== 'tablo' && <span className="muted">{n.alan?.tablolar.join(', ')}</span>}<Isaret b={b} /></div>
                             {b.parca !== n.baslik && <code className="tek"><Renkli metin={b.parca} /></code>}
                           </div>
+                          <OncelikNo b={b} />
                           <span className="muted small yer nw">{[n.tip === 'tablo' ? 'kayıt yok' : `${sayiYaz(n.alan?.farkli)} farklı değer`, baytYaz(n.alan?.bayt)].filter(Boolean).join(' · ')}</span>
                         </li>
                       )}
