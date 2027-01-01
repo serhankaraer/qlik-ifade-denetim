@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { alanBazinda, baytYaz, bekliyor, bulguSuz, ifadeBazinda, isaretBazinda, ISARET_AD, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONCELIK_AD, oncelikBazinda, oncelikNedeni, SINIF_AD, sinifYazilari, onayli, sayfaAdresi, sayfaBazinda, sayiYaz, sinifMi, SIRA_AD, suzgecVar, TUR_AD, zaman, type NesneGrubu, type Sira, type Suzgec } from '../suz';
+import { alanBazinda, baytYaz, bekliyor, bulguSuz, ifadeBazinda, isaretBazinda, ISARET_AD, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONCELIK_AD, oncelikBazinda, oncelikNedeni, SINIF_AD, sinifYazilari, onayli, sayfaAdresi, sayfaBazinda, sayiYaz, sinifMi, SIRA_AD, suzgecVar, tonu, TUR_AD, zaman, type NesneGrubu, type Sira, type Suzgec } from '../suz';
 import type { AppOzet, Bulgu, IfadeOzet, Kural, NesneOzet, Sonuc } from '../tipler';
 import { BolumYazi } from './BulguDetay';
+import { Katmanli } from './Katmanli';
 import { Kopyala, Liste, OncelikNo, Onemli, Renkli, Sayilar } from './Parcalar';
 
 export type Sekme = 'nesne' | 'ifade' | 'oncelik' | 'kural' | 'model' | 'alan' | 'bilincli';
@@ -60,7 +61,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
 
   const siniflar = (b: Bulgu) => sinifYazilari(b, kural.get(b.kural)).map((x) => x.join(': ')).join('\n');
   const satir = (b: Bulgu, nesneli: boolean) => (
-    <li key={b.id} className={`bulgu ${b.id === secili ? 'on' : ''} ${onayli(b) ? 'bilincli' : ''}`} title={siniflar(b)} onClick={() => onSec(b)}>
+    <li key={b.id} className={`bulgu t-${b.onem} ${b.id === secili ? 'on' : ''} ${onayli(b) ? 'bilincli' : ''}`} title={siniflar(b)} onClick={() => onSec(b)}>
       <Onemli o={b.onem} kisa />
       <div className="b-ic">
         <div className="b-ad">
@@ -101,6 +102,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
   const nesneGrubu = (g: NesneGrubu, sayfali: boolean) => (
     <Grup
       key={g.nesne.id}
+      sinif={tonu(g.sayi)}
       acik={var_(g.bulgular)}
       icinde={var_(g.bulgular)}
       bas={
@@ -198,7 +200,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             l={ifadeler}
             gor={ifadeler.findIndex((g) => var_(g.bulgular))}
             cizim={(g) => (
-              <Grup key={g.no} acik={var_(g.bulgular)} icinde={var_(g.bulgular)} bas={<><b>{g.nesne.baslik}</b><span className="muted">{g.nesne.sayfa}</span><code className="tek" title={g.ifade.metin}><Renkli metin={g.ifade.metin} /></code><Katman i={g.ifade} /></>} son={<Sayilar s={g.sayi} top />}>
+              <Grup key={g.no} sinif={tonu(g.sayi)} acik={var_(g.bulgular)} icinde={var_(g.bulgular)} bas={<><b>{g.nesne.baslik}</b><span className="muted">{g.nesne.sayfa}</span><code className="tek" title={g.ifade.metin}><Renkli metin={g.ifade.metin} /></code><Katman i={g.ifade} /></>} son={<Sayilar s={g.sayi} top />}>
                 {() => (
                   <>
                     <div className="ifade-bas"><BolumYazi i={g.ifade} /></div>
@@ -211,7 +213,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
         )}
         {sekme === 'oncelik' &&
           oncelikler.map((g) => (
-            <Grup key={g.oncelik} sinif="sayfa" acik={g === oncelikler[0] || g.l.some((d) => var_(d.bulgular))} icinde={g.l.some((d) => var_(d.bulgular))} bas={<><OncelikNo b={{ oncelik: g.oncelik }} /><b>{ONCELIK_AD[g.oncelik]}</b><span className="muted">{sayiYaz(g.l.length)} düzeltme, {sayiYaz(g.bulgu)} bulgu</span></>} son={null}>
+            <Grup key={g.oncelik} sinif={`sayfa p-${g.oncelik}`} acik={g === oncelikler[0] || g.l.some((d) => var_(d.bulgular))} icinde={g.l.some((d) => var_(d.bulgular))} bas={<><OncelikNo b={{ oncelik: g.oncelik }} /><b>{ONCELIK_AD[g.oncelik]}</b><span className="muted">{sayiYaz(g.l.length)} düzeltme, {sayiYaz(g.bulgu)} bulgu</span></>} son={null}>
               {() => (
                 <Liste
                   l={g.l}
@@ -221,8 +223,8 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                     const bas = <><Onemli o={b.onem} kisa /><span className="kod">{b.kural}</span><b>{kisaAd(kural.get(b.kural))}</b><code className="tek"><Renkli metin={b.parca} /></code></>;
                     const son = <span className="nw muted small">{oncelikNedeni(b)} · {d.nesne > 1 ? `tek düzeltmeyle ${sayiYaz(d.nesne)} nesne` : ad.get(b.nesneId)?.baslik}</span>;
                     // tek bulguluk düzeltmede açılacak bir şey yok, satırın kendisi seçilir
-                    if (d.bulgular.length === 1) return <div key={d.anahtar} className={`bulgu tekli ${b.id === secili ? 'on' : ''}`} title={siniflar(b)} onClick={() => onSec(b)}>{bas}{son}</div>;
-                    return <Grup key={d.anahtar} acik={var_(d.bulgular)} icinde={var_(d.bulgular)} bas={bas} son={son}>{() => <ul>{d.bulgular.map((x) => satir(x, true))}</ul>}</Grup>;
+                    if (d.bulgular.length === 1) return <div key={d.anahtar} className={`bulgu tekli t-${b.onem} ${b.id === secili ? 'on' : ''}`} title={siniflar(b)} onClick={() => onSec(b)}>{bas}{son}</div>;
+                    return <Grup key={d.anahtar} sinif={`t-${b.onem}`} acik={var_(d.bulgular)} icinde={var_(d.bulgular)} bas={bas} son={son}>{() => <ul>{d.bulgular.map((x) => satir(x, true))}</ul>}</Grup>;
                   }}
                 />
               )}
@@ -238,7 +240,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                     l={g.bulgular}
                     gor={g.bulgular.findIndex((b) => b.id === secili)}
                     cizim={(b) => (
-                      <li key={b.id} className={`bulgu ${b.id === secili ? 'on' : ''}`} onClick={() => onSec(b)}>
+                      <li key={b.id} className={`bulgu t-${b.onem} ${b.id === secili ? 'on' : ''}`} onClick={() => onSec(b)}>
                         <Onemli o={b.onem} kisa />
                         <div className="b-ic">
                           <div className="b-ad"><b>{ad.get(b.nesneId)?.baslik}</b> <span className="muted">{kisaAd(kural.get(b.kural))}</span> <span className="kod">{b.kural}</span>{b.bilincli!.degisim && bekliyor(b) && <span className="rozet bekleyen">{b.bilincli!.degisim.eski ? 'değişti, eski ve yeni sağ panelde' : 'işaretten sonra eklenen yer'}</span>}</div>
@@ -262,10 +264,10 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                     l={g.ogeler}
                     gor={g.ogeler.findIndex((o) => o.bulgular.some((b) => b.id === secili && b.nesneId === o.nesne.id))}
                     cizim={(o) => (
-                      <Grup key={o.nesne.id} acik={false} icinde={o.bulgular.some((b) => b.id === secili && b.nesneId === o.nesne.id)} bas={<><b>{o.nesne.baslik}</b><code className="tek">{ogeOzeti(o.nesne)}</code></>} son={o.bulgular.length ? <Sayilar s={o.sayi} /> : <span className="muted small nw">{kullanimYazi(o.nesne)}</span>}>
+                      <Grup key={o.nesne.id} sinif={tonu(o.sayi)} acik={false} icinde={o.bulgular.some((b) => b.id === secili && b.nesneId === o.nesne.id)} bas={<><b>{o.nesne.baslik}</b><code className="tek">{ogeOzeti(o.nesne)}</code></>} son={o.bulgular.length ? <Sayilar s={o.sayi} /> : <span className="muted small nw">{kullanimYazi(o.nesne)}</span>}>
                         {() => (
                           <>
-                            <OgeTanimi n={o.nesne} ad={ad} />
+                            <OgeTanimi n={o.nesne} ad={ad} tanim={s.degiskenTanimlari} />
                             <ul>{o.bulgular.map((b) => satir(b, b.nesneId !== o.nesne.id))}</ul>
                           </>
                         )}
@@ -293,7 +295,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
                     <Liste
                       l={g.l}
                       cizim={({ b, n }) => (
-                        <li key={b.id} className={`bulgu ${b.id === secili ? 'on' : ''} ${onayli(b) ? 'bilincli' : ''}`} onClick={() => onSec(b)}>
+                        <li key={b.id} className={`bulgu t-${b.onem} ${b.id === secili ? 'on' : ''} ${onayli(b) ? 'bilincli' : ''}`} onClick={() => onSec(b)}>
                           <Onemli o={b.onem} kisa />
                           <div className="b-ic">
                             <div className="b-ad"><b>{n.baslik}</b> {n.tip !== 'tablo' && <span className="muted">{n.alan?.tablolar.join(', ')}</span>}<Isaret b={b} /></div>
@@ -313,6 +315,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
           kurallar.map((g) => (
             <Grup
               key={g.kural.id}
+              sinif={tonu(g.sayi)}
               acik={var_(g.bulgular)}
               icinde={var_(g.bulgular)}
               bas={
@@ -338,6 +341,7 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
             cizim={(g) => (
               <Grup
                 key={g.is.anahtar}
+                sinif={`t-${g.is.onem}`}
                 acik={var_(g.bulgular)}
               icinde={var_(g.bulgular)}
                 bas={
@@ -397,11 +401,11 @@ const SECIM = (x: { alan: string; sayi?: number; arama?: string; durum?: string 
 const ogeOzeti = (n: NesneOzet) => (n.secimler ? n.secimler.map((x) => x.alan).join(', ') : (n.tanim ?? n.tip));
 const kullanimYazi = (n: NesneOzet) => (n.grup === 'yerImi' ? '' : n.kullanan?.length ? `${sayiYaz(n.kullanan.length)} yerde kullanılıyor` : 'kullanılmıyor');
 
-function OgeTanimi({ n, ad }: { n: NesneOzet; ad: Map<string, NesneOzet> }) {
+function OgeTanimi({ n, ad, tanim }: { tanim: Record<string, string>; n: NesneOzet; ad: Map<string, NesneOzet> }) {
   return (
     <dl className="is">
       {n.aciklama && <><dt>Açıklama</dt><dd>{n.aciklama}</dd></>}
-      {n.tanim !== undefined && <><dt>{n.grup === 'anaBoyut' ? 'Alanlar' : 'Tanım'}</dt><dd><code className="tanim">{n.tanim ? <Renkli metin={n.tanim} /> : '(boş)'}</code>{n.tanim && <> <Kopyala metin={n.tanim} /></>}</dd></>}
+      {n.tanim !== undefined && <><dt>{n.grup === 'anaBoyut' ? 'Alanlar' : 'Tanım'}</dt><dd>{n.tanim ? <Katmanli metin={n.tanim} tanim={tanim} /> : <code className="tanim">(boş)</code>}{n.tanim && <> <Kopyala metin={n.tanim} /></>}</dd></>}
       {n.secimler && <><dt>Seçimler</dt><dd>{n.secimler.length ? n.secimler.map((x, i) => <div key={i}><code>{SECIM(x)}</code></div>) : 'Seçim yok ya da okunamadı'}</dd></>}
       {n.grup === 'anaNesne' && <><dt>Tür</dt><dd>{n.tip}</dd></>}
       {n.kullanan && n.grup !== 'yerImi' && (

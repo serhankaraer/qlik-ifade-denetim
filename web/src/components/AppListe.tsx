@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { AppListesi, AppOzet, AramaDizini, Kural } from '../tipler';
-import { dizinAppleri, dizinKurallari, dizinSirala, dizinSuz, type AramaSatiri, type HataTuru } from '../indeks';
-import { appSuz, appSuzgeciVar, ONEM_AD, ONEMLER, sayiYaz, sifir, SINIF_AD, suzgecVar, topla, toplam, zaman, type AppSira, type AppSuzgeci, type OnemSayisi, type Suzgec } from '../suz';
+import { dizinKurallari, dizinSirala, type AramaSatiri, type HataTuru, type SuzulmusListe } from '../indeks';
+import { appSuzgeciVar, ONEM_AD, ONEMLER, sayiYaz, sifir, SINIF_AD, tonu, topla, toplam, zaman, type AppSira, type AppSuzgeci, type OnemSayisi, type Suzgec } from '../suz';
 import { kisaAd } from './AppGorunum';
 import { Liste, Sayilar } from './Parcalar';
 
 const durumYazi = (a: AppOzet) =>
   a.durum === 'okunuyor' ? 'okunuyor…' : a.durum === 'beklemede' ? (a.okundu ? 'yenilenecek' : 'sırada') : a.durum === 'hata' ? 'okunamadı' : a.eski ? (a.istek ? 'değişti, Yeniden oku ile yenilenir' : 'değişti, sonraki okumada yenilenir') : '';
 
-export function AppListe({ liste, suz, setSuz, secili, onSec, onYayimsiz }: { onYayimsiz: () => void; liste: AppListesi; suz: AppSuzgeci; setSuz: (s: AppSuzgeci) => void; secili: string; onSec: (id: string) => void }) {
-  const l = appSuz(liste.appler, suz);
+export function AppListe({ liste, l, acik, suzgecli, suz, setSuz, secili, onSec, onYayimsiz }: { /** süzgece uyan app'ler */ l: AppOzet[]; /** açık app; süzgece uymasa da listede kalır */ acik?: AppOzet; suzgecli: boolean; onYayimsiz: () => void; liste: AppListesi; suz: AppSuzgeci; setSuz: (s: AppSuzgeci) => void; secili: string; onSec: (id: string) => void }) {
+  const disarida = acik && !l.some((a) => a.id === acik.id) ? acik : undefined;
   return (
     <div className="side">
       <div className="ptitle">App'ler</div>
@@ -28,16 +28,16 @@ export function AppListe({ liste, suz, setSuz, secili, onSec, onYayimsiz }: { on
       <ul className="list">
         <li className={secili ? '' : 'on'} onClick={() => onSec('')}>
           <div className="li-title">Tüm app'ler</div>
-          <div className="li-sub">{appSuzgeciVar(suz) ? `${sayiYaz(l.length)} / ` : ''}{sayiYaz(liste.appler.length)} app</div>
+          <div className="li-sub">{suzgecli || appSuzgeciVar(suz) ? `${sayiYaz(l.length)} / ` : ''}{sayiYaz(liste.appler.length)} app</div>
         </li>
         <Liste
-          l={l}
+          l={disarida ? [disarida, ...l] : l}
           cizim={(a) => (
-            <li key={a.id} className={a.id === secili ? 'on' : ''} onClick={() => onSec(a.id)}>
+            <li key={a.id} className={`${a.id === secili ? 'on' : ''} ${a === disarida ? '' : tonu(a.sayilar)}`} onClick={() => onSec(a.id)}>
               <div className="li-title" title={a.ad}>{a.ad}</div>
               <div className="li-sub">{a.yayimsiz && <span className="rozet yayimsiz">yayımlanmamış</span>}{[a.stream, a.sahip].filter(Boolean).join(' · ')}{a.degistiren && ` · son: ${a.degistiren}`}</div>
               <div className="li-badges">
-                <Sayilar s={a.sayilar} />
+                {a === disarida ? <span className="muted small">süzgece uymuyor</span> : <Sayilar s={a.sayilar} />}
                 {durumYazi(a) && <span className={`small ${a.durum === 'hata' ? 'red' : 'muted'}`}>{durumYazi(a)}</span>}
               </div>
             </li>
@@ -91,20 +91,15 @@ function Tablo<T>({ l, kolonlar, anahtar, onSec, secili }: { l: T[]; kolonlar: K
 const sayiKolonlari = <T,>(sayi: (x: T) => OnemSayisi | undefined, hemen: (x: T) => number | undefined): Kolon<T>[] => [
   { ad: 'Toplam', sinif: 'r', deger: (x) => (sayi(x) ? toplam(sayi(x)!) : undefined), cizim: (x) => <b>{sayi(x) && sayiYaz(toplam(sayi(x)!))}</b> },
   { ad: `${SINIF_AD.oncelik} 1`, sinif: 'r', deger: hemen, cizim: (x) => sayiYaz(hemen(x)) },
-  ...ONEMLER.map((o): Kolon<T> => ({ ad: ONEM_AD[o], sinif: 'r', deger: (x) => sayi(x)?.[o], cizim: (x) => { const n = sayi(x)?.[o]; return n && (o === 'kritik' || o === 'cozulemedi') ? <span className={`say ${o}`}>{sayiYaz(n)}</span> : sayiYaz(n); } })),
+  ...ONEMLER.map((o): Kolon<T> => ({ ad: ONEM_AD[o], sinif: 'r', deger: (x) => sayi(x)?.[o], cizim: (x) => { const n = sayi(x)?.[o]; return n ? <span className={`say ${o}`}>{sayiYaz(n)}</span> : sayiYaz(n); } })),
 ];
 
 /** Seçili app yokken: bütün app'lerde arama. Süzgeç app'in içine de taşınır */
-export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste: AppListesi; suz: AppSuzgeci; dizin?: AramaDizini; f: Suzgec; setF: (f: Suzgec) => void; kural: Map<string, Kural>; onSec: (id: string, nesne?: string) => void }) {
+export function TumAppler({ liste, suzulmus, dizin, f, setF, kural, onSec }: { liste: AppListesi; suzulmus: SuzulmusListe; dizin?: AramaDizini; f: Suzgec; setF: (f: Suzgec) => void; kural: Map<string, Kural>; onSec: (id: string, nesne?: string) => void }) {
   const [g, setG] = useState<Gorunum>('app');
-  const sol = useMemo(() => appSuz(liste.appler, suz), [liste, suz]);
-  const d = dizin ?? BOS_DIZIN;
-  const uyan = useMemo(() => dizinSuz(d, sol, f, kural), [d, sol, f, kural]);
+  const { appler, satirlar: uyan, say: appSay } = suzulmus;
   const nesneler = useMemo(() => (g === 'nesne' ? dizinSirala(uyan) : uyan), [uyan, g]);
   const kurallar = useMemo(() => dizinKurallari(uyan, f, kural), [uyan, f, kural]);
-  const appSay = useMemo(() => dizinAppleri(uyan), [uyan]);
-  const suzgecli = suzgecVar(f);
-  const appler = suzgecli ? sol.filter((a) => appSay.has(a.id)) : sol;
   // dizin gelene kadar app özetindeki sayılar
   const as = (a: AppOzet) => appSay.get(a.id)?.sayi ?? (!dizin ? a.sayilar : a.sayilar && SIFIR);
   const top = topla(uyan);
@@ -113,7 +108,7 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
     <div className="icerik">
       <div className="kutular">
         {kutu.map(([ad, n, c]) => (
-          <div key={ad} className={`kutu ${c ?? ''}`}>
+          <div key={ad} className={`kutu ${c ? `t-${c}` : ''}`}>
             <b>{sayiYaz(n)}</b>
             <span>{ad}</span>
           </div>
@@ -195,5 +190,4 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
     </div>
   );
 }
-const BOS_DIZIN: AramaDizini = { appler: {} };
 const SIFIR: OnemSayisi = sifir();

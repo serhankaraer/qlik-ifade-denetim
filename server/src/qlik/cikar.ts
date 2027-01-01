@@ -91,7 +91,8 @@ function nesne(p: any, sayfa: Pick<HamNesne, 'sayfaId' | 'sayfa' | 'grup'>, k: K
     const etiket = kut?.ad ?? (String(d?.qDef?.qLabel || d?.qDef?.qFieldLabels?.[0] || '').trim() || undefined);
     konum = `${listede ? 'Liste alanı' : `Boyut ${sira}`}: ${etiket ?? alanlar[0] ?? ''}`;
     if (alanlar.length && !listede) boyutlar.push({ etiket, alanlar, kutuphane: kut?.ad, bosGizli: d?.qNullSuppression === true || undefined });
-    for (const a of alanlar) if (etiketli(a)) ekle('Boyut', a, { etiket, kutuphane: kut?.ad });
+    // nesnenin = ile başlamayan değişkenli boyutunu denetim ekler; liste kutusununki yalnız burada bilinir
+    for (const a of alanlar) if (etiketli(a) || (listede && a.includes('$('))) ekle('Boyut', a, { etiket, kutuphane: kut?.ad });
     siralama(d?.qDef?.qSortCriterias);
     oznitelik(d);
     ekle('Gösterme koşulu', metin(d?.qCalcCondition?.qCond) || metin(d?.qCalcCond));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { alanBazinda, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifDegerleri, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
-import { dizinAppleri, dizinKurallari, dizinSay, dizinSirala, dizinSuz } from '../src/indeks';
+import { dizinAppleri, dizinKurallari, dizinSay, dizinSirala, dizinSuz, listeSuz, listeSuzgeci } from '../src/indeks';
 import { BOS_SECIM, degerler, degerSec, secimSayilari, type Kapsam, type Secim } from '../src/secim';
 import { boyutla, sigdir } from '../src/components/SuzgecPenceresi';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
@@ -109,6 +109,18 @@ describe('süzgeç ve gruplama', () => {
       const m = secimSayilari(a, sec({ kural: ['G4'] }, { stream: ['X'] }), kural);
       expect([m.get('kural:A1'), m.get('tip:kpi'), m.has('tip:table'), m.get('stream:Y'), m.has('app:C')]).toEqual([1, 1, false, 1, false]);
       expect(degerSec(a, sec({ kural: ['G4'] }, { stream: ['X'] }), 'tip', 'table', kural)).toMatchObject({ f: { kural: [], tip: ['table'] }, suz: { stream: ['X'] } });
+    });
+    it('açık app: sol liste ve app alanları bulgu süzgecine uyar, app içi aramaya uymaz', () => {
+      const ozet = appler.map((a) => ({ ...a, sayilar: { kritik: 9, uyari: 9, bilgi: 0, cozulemedi: 0, dinamik: 0, bekleyen: 9, bilincli: 0 } }));
+      const l = (f: Partial<Suzgec>, acik: boolean) => listeSuz(dizin, ozet, BOS_APP_SUZGECI, listeSuzgeci({ ...BOS_SUZGEC, ...f }, acik), kural).appler.map((a) => [a.id, a.sayilar!.kritik, a.sayilar!.uyari, a.sayilar!.bekleyen]);
+      expect(l({ kural: ['G4'] }, true)).toEqual([['a', 0, 1, 0]]);
+      expect(l({ q: 'yok böyle bir şey' }, false)).toEqual([]);
+      expect(l({ q: 'yok böyle bir şey', onayliHaric: true }, true)).toHaveLength(3);
+      const a: Kapsam = { appler, dizin, sonuc: { ...s, nesneler: [{ id: 'n1', tip: 'kpi' }, { id: 'n2', tip: 'table' }] } as unknown as Sonuc };
+      const x = sec({ kural: ['G4'], q: 'yok' });
+      const m = secimSayilari(a, x, kural);
+      expect([m.has('app:A'), m.has('app:C')]).toEqual([true, false]);
+      expect(degerSec(a, x, 'app', 'C', kural)).toMatchObject({ f: { kural: [] }, suz: { app: ['C'] } });
     });
     it('süzgeçlerin her birleşiminde sayılar tek tek süzmekle aynı', () => {
       for (const kr of [[], ['A1'], ['G4']]) for (const tip of [[], ['kpi'], ['table']]) for (const stream of [[], ['X'], ['Y']]) for (const q of ['', 'z']) for (const bekleyen of [false, true]) {

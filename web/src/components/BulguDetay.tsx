@@ -4,6 +4,7 @@ import { kararVer } from '../api';
 import { baytYaz, bekliyor, degisimSatirlari, ISARET_AD, nesneAdresi, onayli, say, sayiYaz, sinifMi, SINIF_AD, zaman } from '../suz';
 import type { Bulgu, IfadeOzet, Isaret, Kural, Oneri, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
+import { AcilanYazi, Katmanli, KatmanDugmeleri } from './Katmanli';
 import { Kopyala, Onemli, Renkli, Sayilar, Siniflar } from './Parcalar';
 
 export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti, onKural, deneme }: { /** yapıştırılan ifade: nesnesi ve bilinçli işareti yok */ deneme?: boolean; /** kural rehberini açar */ onKural: (id: string) => void; s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; kim: string; hubUrl?: string; /** orta panelde bulguya gider */ onGit: (b: Bulgu) => void; onNesne: (id: string) => void; onDegisti: () => void }) {
@@ -43,7 +44,13 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
           </>
         )}
         {!!n?.boyutlar.length && n.grup !== 'yerImi' && <><dt>Boyutlar</dt><dd>{n.boyutlar.join(', ')}</dd></>}
-      </dl></>}
+      </dl>
+      {n?.boyutTanim?.filter((x) => x.tanim !== i?.metin).map((x) => (
+        <details key={`${n.id}|${x.ad}|${x.tanim}`} className="olasi">
+          <summary>Boyuttaki değişkenler: {x.ad}</summary>
+          <Katmanli metin={x.tanim} tanim={s.degiskenTanimlari} />
+        </details>
+      ))}</>}
 
       {i && (
         <>
@@ -53,6 +60,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
 
       {i && !deneme && <Otekiler s={s} b={b} kural={kural} onGit={onGit} />}
 
+      <section className={`kart t-${b.onem}`}>
       <h4>Bulgu</h4>
       <p><Onemli o={b.onem} /> <b>{kisaAd(k)}</b> <span className="kod">{b.kural}</span></p>
       <Siniflar b={b} k={k} />
@@ -61,6 +69,8 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
       <p>{b.aciklama}</p>
       <h4>{SINIF_AD.tur}</h4>
       <p>{k?.etki}.</p>
+      </section>
+      <section className="kart aksiyon">
       <h4>Aksiyon</h4>
       {b.tasinmaz && (
         <p className="not">
@@ -68,6 +78,7 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
         </p>
       )}
       <p>{k?.aksiyon}.</p>
+      </section>
       {is?.script && n?.alan && (
         <>
           <h4>Script taslağı</h4>
@@ -175,17 +186,11 @@ function Ifade({ i, b, tanim }: { i: IfadeOzet; b: Bulgu; tanim?: Record<string,
       {son > 0 && (
         <>
           <p className="muted small">{son === 1 ? 'Değişken var, tek katman.' : `İç içe değişken var, ${son} katman.`}{b.degisken ? ` Sorunlu parça ${b.degisken} değişkeninde.` : ''}</p>
-          <div className="seg small katman" role="group" aria-label="Değişken katmanı">
-            {k.metin.map((_, x) => (
-              <button key={x} className={x === n ? 'on' : ''} aria-pressed={x === n} title={x ? `Açılan: ${k.ad.slice(0, x).flat().join(', ')}` : 'Değişkenler açılmadan'} onClick={() => setSecilen(x)}>
-                {x === 0 ? 'Yazıldığı gibi' : x === son ? 'Tamamı açık' : `${x}. katman`}
-              </button>
-            ))}
-          </div>
+          <KatmanDugmeleri ad={k.ad} n={n} setN={setSecilen} />
         </>
       )}
       <pre className="ifade"><Renkli metin={metin} bas={yer?.[0]} son={yer?.[1]} degiskenler={k.adlar} /></pre>
-      {son > 0 && n > 0 && <p className="muted small">{son === 1 ? 'Açılan' : `${n}. katmanda açılan`}: {k.ad[n - 1].join(', ')}</p>}
+      <AcilanYazi ad={k.ad} n={n} />
       {i.olasi && (
         <details className="olasi" open={i.olasi.n <= 3}>
           <summary>$(…) açılımının {sayiYaz(i.olasi.n)} olası yazımı var{i.olasi.n > i.olasi.l.length && i.olasi.n > 20 ? `, ilk ${i.olasi.l.length} tanesi denetlendi` : ', hepsi denetlendi'}</summary>

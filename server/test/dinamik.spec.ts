@@ -104,6 +104,30 @@ describe('değişken katmanları', () => {
   it('sonuçta katman sayısı ve tanımlar', () => {
     const r = calis('$(vA(1))', Object.fromEntries(v));
     expect(r.i.katman).toBe(4);
-    expect(r.s.degiskenTanimlari).toEqual({ vA: v.get('vA'), vB: v.get('vB'), vC: v.get('vC'), vD: v.get('vD') });
+    expect(r.s.degiskenTanimlari).toMatchObject({ vA: v.get('vA'), vB: v.get('vB'), vC: v.get('vC'), vD: v.get('vD') });
+  });
+});
+
+describe('boyuttaki değişkenler', () => {
+  const boyutlu = (alan: string, v: Record<string, string>) => {
+    const n: HamNesne = { id: 'n', tip: 'barchart', baslik: 'n', hiperkup: true, hesaplamaKosulu: true, kolon: 2, boyutlar: [{ etiket: 'B', alanlar: [alan] }], ifadeler: [{ yer: 'Ölçü', metin: 'Sum(Tutar)' }] };
+    const model = { ...MODEL, alanlar: [...MODEL.alanlar, { ad: 'Müşteri Adı', tablolar: ['F'], farkli: 5 }] };
+    const s = denetle({ nesneler: [n], degiskenler: Object.entries(v).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [], model }, { ...VARSAYILAN_AYAR, kapali: [] });
+    return { s, kod: s.bulgular.filter((x) => x.nesneId === 'n').map((x) => x.kural), i: s.ifadeler.find((x) => x.yer === 'Boyut') };
+  };
+  it('= ile başlamayan değişkenli hesap da denetlenir ve katmanları bulunur', () => {
+    const r = boyutlu('$(vDis)', { vDis: "$(vIc)&'-'&B", vIc: 'Left(Durum,2)' });
+    expect(r.kod).toContain('B1');
+    expect(r.i).toMatchObject({ metin: '$(vDis)', katman: 2, konum: 'Boyut 1: B' });
+    expect(r.s.degiskenTanimlari).toEqual({ vDis: "$(vIc)&'-'&B", vIc: 'Left(Durum,2)' });
+    expect(r.s.nesneler.find((x) => x.id === 'n')!.boyutTanim).toEqual([{ ad: 'B', tanim: '$(vDis)' }]);
+  });
+  it.each(['$(vAlan)', '[$(vAlan)]'])('alan adı veren değişken bulgu değildir: %s', (x) => {
+    for (const ad of ['Müşteri Adı', 'Durum']) expect(boyutlu(x, { vAlan: ad }).kod.filter((k) => /^(H1|X)/.test(k))).toEqual([]);
+    expect(boyutlu(x, { vAlan: 'Olmayan Alan' }).kod).toContain('H1');
+  });
+  it('seçime göre alan seçen değişken', () => {
+    const r = boyutlu('[$(vAlan)]', { vAlan: "=If(vS=1,'Durum','Müşteri Adı')", vS: '1' });
+    expect(r.kod.filter((k) => /^(H1|X)/.test(k))).toEqual([]);
   });
 });

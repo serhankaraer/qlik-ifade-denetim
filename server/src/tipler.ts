@@ -230,6 +230,8 @@ export interface NesneOzet {
   sayfaId?: string;
   sayfa?: string;
   boyutlar: string[];
+  /** yazımında değişken olan boyutlar */
+  boyutTanim?: { ad: string; tanim: string }[];
   anaNesne?: string;
   ifadeSayisi: number;
   /** ifadesi olmayan bulguların dayandığı tanım: boyutlar, ölçü sayısı; alanda tablo ve tür */
