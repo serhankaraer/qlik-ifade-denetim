@@ -61,8 +61,10 @@ export const Degerler = ({ l, sec }: { l: Deger[]; sec: (v: string) => void }) =
   ));
 
 /** Alanın bütün değerleri: arama, temizle, liste */
-export function DegerListesi({ l, sec, temizle, baslik, dar }: { /** yalnız başlık görünür */ dar?: boolean; l: Deger[]; sec: (v: string) => void; temizle: () => void; /** pencerede alanın adı */ baslik?: React.ReactNode }) {
+export function DegerListesi({ l, sec, temizle, baslik, dar, ara: sunucu }: { /** listede yalnız bir kısmı olan değerler sunucuda aranır */ ara?: { toplam: number; yap: (q: string) => void }; /** yalnız başlık görünür */ dar?: boolean; l: Deger[]; sec: (v: string) => void; temizle: () => void; /** pencerede alanın adı */ baslik?: React.ReactNode }) {
   const [q, setQ] = useState('');
+  // kutu kapanınca sunucudaki arama da biter
+  useEffect(() => () => sunucu?.yap(''), []); // eslint-disable-line react-hooks/exhaustive-deps
   // imleç listedeyken sıra değişmez: tıklanan değer altından kaçmasın. Renkler hemen, sıra imleç çıkınca değişir
   const icinde = useRef(false);
   const sira = useRef(new Map<string, number>());
@@ -71,7 +73,7 @@ export function DegerListesi({ l, sec, temizle, baslik, dar }: { /** yalnız ba�
   const yer = (d: Deger) => sira.current.get(d.deger) ?? sira.current.size;
   const secili = l.filter((d) => d.durum === 'secili').length;
   const uyan = l.filter((d) => kucuk(d.ad).includes(kucuk(q.trim()))).sort((a, b) => yer(a) - yer(b));
-  const ara = l.length > ARAMA_ESIGI && <input type="search" autoFocus={!baslik} placeholder="Ara…" aria-label="Değer ara" value={q} onChange={(e) => setQ(e.target.value)} />;
+  const ara = (l.length > ARAMA_ESIGI || !!q || (sunucu?.toplam ?? 0) > ARAMA_ESIGI) && <input type="search" autoFocus={!baslik} placeholder="Ara…" aria-label="Değer ara" value={q} onChange={(e) => (setQ(e.target.value), sunucu?.yap(e.target.value))} />;
   return (
     <>
       <div className="msel-head">
@@ -81,6 +83,7 @@ export function DegerListesi({ l, sec, temizle, baslik, dar }: { /** yalnız ba�
       {!dar && baslik && ara && <div className="msel-head">{ara}</div>}
       {!dar && <div className={`msel-list ${baslik && ara ? 'sabit' : ''}`} onPointerEnter={() => (icinde.current = true)} onPointerLeave={() => ((icinde.current = false), yenile((x) => x + 1))}>
         <Degerler l={uyan} sec={sec} />
+        {sunucu && sunucu.toplam > l.length && !!uyan.length && <div className="muted small pad">{sayiYaz(sunucu.toplam)} değerin ilk {sayiYaz(l.length)} tanesi. Kalanını bulmak için arayın.</div>}
         {!uyan.length && <div className="muted small pad">Değer yok</div>}
       </div>}
     </>

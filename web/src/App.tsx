@@ -6,10 +6,12 @@ import { Ayarlar } from './components/Ayarlar';
 import { BulguDetay } from './components/BulguDetay';
 import { KuralRehberi, SINIF_BOLUMU } from './components/KuralRehberi';
 import { IfadeDene } from './components/IfadeDene';
+import { IfadeArama } from './components/IfadeArama';
 import { Login } from './components/Login';
 import { SecimCubugu } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
 import { BOS_SECIM, secimSayilari, type Kapsam, type Secim } from './secim';
+import { BOS_ARAMA } from './ifade-arama';
 import { useGecmis } from './gecmis';
 import { listeSuz, listeSuzgeci } from './indeks';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, suzgecVar, zaman } from './suz';
@@ -47,6 +49,9 @@ export default function App() {
   const [rehber, setRehber] = useState<string>();
   const [yayimsizAcik, setYayimsizAcik] = useState(false);
   const [deneAcik, setDeneAcik] = useState(false);
+  /** ifadelerde arama ekranı, bulguların yerine açılır */
+  const [aramaAcik, setAramaAcik] = useState(oku().ekran === 'arama');
+  const [arama, setArama] = useState(BOS_ARAMA);
   const { lay, toggle, open, maximize, resize } = useLayout();
 
   const hataIsle = useCallback((e: unknown) => {
@@ -146,9 +151,9 @@ export default function App() {
   }, [dizinGerek, dizinTaze, ortam, listeSurum, hataIsle]);
 
   useEffect(() => {
-    const p = new URLSearchParams({ ...(ortam ? { ortam } : {}), ...(app ? { app } : {}), ...(app && secili ? { bulgu: secili } : {}) });
+    const p = new URLSearchParams({ ...(ortam ? { ortam } : {}), ...(app ? { app } : {}), ...(app && secili ? { bulgu: secili } : {}), ...(aramaAcik ? { ekran: 'arama' } : {}) });
     if (me) history.replaceState(null, '', `#${p}`);
-  }, [ortam, app, secili, me]);
+  }, [ortam, app, secili, aramaAcik, me]);
 
   const kural = useMemo(() => new Map(bilgi?.kurallar.map((k) => [k.id, k])), [bilgi]);
   // seçim listeleri: değerler veriden, durumları ve sayıları o anki süzgeçlerden
@@ -192,6 +197,7 @@ export default function App() {
   if (giris) return <Login mode={giris.mode} onDone={async () => location.reload()} />;
   if (!me || !bilgi) return <div className="empty">{hata ?? 'Yükleniyor…'}</div>;
   const t = liste?.tarama;
+  const okunanlar = liste?.appler.map((a) => `${a.id}${a.okundu ?? ''}`).join('|') ?? '';
   const bulgu = sonuc?.bulgular.find((b) => b.id === secili);
   const sag = !!app && !!sonuc;
   return (
@@ -203,7 +209,7 @@ export default function App() {
         <label className="ortam">
           Ortam{' '}
           {me.ortamlar.length > 1 ? (
-            <select value={ortam} onChange={(e) => (appSec(''), setSuz(BOS_APP_SUZGECI), setOrtam(e.target.value))}>
+            <select value={ortam} onChange={(e) => (appSec(''), setSuz(BOS_APP_SUZGECI), setArama(BOS_ARAMA), setOrtam(e.target.value))}>
               {me.ortamlar.map((o) => (
                 <option key={o.id} value={o.id}>{o.ad}</option>
               ))}
@@ -223,6 +229,7 @@ export default function App() {
             </>
           )}
         </div>
+        <button className={aramaAcik ? 'on' : ''} aria-pressed={aramaAcik} title={aramaAcik ? 'Bulgulara döner; aramadaki seçimler durur' : "Bütün app'lerde fonksiyon, parametre ve set analysis arama"} onClick={() => setAramaAcik(!aramaAcik)}><Ikon ad={aramaAcik ? 'geri' : 'ara'} />{aramaAcik ? 'Bulgulara dön' : 'İfadelerde ara'}</button>
         <button onClick={() => setRehber('')}><Ikon ad="kitap" />Kural rehberi</button>
         <button onClick={() => setAyarAcik(true)}><Ikon ad="ayar" />Kural ayarları</button>
         {me.user && (
@@ -234,8 +241,14 @@ export default function App() {
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
-      {liste && <SecimCubugu {...suzgecler} geri={geri} ileri={ileri} onRehber={() => setRehber(SINIF_BOLUMU)} />}
-      <div className="upper">
+      {liste && aramaAcik && (
+        <IfadeArama
+          key={ortam} ortam={ortam} surum={okunanlar} d={arama} setD={setArama} hubUrl={liste.hubUrl} onHata={hataIsle}
+          onNesne={(id, nesne) => (setAramaAcik(false), setSekme('nesne'), setF({ ...BOS_SUZGEC, q: nesne }), appSec(id))}
+        />
+      )}
+      {liste && !aramaAcik && <SecimCubugu {...suzgecler} geri={geri} ileri={ileri} onRehber={() => setRehber(SINIF_BOLUMU)} />}
+      {!(liste && aramaAcik) && <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />
         ) : (
@@ -271,7 +284,7 @@ export default function App() {
             />
           </div>
         ))}
-      </div>
+      </div>}
       {yayimsizAcik && <Yayimsiz ortam={ortam} onKapat={() => setYayimsizAcik(false)} onSec={async (id) => { if (await okut(id)) appSec(id); setYayimsizAcik(false); }} />}
       {deneAcik && sag && (
         <IfadeDene

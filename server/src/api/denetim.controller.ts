@@ -10,9 +10,10 @@ import { parseCookies, SessionSigner } from '../auth/session';
 import type { AppConfig } from '../config';
 import { VARSAYILAN_AYAR } from '../kural/denetle';
 import { kanitOku } from '../kural/kanit';
+import { ARAMA_ALANI } from '../ifade/arama-alanlari';
 import { KURAL, KURALLAR, SINIF } from '../kural/katalog';
 import { APP_CONFIG, TaramaService, type Gorur } from '../tarama/tarama.service';
-import type { AppOzet, AppYetkisi, Sonuc } from '../tipler';
+import type { AppOzet, AppYetkisi, IfadeAramaIstegi, Sonuc } from '../tipler';
 
 interface Kim {
   user: string;
@@ -146,6 +147,13 @@ export class DenetimController {
     return this.gonder(req, res, this.tarama.arama(o, this.gorur(k, o)));
   }
 
+  @Post('ifade-ara')
+  async ifadeAra(@Req() req: Request, @Res() res: Response, @Body() b: Record<string, unknown>) {
+    const k = await this.kim(req, typeof b?.ortam === 'string' ? b.ortam : undefined);
+    const o = this.ortam(k, typeof b?.ortam === 'string' ? b.ortam : undefined);
+    return this.gonder(req, res, await this.tarama.ifadeAra(o, this.gorur(k, o), aramaIstegi(b ?? {})));
+  }
+
   private async sonuc(k: Kim, ortam: string | undefined, app: string): Promise<Sonuc> {
     const o = this.ortam(k, ortam);
     const s = await this.tarama.sonuc(o, this.appId(k, o, app));
@@ -246,4 +254,18 @@ export class DenetimController {
   health() {
     return { ok: true };
   }
+}
+
+/** Dışarıdan gelen aramayı doğrular; bilinmeyen alan ve fazla değer atılır */
+function aramaIstegi(b: Record<string, unknown>): IfadeAramaIstegi {
+  const yazi = (x: unknown) => (typeof x === 'string' ? x.slice(0, 500) : undefined);
+  const alanlar = (x: unknown) => Object.entries(x && typeof x === 'object' ? x : {}).filter(([id]) => ARAMA_ALANI.has(id));
+  const metinler = (x: unknown) => (Array.isArray(x) ? x : []).filter((y): y is string => typeof y === 'string').slice(0, 500);
+  const son = b.son as { alan?: unknown; deger?: unknown } | undefined;
+  const alan = yazi(son?.alan);
+  return {
+    gorunum: b.gorunum === 'kosul' ? 'kosul' : 'fn', secim: Object.fromEntries(alanlar(b.secim).map(([id, v]) => [id, metinler(v)])), q: yazi(b.q), alanlar: metinler(b.alanlar),
+    ara: Object.fromEntries(alanlar(b.ara).map(([id, v]) => [id, yazi(v) ?? ''])), bas: Number(b.bas) || 0, enCok: typeof b.enCok === 'number' ? b.enCok : undefined,
+    son: alan && ARAMA_ALANI.has(alan) && typeof son?.deger === 'string' ? { alan, deger: son.deger } : undefined,
+  };
 }

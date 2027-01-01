@@ -467,3 +467,66 @@ export interface KanitDosyasi {
   /** dosya yoksa ya da bozuksa */
   hata?: string;
 }
+
+// ---------- ifadelerde arama ----------
+export type AramaGorunumu = 'fn' | 'kosul';
+export interface IfadeAramaIstegi {
+  /** her satır: fonksiyon kullanımı ya da set koşulu */
+  gorunum: AramaGorunumu;
+  /** alan → seçili değerler */
+  secim: Record<string, string[]>;
+  /** ifade metninde geçen yazı */
+  q?: string;
+  /** değerleri istenen alanlar; ara: listesi kırpılan alanda sunucuda arama */
+  alanlar?: string[];
+  ara?: Record<string, string>;
+  /** istenen satırlar */
+  bas?: number;
+  enCok?: number;
+  /** son tıklanan değer: hiçbir satır kalmıyorsa onunla çelişen seçimler kaldırılır */
+  son?: { alan: string; deger: string };
+}
+export interface AramaDegeri {
+  deger: string;
+  /** değerden farklıysa görünen ad */
+  ad?: string;
+  /** 0: öbür süzgeçlere uymuyor */
+  sayi: number;
+}
+export interface AramaSayilari {
+  kullanim: number;
+  ifade: number;
+  nesne: number;
+  app: number;
+  yazim: number;
+}
+export interface AramaSatiri {
+  app: { id: string; ad: string };
+  nesne: { id: string; baslik: string; tip: string; sayfa?: string; grup?: true };
+  yer: string;
+  konum?: string;
+  metin: string;
+  bas: number;
+  son: number;
+  durum: string;
+  kural?: string[];
+  kaynak: string;
+  /** değişken ve ana öğe tanımında: kaç ifade ve nesnede kullanılıyor */
+  cagiran?: number;
+  cagiranNesne?: number;
+  fn: string;
+  nit: string[];
+  kosul?: { alan: string; op: string; tur: string; dtur: string[]; deger: string[] };
+}
+export interface IfadeAramaSonucu {
+  /** çelişen seçimler kaldırıldıysa yeni seçim */
+  secim: Record<string, string[]>;
+  sayilar: AramaSayilari;
+  /** alanın değerleri, toplam: kırpılmadan önceki sayısı */
+  alanlar: Record<string, { l: AramaDegeri[]; toplam: number }>;
+  satirlar: AramaSatiri[];
+  /** seçili app'lerde tamamı okunamayan ifade sayıları */
+  eksik: { deger: string; sayi: number }[];
+  /** dizini henüz hazır olmayan app sayısı */
+  hazirlanan: number;
+}
