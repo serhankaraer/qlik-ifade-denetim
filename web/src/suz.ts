@@ -1,15 +1,28 @@
-import type { AppOzet, AramaDizini, AramaNesnesi, Bulgu, IfadeOzet, Isaret, KanitDosyasi, KanitSatiri, Kural, ModelIsi, NesneOzet, OgeGrubu, Onem, Sonuc } from './tipler';
+import type { AppOzet, AramaDizini, AramaNesnesi, Bulgu, IfadeOzet, Isaret, KanitDosyasi, KanitSatiri, Fayda, Kolaylik, Kural, ModelIsi, NesneOzet, OgeGrubu, Oncelik, Onem, Sonuc } from './tipler';
 
 export const ONEMLER: Onem[] = ['kritik', 'uyari', 'bilgi', 'cozulemedi', 'dinamik'];
 export const ONEM_AD: Record<Onem, string> = { kritik: 'Kritik', uyari: 'Uyarı', bilgi: 'Bilgi', cozulemedi: 'Ayrıştırılamadı', dinamik: 'Dinamik ifade' };
 /** Kuralın önemi değil, ifadenin sınıfı: ayarlanmaz, kural rehberinde yer almaz */
 export const sinifMi = (o: Onem) => o === 'cozulemedi' || o === 'dinamik';
 export const TUR_AD: Record<Kural['tur'], string> = { hiz: 'Hız', dogruluk: 'Doğruluk', bakim: 'Bakım' };
+/** Sınıflandırmaların ekrandaki adları; değerlerin adları yanlarındaki *_AD listelerinde. Hepsi yalnız burada değişir */
+export const SINIF_AD = { onem: 'Önem', tur: 'Etki', fayda: 'Fayda', kolaylik: 'Kolaylık', oncelik: 'Öncelik' };
+export const FAYDA_AD: Record<Fayda, string> = { yuksek: 'Yüksek', orta: 'Orta', dusuk: 'Düşük' };
+export const KOLAYLIK_AD: Record<Kolaylik, string> = { kolay: 'Kolay', orta: 'Orta', zor: 'Zor' };
+const ONCELIKLER: Oncelik[] = [1, 2, 3];
+export const ONCELIK_AD: Record<Oncelik, string> = { 1: 'Hemen', 2: 'Planla', 3: 'Fırsat olursa' };
+export const FAYDA_ACIKLAMA: Record<Fayda, string> = { yuksek: 'rakam yanlış çıkabiliyor ya da çok büyük hız farkı ölçüldü', orta: 'daha küçük fark', dusuk: 'bakım kolaylığı ya da ölçülmemiş küçük kazanç' };
+export const KOLAYLIK_ACIKLAMA: Record<Kolaylik, string> = { kolay: 'yalnız ifade ya da nesne ayarı değişir', orta: 'ifade değişir, rakam kontrol edilir', zor: 'script ya da model değişir' };
+/** "Yüksek fayda, kolay" */
+export const oncelikNedeni = (x: { fayda?: Fayda; kolaylik?: Kolaylik }) => (x.fayda && x.kolaylik ? `${FAYDA_AD[x.fayda]} fayda, ${x.kolaylik === 'orta' ? 'orta zorlukta' : KOLAYLIK_AD[x.kolaylik].toLocaleLowerCase('tr')}` : '');
 export const kucuk = (x: string) => x.toLocaleLowerCase('tr');
 
 export interface Suzgec {
   onem: Onem[];
   tur: Kural['tur'][];
+  fayda: Fayda[];
+  kolaylik: Kolaylik[];
+  oncelik: Oncelik[];
   /** kural kodları */
   kural: string[];
   /** nesne tipleri */
@@ -20,7 +33,36 @@ export interface Suzgec {
   /** onaylı bilinçliler listede görünmesin (sayılara hiç girmezler) */
   onayliHaric: boolean;
 }
-export const BOS_SUZGEC: Suzgec = { onem: [], tur: [], kural: [], tip: [], q: '', bekleyen: false, onayliHaric: false };
+export const BOS_SUZGEC: Suzgec = { onem: [], tur: [], fayda: [], kolaylik: [], oncelik: [], kural: [], tip: [], q: '', bekleyen: false, onayliHaric: false };
+/** "Sınıflandırma" menüsünün başlıkları, ekrandaki sırasıyla */
+export type SinifAlani = keyof typeof SINIF_AD;
+export const SINIF_ALANLARI = Object.keys(SINIF_AD) as SinifAlani[];
+type Siniflar = { [A in SinifAlani]?: Suzgec[A][number] };
+/** Aynı başlıkta seçilenlerden biri, farklı başlıkların hepsi tutmalı; tutmayan başlıklar */
+const uymayan = (x: Siniflar, f: Suzgec) => SINIF_ALANLARI.filter((a) => f[a].length && !(f[a] as unknown[]).includes(x[a]));
+const bulguSinifi = (b: Bulgu, kural: Map<string, Kural>): Siniflar => ({ onem: b.onem, tur: kural.get(b.kural)?.tur, fayda: b.fayda, kolaylik: b.kolaylik, oncelik: b.oncelik });
+const satirSinifi = ([k, onem, , , oncelik, fayda, kolaylik]: AramaNesnesi['b'][number], kural: Map<string, Kural>): Siniflar => ({ onem, tur: kural.get(k)?.tur, fayda, kolaylik, oncelik });
+const SINIFSIZ = { onem: [], tur: [], fayda: [], kolaylik: [], oncelik: [] };
+/** "onem:kritik" → bulgu sayısı; her başlık kendi dışındaki süzgeçlere göre sayılır */
+export type SinifSayisi = Map<string, number>;
+function sinifSay(l: Iterable<[Siniflar, number]>, f: Suzgec): SinifSayisi {
+  const m: SinifSayisi = new Map();
+  for (const [x, n] of l) {
+    const u = uymayan(x, f);
+    for (const a of u.length > 1 ? [] : u.length ? u : SINIF_ALANLARI) if (x[a]) m.set(`${a}:${x[a]}`, (m.get(`${a}:${x[a]}`) ?? 0) + n);
+  }
+  return m;
+}
+export const bulguSinifSay = (s: Sonuc, f: Suzgec, kural: Map<string, Kural>) => sinifSay(bulguSuz(s, { ...f, ...SINIFSIZ }, kural).filter((b) => !onayli(b)).map((b) => [bulguSinifi(b, kural), 1]), f);
+export const dizinSinifSay = (d: AramaDizini, appler: AppOzet[], f: Suzgec, kural: Map<string, Kural>) => sinifSay(dizinSuz(d, appler, { ...f, ...SINIFSIZ }, kural).flatMap((r) => r.b.map((x): [Siniflar, number] => [satirSinifi(x, kural), f.bekleyen ? x[3] : x[2]])), f);
+/** Bulgunun bütün sınıfları: "Önem: Kritik", "Etki: Hız"... */
+export const sinifYazilari = (b: Bulgu, k?: Kural): [string, string][] => {
+  const x: Siniflar = { ...bulguSinifi(b, new Map()), tur: k?.tur };
+  return SINIF_ALANLARI.filter((a) => x[a] && !(a === 'onem' && sinifMi(b.onem))).map((a) => [SINIF_AD[a], sinifAdi(a, String(x[a]))]);
+};
+const ADLAR: Record<SinifAlani, Record<string, string>> = { onem: ONEM_AD, tur: TUR_AD, fayda: FAYDA_AD, kolaylik: KOLAYLIK_AD, oncelik: ONCELIK_AD };
+export const sinifAdi = (a: SinifAlani, v: string) => (a === 'oncelik' ? `${v} ` : '') + ADLAR[a][v];
+export const sinifDegerleri = (a: SinifAlani) => Object.keys(ADLAR[a]);
 export const suzgecVar = (f: Suzgec) => JSON.stringify(f) !== JSON.stringify(BOS_SUZGEC);
 export const onayli = (b: Bulgu) => b.bilincli?.durum === 'onayli';
 export const bekliyor = (b: Bulgu) => !!b.bilincli && (b.bilincli.durum ?? 'bekliyor') === 'bekliyor';
@@ -40,9 +82,8 @@ export function bulguSuz(s: Sonuc, f: Suzgec, kural: Map<string, Kural>): Bulgu[
     if (f.onayliHaric && onayli(b)) return false;
     if (f.bekleyen && !bekliyor(b)) return false;
     if (f.kural.length && !f.kural.includes(b.kural)) return false;
-    if (f.onem.length && !f.onem.includes(b.onem)) return false;
+    if (uymayan(bulguSinifi(b, kural), f).length) return false;
     const k = kural.get(b.kural);
-    if (f.tur.length && !(k && f.tur.includes(k.tur))) return false;
     const o = n.get(b.nesneId);
     if (f.tip.length && !f.tip.includes(o?.tip ?? '')) return false;
     if (!q) return true;
@@ -151,7 +192,7 @@ export function ogeBazinda(s: Sonuc, l: Bulgu[], f: Suzgec, qsuz: Bulgu[]): OgeL
         const bulgular = [...(m.get(nesne.id)?.values() ?? [])].sort((a, b) => ONEMLER.indexOf(a.onem) - ONEMLER.indexOf(b.onem));
         return { nesne, bulgular, sayi: say(bulgular) };
       })
-      .filter((g) => g.bulgular.length || (!f.onem.length && !f.tur.length && !f.kural.length && !f.bekleyen))
+      .filter((g) => g.bulgular.length || (SINIF_ALANLARI.every((a) => !f[a].length) && !f.kural.length && !f.bekleyen))
       .sort((a, b) => sira(a.sayi, b.sayi) || a.nesne.baslik.localeCompare(b.nesne.baslik, 'tr'));
     if (ogeler.length) out.push({ grup, ogeler });
   }
@@ -206,6 +247,28 @@ export function modelBazinda(s: Sonuc, l: Bulgu[]): IsGrubu[] {
     .sort((a, b) => b.nesneler.length - a.nesneler.length || ONEMLER.indexOf(a.is.onem) - ONEMLER.indexOf(b.is.onem));
 }
 
+/** Birlikte düzelen bulgular */
+export interface Duzeltme {
+  anahtar: string;
+  bulgular: Bulgu[];
+  /** bu düzeltmenin iyileştirdiği nesne sayısı */
+  nesne: number;
+}
+export interface OncelikGrubu {
+  oncelik: Oncelik;
+  l: Duzeltme[];
+  bulgu: number;
+}
+/** Yapılacaklar: öncelik sırasıyla; aynı öncelikte tek düzeltmeyle en çok nesneyi iyileştiren önce */
+export function oncelikBazinda(l: Bulgu[]): OncelikGrubu[] {
+  return ONCELIKLER.map((oncelik) => {
+    const m = new Map<string, Bulgu[]>();
+    for (const b of l) if (b.oncelik === oncelik && !onayli(b)) biriktir(m, b.duzeltme ?? b.id, b);
+    const d = [...m].map(([anahtar, bulgular]) => ({ anahtar, bulgular, nesne: new Set(bulgular.flatMap((b) => (alanMi(b) ? (b.ilgili ?? []) : [b.nesneId]))).size }));
+    return { oncelik, l: d.sort((a, b) => b.nesne - a.nesne || bulguSirasi(a.bulgular[0], b.bulgular[0])), bulgu: d.reduce((t, x) => t + x.bulgular.length, 0) };
+  }).filter((x) => x.l.length);
+}
+
 /** İşaretli bulgular, duruma göre */
 export function isaretBazinda(l: Bulgu[]): { durum: NonNullable<NonNullable<Bulgu['bilincli']>['durum']>; ad: string; bulgular: Bulgu[] }[] {
   const d = (['bekliyor', 'onayli', 'red'] as const).map((durum) => ({ durum, ad: ISARET_AD[durum], bulgular: l.filter((b) => b.bilincli && (b.bilincli.durum ?? 'bekliyor') === durum).sort(bulguSirasi) }));
@@ -219,7 +282,10 @@ export interface AramaSatiri {
   nesne: AramaNesnesi;
   b: AramaNesnesi['b'];
   sayi: OnemSayisi;
+  /** 1. öncelikli bulgu sayısı */
+  hemen: number;
 }
+const hemenSay = (b: AramaNesnesi['b'], f: Suzgec) => b.reduce((t, x) => t + (x[4] === 1 ? (f.bekleyen ? x[3] : x[2]) : 0), 0);
 const satirSay = (b: AramaNesnesi['b'], f: Suzgec) => {
   const s = sifir();
   for (const x of b) s[x[1]] += f.bekleyen ? x[3] : x[2];
@@ -233,39 +299,44 @@ export function dizinSuz(d: AramaDizini, appler: AppOzet[], f: Suzgec, kural: Ma
     for (const nesne of d.appler[app.id] ?? []) {
       if (f.tip.length && !f.tip.includes(nesne.tip)) continue;
       const adda = !q || kucuk([nesne.baslik, nesne.sayfa, nesne.id].join(' ')).includes(q);
-      const b = nesne.b.filter(([k, o, , bekleyen]) => {
+      const b = nesne.b.filter((y) => {
+        const [k, , , bekleyen] = y;
         const x = kural.get(k);
-        return (!f.onem.length || f.onem.includes(o)) && (!f.kural.length || f.kural.includes(k)) && (!f.tur.length || (!!x && f.tur.includes(x.tur))) && (!f.bekleyen || bekleyen > 0) && (adda || kucuk(`${k} ${x?.ad}`).includes(q));
+        return !uymayan(satirSinifi(y, kural), f).length && (!f.kural.length || f.kural.includes(k)) && (!f.bekleyen || bekleyen > 0) && (adda || kucuk(`${k} ${x?.ad}`).includes(q));
       });
-      if (b.length) out.push({ app, nesne, b, sayi: satirSay(b, f) });
+      if (b.length) out.push({ app, nesne, b, sayi: satirSay(b, f), hemen: hemenSay(b, f) });
     }
   return out;
 }
 export interface HataTuru {
   kural: Kural;
   sayi: OnemSayisi;
+  hemen: number;
   app: number;
   nesne: number;
 }
 /** Hata türü başına: kaç app'te, kaç nesnede, kaç kez */
 export function dizinKurallari(l: AramaSatiri[], f: Suzgec, kural: Map<string, Kural>): HataTuru[] {
-  const m = new Map<string, { sayi: OnemSayisi; app: Set<string>; nesne: number }>();
+  const m = new Map<string, { sayi: OnemSayisi; hemen: number; app: Set<string>; nesne: number }>();
   for (const r of l)
     for (const k of new Set(r.b.map((x) => x[0]))) {
-      const g = m.get(k) ?? { sayi: sifir(), app: new Set<string>(), nesne: 0 };
-      const s = satirSay(r.b.filter((x) => x[0] === k), f);
+      const g = m.get(k) ?? { sayi: sifir(), hemen: 0, app: new Set<string>(), nesne: 0 };
+      const l = r.b.filter((x) => x[0] === k);
+      const s = satirSay(l, f);
+      g.hemen += hemenSay(l, f);
       for (const o of ONEMLER) g.sayi[o] += s[o];
       g.app.add(r.app.id);
       g.nesne++;
       m.set(k, g);
     }
-  return [...m].map(([k, g]) => ({ kural: kural.get(k)!, sayi: g.sayi, app: g.app.size, nesne: g.nesne })).sort((a, b) => sira(a.sayi, b.sayi));
+  return [...m].map(([k, g]) => ({ kural: kural.get(k)!, sayi: g.sayi, hemen: g.hemen, app: g.app.size, nesne: g.nesne })).sort((a, b) => sira(a.sayi, b.sayi));
 }
-export function dizinAppleri(l: AramaSatiri[]): Map<string, { nesne: number; sayi: OnemSayisi }> {
-  const m = new Map<string, { nesne: number; sayi: OnemSayisi }>();
+export function dizinAppleri(l: AramaSatiri[]): Map<string, { nesne: number; hemen: number; sayi: OnemSayisi }> {
+  const m = new Map<string, { nesne: number; hemen: number; sayi: OnemSayisi }>();
   for (const r of l) {
-    const g = m.get(r.app.id) ?? { nesne: 0, sayi: sifir() };
+    const g = m.get(r.app.id) ?? { nesne: 0, hemen: 0, sayi: sifir() };
     g.nesne++;
+    g.hemen += r.hemen;
     for (const o of ONEMLER) g.sayi[o] += r.sayi[o];
     m.set(r.app.id, g);
   }

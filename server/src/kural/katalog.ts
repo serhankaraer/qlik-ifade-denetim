@@ -1,7 +1,8 @@
 import type { Kural } from '../tipler';
+import { KURAL_FAYDA, KURAL_KOLAYLIK } from './oncelik';
 
 /** Kural listesi: https://claude.ai/artifact/ETbZqT6KyVdLKDqgRKu2eH (bulgu, etki ve aksiyon metinleri oradan) */
-export const KURALLAR: Kural[] = [
+export const KURALLAR: Kural[] = ([
   {"id": "A1", "grup": "If, Pick ve Match", "ad": "Toplam içinde If ile filtre", "onem": "kritik", "tur": "hiz", "ornek": "Sum(If(Durum='Açık', Tutar))", "etki": "Koşul her kayıt için hesaplanır; büyük tabloda grafik yavaşlar", "aksiyon": "Set analysis yaz: Sum({<Durum*={'Açık'}>} Tutar). *= kullanıcının seçimini korur; yalnız = seçimi ezer ve sonuç değişir"},
   {"id": "A2", "grup": "If, Pick ve Match", "ad": "Toplam içinde iki alan karşılaştırması", "onem": "uyari", "tur": "hiz", "ornek": "Sum(If(Kapanis>Hedef, 1))", "etki": "İki alan her kayıtta karşılaştırılır", "aksiyon": "Script’te 0/1 bayrak kolonu üret, ekranda onu topla"},
   {"id": "A3", "grup": "If, Pick ve Match", "ad": "Toplam içinde Match, WildMatch, MixMatch ya da like", "onem": "kritik", "tur": "hiz", "ornek": "Sum(If(WildMatch(Urun,'*Kredi*'), Tutar))", "etki": "Metin karşılaştırması her kayıtta yapılır; en yavaş yöntemlerden", "aksiyon": "Set analysis araması yaz: {<Urun*={\"*Kredi*\"}>}; liste uzunsa script’te bayrak üret"},
@@ -103,7 +104,7 @@ export const KURALLAR: Kural[] = [
   {"id": "J8", "grup": "Veri modeli", "ad": "Tarih alanı saat de taşıyor", "onem": "uyari", "tur": "dogruluk", "ornek": "IslemTarihi = 31.12.2026 14:05", "etki": "Ekranda aynı gün birden çok satır olur, bellek artar", "aksiyon": "Script’te Floor() ile günü ayır"},
   {"id": "J9", "grup": "Veri modeli", "ad": "Kod alanı sayı olarak yüklenmiş", "onem": "uyari", "tur": "dogruluk", "ornek": "01, 1 ve 001 → 1", "etki": "Üç ayrı kod tek kod olur", "aksiyon": "Kodlar 0 ile başlayabiliyorsa script’te Text() ile yükle"},
   {"id": "J10", "grup": "Veri modeli", "ad": "Çoğu satırda boş alan", "onem": "bilgi", "tur": "hiz", "ornek": "1 milyon satırın %5’inden azında dolu alan (sınırlar ayarlanabilir)", "etki": "Alan boş satırlarda da yer tutar: satır başına bit uzunluğu × satır sayısı. Tekil değer sayısı yüklemelerle büyüdükçe bütün satırlar uzar", "aksiyon": "Alanı, tabloda zaten bulunan anahtarla ayrı küçük tabloya al ve yalnız dolu satırları yükle. Bunun için yeni anahtar üretmek kazancı geri alır"},
-];
+] as Kural[]).map((k) => ({ ...k, fayda: KURAL_FAYDA.get(k.id), kolaylik: KURAL_KOLAYLIK.get(k.id) }));
 /** Kural değil, ayrı bir önem kategorisi: ifade okunamadığı için hiçbir kuraldan geçmedi. Kapatılamaz, önemi değişmez */
 export const COZULEMEDI = 'X1';
 export const DINAMIK = 'X2';

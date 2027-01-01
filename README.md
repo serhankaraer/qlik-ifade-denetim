@@ -159,7 +159,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 ## Ekran
 
 - **App listesi:** arama kutusu app, stream, sahip ve son değiştirende arar; birden çok kelime yazılırsa hepsi geçmelidir. Stream, app, sahip ve son değiştiren süzgeçlerinde birden çok seçim yapılır: aynı süzgeçte seçilenlerden herhangi birine, farklı süzgeçlerin hepsine uyanlar listelenir. Bir süzgecin seçenekleri öbürlerine göre daralır (stream seçilince yalnız o stream'in app'leri ve kişileri).
-- **Tüm app'ler:** üç görünüm vardır: App'ler, Nesneler (düzeltmeye nereden başlanacağı) ve Hata türleri (kaç app'te, kaç nesnede). Önem, hata türü, nesne tipi ve hız/doğruluk/bakım süzgeçlerinde birden çok seçim yapılır; hata türü listesinin içinde aranabilir. Sütun başlığına tıklanınca sıralanır. Süzgeç, açılan app'in içinde de geçerli kalır.
+- **Tüm app'ler:** üç görünüm vardır: App'ler, Nesneler (düzeltmeye nereden başlanacağı) ve Hata türleri (kaç app'te, kaç nesnede). Sınıflandırma (önem, etki, fayda, kolaylık, öncelik), hata türü ve nesne tipi süzgeçlerinde birden çok seçim yapılır; hata türü listesinin içinde aranabilir. Sütun başlığına tıklanınca sıralanır. Süzgeç, açılan app'in içinde de geçerli kalır.
 - **Kategoriler:** Kritik, Uyarı, Bilgi, **Ayrıştırılamadı** ve **Dinamik ifade**. Ayrıştırılamadı, uygulamanın çözemediği için hiçbir kuraldan geçmeyen ifadelerdir. Dinamik ifade, metni çalışma anında üretildiği için elle bakılması gerekenlerdir; hata sayısına girmez. Qlik'in kendisi sözdizimi hatası bildirdiyse H1 (Kritik) yazılır.
 - **Son değiştiren:** app'in sayfa, ana öğe ve değişkenlerinde en son değişikliği yapan kişi (QRS `modifiedByUserName`). `INTERNAL` servis hesapları kişi sayılmaz.
 - **Nesneler ve İfadeler:** nesne ve ifade başına toplam hata sayısı yazar; kritiğe, toplama ya da ada göre sıralanır. Nesneler sayfalara göre gruplanır, istenirse tek listede sıralanır. Sayfa adının yanında id'si ve **Sayfayı aç** bağlantısı vardır.
@@ -173,7 +173,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 - **İşaretli ifade değişince** işaret yeniden onaya düşer, bulgu onaylanana kadar hata sayılır ve onaylayan eski ile yeni hali birlikte görür. Bakılanlar: ifadenin tamamı ve ona giren bütün değişkenlerin tanımı (iç içe olanlar dahil); ifadesi olmayan bulguda nesnenin boyutları ve ölçü sayısı, alanda tabloları ve türü. Yalnız boşluk ya da açıklama farkı düşürmez. App geneli işaretten sonra aynı parçayla eklenen yeni ifade de onaya düşer. İfade eski haline dönerse onay geri gelir. **Düşürmeyenler:** verinin büyümesi ve ifade aynı kalırken yalnız veri modelinin değişmesi. 1.10 öncesi işaretlerde metin saklı değildi; yeni sürümün ilk okuduğu hali başlangıç sayılır.
 - **İfade dene:** app'in başlığındaki düğme. Yapıştırılan ifade, app'in değişkenleri, veri modeli ve öteki ifadeleriyle denetlenir; grafiğin boyutları yazılırsa ölçü ile boyutun ilişkisine bakan kurallar da çalışır. Qlik'e gidilmez, ifade hesaplanmaz ve saklanmaz. Qlik'in kendi sözdizimi kontrolü burada çalışmaz.
 - **Kural rehberi:** her kuralın açıklaması, örneği, etkisi, aksiyonu ve gerçek Qlik'te ölçülen sonucu (hatalı ve önerilen yazımın rakamı, kaç kat hızlı olduğu, Engine sürümü). Bulgunun ayrıntısındaki **Kural bilgisi ve test sonucu** bağlantısıyla da açılır. Ölçülmeyen kuralda bu yazar. Sonuçlar kök klasördeki `kural-kanit.json` dosyasından okunur; dosya değişince yeniden başlatmak gerekmez. Hız, Doğruluk ve Bakım düğmeleriyle süzülür.
-- **Kural ayarları:** kuralı kapatma, önemini değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
+- **Kural ayarları:** kuralı kapatma, önemini, faydasını ve kolaylığını değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
 
 ![Modele taşınacaklar](docs/02-model.png)
 ![Kurallar](docs/03-kurallar.png)
@@ -291,6 +291,31 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **Eski `NumSum`, `NumAvg`, `NumCount`, `NumMax`, `NumMin`** Range gibi incelenir (1.13).
 - **Satıra göre hesap seçme** (A7, A14): hesaplardan birinde Aggr varsa Kritik (1.13), çünkü seçilmeyen ağır hesabın da çalıştığı ölçüldü (P04).
 - Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.
+
+### Sınıflandırma ve öncelik (1.15)
+
+| Etiket | Soru | Değerler |
+|---|---|---|
+| Önem | Sorun ne kadar zararlı? | Kritik, Uyarı, Bilgi |
+| Etki | Neyi bozuyor? | Doğruluk, Hız, Bakım |
+| Fayda | Düzeltince ne kazanılır? | Yüksek, Orta, Düşük |
+| Kolaylık | Düzeltmek ne kadar iş? | Kolay, Orta, Zor |
+| Öncelik | Hangisinden başlanır? | 1 Hemen, 2 Planla, 3 Fırsat olursa |
+
+Öncelik, fayda ile kolaylığın birlikte okunmasıdır; önemi değiştirmez:
+
+| | Kolay | Orta | Zor |
+|---|---|---|---|
+| **Yüksek fayda** | 1 | 1 | 2 |
+| **Orta fayda** | 1 | 2 | 3 |
+| **Düşük fayda** | 2 | 3 | 3 |
+
+- **Fayda:** Yüksek, rakamın yanlış çıkabildiği ya da çok büyük hız farkı ölçülen kurallar; Orta, daha küçük fark; Düşük, bakım ya da ölçülmemiş küçük kazanç. Bulgu kuralın olağan öneminden yukarı ya da aşağı çıktıysa fayda da onunla kayar; Kritik bulgunun faydası her zaman Yüksek'tir. Kural ayarlarından değiştirilen önem faydayı etkilemez.
+- **Kolaylık:** Kolay, yalnız ifade ya da nesne ayarı değişir; Orta, ifade değişir ve rakam kontrol edilir; Zor, script ya da model değişir. Kolay bir kuralda o ifade için öneri yazılamadıysa Orta, zor bir kuralda hazır ifade önerisi varsa yine Orta olur.
+- **Başlangıç değerleri** `server/src/kural/oncelik.ts` içindedir ve ölçüm değil, sınıflandırma kararıdır. Kural ayarlarında kural başına sabitlenebilir ("Hep Yüksek" gibi).
+- **Öncelik sekmesi:** birlikte düzelen bulgular (aynı değişken, aynı ana öğe, aynı model işi) tek satırdır; aynı öncelikte tek düzeltmeyle en çok nesneyi iyileştiren önce gelir. Elle yazılmış aynı ifadeler ayrı ayrı düzeltildiği için birleştirilmez. Onaylı bilinçliler girmez.
+- **Ayrıştırılamadı** ve **Dinamik ifade** önem değil ifade sınıfıdır; fayda, kolaylık ve önceliği yoktur.
+- Etiket adları tek yerdedir: `web/src/suz.ts`, `SINIF_AD` ve yanındaki listeler.
 
 ### Seçime bağlı ifadeler modele taşınmaz
 

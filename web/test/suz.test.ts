@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, dizinAppleri, dizinKurallari, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, say, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
+import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, dizinAppleri, dizinKurallari, dizinSinifSay, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -37,9 +37,18 @@ describe('süzgeç ve gruplama', () => {
     expect(nesneBazinda(x, x.bulgular, 'toplam').map((g) => [g.nesne.id, toplam(g.sayi)])).toEqual([['n2', 3], ['n1', 1]]);
     expect(ifadeBazinda(x, x.bulgular, 'toplam').map((g) => [g.no, toplam(g.sayi)])).toEqual([[1, 2], [0, 1]]);
   });
+  it('öncelik: birlikte düzelenler tek satır, çok nesneyi düzelten önce; onaylı bilinçli ve önceliği olmayan girmez', () => {
+    const o = { onayli: { kapsam: 'nesne', not: '', kim: '', zaman: '', durum: 'onayli' } } as const;
+    const l = [
+      b('1', 'A1', 'kritik', 'n1', { oncelik: 1 }), b('2', 'G4', 'uyari', 'n1', { oncelik: 1, duzeltme: 'd|v' }), b('3', 'G4', 'uyari', 'n2', { oncelik: 1, duzeltme: 'd|v' }),
+      b('4', 'A1', 'kritik', 'n3', { oncelik: 1, bilincli: o.onayli }), b('5', 'X2', 'dinamik', 'n1'), b('6', 'J1', 'uyari', 'alan:A', { oncelik: 3, ilgili: ['n1', 'n2', 'n3'] }),
+    ];
+    expect(oncelikBazinda(l).map((g) => [g.oncelik, g.bulgu, g.l.map((d) => [d.anahtar, d.nesne])])).toEqual([[1, 3, [['d|v', 2], ['1', 1]]], [3, 1, [['6', 3]]]]);
+    expect(bulguSuz({ ...s, bulgular: l }, { ...BOS_SUZGEC, oncelik: [3] }, kural).map((x) => x.id)).toEqual(['6']);
+  });
   it('bütün app’lerde arama: kaç app, kaç nesne', () => {
     const appler = [{ id: 'a', ad: 'A' }, { id: 'c', ad: 'C' }] as AppOzet[];
-    const d: AramaDizini = { appler: { a: [{ id: 'n1', baslik: 'X', tip: 'kpi', b: [['A1', 'kritik', 2, 1], ['G4', 'uyari', 1, 0]] }, { id: 'n2', baslik: 'Y', tip: 'table', b: [['A1', 'kritik', 1, 0]] }], c: [{ id: 'n3', baslik: 'Z', tip: 'kpi', b: [['A1', 'kritik', 1, 0]] }], gizli: [{ id: 'n4', baslik: 'Q', tip: 'kpi', b: [['A1', 'kritik', 9, 0]] }] } };
+    const d: AramaDizini = { appler: { a: [{ id: 'n1', baslik: 'X', tip: 'kpi', b: [['A1', 'kritik', 2, 1, 1], ['G4', 'uyari', 1, 0, 2]] }, { id: 'n2', baslik: 'Y', tip: 'table', b: [['A1', 'kritik', 1, 0, 1]] }], c: [{ id: 'n3', baslik: 'Z', tip: 'kpi', b: [['A1', 'kritik', 1, 0, 1]] }], gizli: [{ id: 'n4', baslik: 'Q', tip: 'kpi', b: [['A1', 'kritik', 9, 0, 1]] }] } };
     const f = (x: Partial<Suzgec>) => ({ ...BOS_SUZGEC, ...x });
     const l = dizinSuz(d, appler, BOS_SUZGEC, kural);
     expect(dizinKurallari(l, BOS_SUZGEC, kural).map((x) => [x.kural.id, x.app, x.nesne, toplam(x.sayi)])).toEqual([['A1', 2, 3, 4], ['G4', 1, 1, 1]]);
@@ -47,6 +56,12 @@ describe('süzgeç ve gruplama', () => {
     expect(dizinSuz(d, appler, f({ tip: ['kpi'], onem: ['kritik'] }), kural).map((x) => x.nesne.id)).toEqual(['n1', 'n3']);
     expect(dizinSuz(d, appler, f({ tip: ['kpi'], kural: ['A1'] }), kural).map((x) => x.nesne.id)).toEqual(['n1', 'n3']);
     expect(dizinSuz(d, appler, f({ bekleyen: true }), kural).map((x) => toplam(x.sayi))).toEqual([1]);
+    expect(dizinAppleri(l).get('a')!.hemen).toBe(3);
+    expect(dizinKurallari(l, BOS_SUZGEC, kural).map((x) => x.hemen)).toEqual([4, 0]);
+    expect(dizinSuz(d, appler, f({ oncelik: [2] }), kural).map((x) => [x.nesne.id, toplam(x.sayi), x.hemen])).toEqual([['n1', 1, 0]]);
+    expect([...dizinSinifSay(d, appler, f({ onem: ['uyari'] }), kural)].filter(([x]) => x.startsWith('onem') || x.startsWith('oncelik'))).toEqual([['onem:kritik', 4], ['onem:uyari', 1], ['oncelik:2', 1]]);
+    expect(dizinSinifSay(d, appler, f({ onem: ['uyari'], oncelik: [1] }), kural).get('onem:kritik')).toBe(4);
+    expect(dizinSinifSay(d, appler, f({ onem: ['uyari'], oncelik: [1] }), kural).has('onem:uyari')).toBe(false);
     expect(dizinSuz(d, appler, f({ q: 'başlık' }), kural).map((x) => x.nesne.id)).toEqual(['n1']);
   });
   it('Türkçe arama, tür, kişisel sayfa', () => {

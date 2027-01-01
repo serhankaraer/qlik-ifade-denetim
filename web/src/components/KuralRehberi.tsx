@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchKanit, type KuralBilgisi } from '../api';
-import { baytYaz, kanitGrupla, katYaz, ONEM_AD, sayiYaz, sinifMi, TUR_AD } from '../suz';
+import { baytYaz, FAYDA_ACIKLAMA, FAYDA_AD, kanitGrupla, katYaz, KOLAYLIK_ACIKLAMA, KOLAYLIK_AD, ONEM_AD, SINIF_AD, sayiYaz, sinifMi, TUR_AD } from '../suz';
 import type { KanitDosyasi, KanitSatiri, Kural } from '../tipler';
 import { Onemli, Renkli } from './Parcalar';
 
@@ -74,6 +74,8 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
   const x = d?.kurallar[k.id];
   const testler = kanitGrupla(d, k.id);
   const onem = bilgi.ayar.onem[k.id];
+  const fayda = bilgi.ayar.fayda[k.id] ?? k.fayda;
+  const kolaylik = bilgi.ayar.kolaylik[k.id] ?? k.kolaylik;
   return (
     <div className="kaydir details">
       <h3>{k.id} · {k.ad}</h3>
@@ -81,6 +83,7 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
         <Onemli o={onem ?? k.onem} /> <span className="muted">{TUR_AD[k.tur]} · {k.grup}{onem && onem !== k.onem ? ` · varsayılan önemi ${ONEM_AD[k.onem]}` : ''}</span>
         {bilgi.ayar.kapali.includes(k.id) && <span className="rozet">ayarlarda kapalı</span>}
       </p>
+      {fayda && kolaylik && <p className="muted">{SINIF_AD.fayda}: {FAYDA_AD[fayda]} ({FAYDA_ACIKLAMA[fayda]}) · {SINIF_AD.kolaylik}: {KOLAYLIK_AD[kolaylik]} ({KOLAYLIK_ACIKLAMA[kolaylik]})</p>}
       {x?.aciklama && <><h4>Açıklama</h4>{x.aciklama.split(/\n{2,}/).map((p) => <p key={p}>{p}</p>)}</>}
       <h4>Örnek</h4>
       {x?.ornek?.yanlis || x?.ornek?.dogru ? (

@@ -4,7 +4,7 @@ import { kucuk as norm } from '../suz';
 
 export interface MultiGroup {
   label?: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; sayi?: string }[];
 }
 
 interface Props {
@@ -18,6 +18,8 @@ interface Props {
   etiket?: (v: string) => string;
   /** uzun seçenekler için açılır listenin en az genişliği */
   genislik?: number;
+  /** küçük menü: her grup bir satır, seçenekleri yan yana; düğmede seçilenlerin hepsi yazar, arama yok */
+  satirli?: boolean;
 }
 
 /** Bu kadar seçenekten sonra listenin üstünde arama kutusu çıkar */
@@ -25,7 +27,7 @@ const ARAMA_ESIGI = 8;
 const EN_AZ = 220;
 
 /** Birden çok seçime izin veren açılır süzgeç; seçilenlerden herhangi birine uyanlar listelenir */
-export function MultiSelect({ all, groups, value, onChange, title, etiket, genislik = EN_AZ }: Props) {
+export function MultiSelect({ all, groups, value, onChange, title, etiket, genislik = EN_AZ, satirli }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [pos, setPos] = useState<React.CSSProperties>();
@@ -35,7 +37,7 @@ export function MultiSelect({ all, groups, value, onChange, title, etiket, genis
   const options = groups.flatMap((g) => g.options);
   // seçili ama öbür süzgeçlere uymayan: kaldırılabilsin diye gösterilir
   const eksik = value.filter((v) => !options.some((o) => o.value === v)).map((v) => ({ value: v, label: etiket?.(v) ?? v }));
-  const shown = (eksik.length ? [{ label: 'Öbür süzgeçlere uymayan', options: eksik }, ...groups] : groups)
+  const shown: MultiGroup[] = (eksik.length ? [{ label: 'Öbür süzgeçlere uymayan', options: eksik }, ...groups] : groups)
     .map((g) => ({ ...g, options: g.options.filter((o) => norm(o.label).includes(norm(q.trim()))) }))
     .filter((g) => g.options.length);
   const labelOf = (v: string) => etiket?.(v) ?? [...options, ...eksik].find((o) => o.value === v)!.label;
@@ -48,7 +50,7 @@ export function MultiSelect({ all, groups, value, onChange, title, etiket, genis
     const alt = window.innerHeight - r.bottom - 8;
     const ust = r.top - 8;
     const yukari = alt < 260 && ust > alt;
-    const width = Math.max(genislik, r.width);
+    const width = Math.min(Math.max(genislik, r.width), window.innerWidth - 8);
     setPos({ width, left: Math.max(4, Math.min(r.left, window.innerWidth - width - 8)), maxHeight: Math.min(340, yukari ? ust : alt), ...(yukari ? { bottom: window.innerHeight - r.top + 2 } : { top: r.bottom + 2 }) });
   }, [open, genislik]);
   useEffect(() => {
@@ -74,7 +76,7 @@ export function MultiSelect({ all, groups, value, onChange, title, etiket, genis
   }, [open]);
 
   const toggle = (v: string) => onChange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
-  const text = !value.length ? all : value.length === 1 ? labelOf(value[0]) : `${labelOf(value[0])} +${value.length - 1}`;
+  const text = !value.length ? all : satirli ? `${all}: ${value.map(labelOf).join(', ')}` : value.length === 1 ? labelOf(value[0]) : `${labelOf(value[0])} +${value.length - 1}`;
   return (
     <>
       <button ref={btn} type="button" className={`msel ${value.length ? 'on' : ''}`} aria-haspopup="true" aria-expanded={open} title={value.length ? value.map(labelOf).join('\n') : title} onClick={() => (open ? close() : setOpen(true))}>
@@ -83,9 +85,9 @@ export function MultiSelect({ all, groups, value, onChange, title, etiket, genis
       </button>
       {open &&
         createPortal(
-          <div ref={pop} className="msel-pop" style={pos} role="group" aria-label={all}>
+          <div ref={pop} className={`msel-pop ${satirli ? 'satirli' : ''}`} style={pos} role="group" aria-label={all}>
             <div className="msel-head">
-              {options.length > ARAMA_ESIGI ? <input type="search" autoFocus placeholder="Ara…" value={q} onChange={(e) => setQ(e.target.value)} /> : <span className="muted small">{value.length ? `${value.length} seçili` : all}</span>}
+              {!satirli && options.length > ARAMA_ESIGI ? <input type="search" autoFocus placeholder="Ara…" value={q} onChange={(e) => setQ(e.target.value)} /> : <span className="muted small">{value.length ? `${value.length} seçili` : all}</span>}
               <button type="button" className="link small" disabled={!value.length} onClick={() => onChange([])}>
                 temizle
               </button>
@@ -97,7 +99,7 @@ export function MultiSelect({ all, groups, value, onChange, title, etiket, genis
                   {g.options.map((o) => (
                     <label key={o.value} title={o.label}>
                       <input type="checkbox" checked={value.includes(o.value)} onChange={() => toggle(o.value)} />
-                      <span>{o.label}</span>
+                      <span>{o.label}{o.sayi && <i>{o.sayi}</i>}</span>
                     </label>
                   ))}
                 </div>

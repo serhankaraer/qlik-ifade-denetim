@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { AppListesi, AppOzet, AramaDizini, Kural } from '../tipler';
-import { appSecenek, appSuz, appSuzgeciVar, BOS_APP_SUZGECI, dizinAppleri, dizinKurallari, dizinSuz, ONEM_AD, ONEMLER, sayiYaz, sifir, sirala, suzgecVar, topla, toplam, zaman, type AppAlani, type AppSira, type AppSuzgeci, type AramaSatiri, type HataTuru, type OnemSayisi, type Suzgec } from '../suz';
+import { appSecenek, appSuz, appSuzgeciVar, BOS_APP_SUZGECI, dizinAppleri, dizinKurallari, dizinSinifSay, dizinSuz, ONEM_AD, ONEMLER, sayiYaz, sifir, SINIF_AD, sirala, suzgecVar, topla, toplam, zaman, type AppAlani, type AppSira, type AppSuzgeci, type AramaSatiri, type HataTuru, type OnemSayisi, type Suzgec } from '../suz';
 import { kisaAd } from './AppGorunum';
 import { asOptions, MultiSelect } from './MultiSelect';
 import { Liste, Sayilar } from './Parcalar';
@@ -99,8 +99,9 @@ function Tablo<T>({ l, kolonlar, anahtar, onSec, secili }: { l: T[]; kolonlar: K
     </table>
   );
 }
-const sayiKolonlari = <T,>(sayi: (x: T) => OnemSayisi | undefined): Kolon<T>[] => [
+const sayiKolonlari = <T,>(sayi: (x: T) => OnemSayisi | undefined, hemen: (x: T) => number | undefined): Kolon<T>[] => [
   { ad: 'Toplam', sinif: 'r', deger: (x) => (sayi(x) ? toplam(sayi(x)!) : undefined), cizim: (x) => <b>{sayi(x) && sayiYaz(toplam(sayi(x)!))}</b> },
+  { ad: `${SINIF_AD.oncelik} 1`, sinif: 'r', deger: hemen, cizim: (x) => sayiYaz(hemen(x)) },
   ...ONEMLER.map((o): Kolon<T> => ({ ad: ONEM_AD[o], sinif: 'r', deger: (x) => sayi(x)?.[o], cizim: (x) => { const n = sayi(x)?.[o]; return n && (o === 'kritik' || o === 'cozulemedi') ? <span className={`say ${o}`}>{sayiYaz(n)}</span> : sayiYaz(n); } })),
 ];
 
@@ -113,7 +114,7 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
   const nesneler = useMemo(() => [...uyan].sort(sirala('kritik')((x) => x.nesne.baslik)), [uyan]);
   const kurallar = useMemo(() => dizinKurallari(uyan, f, kural), [uyan, f, kural]);
   const appSay = useMemo(() => dizinAppleri(uyan), [uyan]);
-  const sayi = useMemo(() => topla(dizinSuz(d, sol, { ...f, onem: [] }, kural)), [d, sol, f, kural]);
+  const sayi = useMemo(() => dizinSinifSay(d, sol, f, kural), [d, sol, f, kural]);
   const kuralSay = useMemo(() => new Map(dizinKurallari(dizinSuz(d, sol, { ...f, kural: [] }, kural), f, kural).map((x) => [x.kural.id, toplam(x.sayi)])), [d, sol, f, kural]);
   const tipSay = useMemo(() => {
     const m = new Map<string, number>();
@@ -157,7 +158,7 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
               { ad: 'Sahip', sinif: 'nw', deger: (a) => a.sahip },
               { ad: 'Son değiştiren', deger: (a) => a.degistiren },
               { ad: 'Hatalı nesne', sinif: 'r', deger: (a) => (a.sayilar && dizin ? (appSay.get(a.id)?.nesne ?? 0) : undefined) },
-              ...sayiKolonlari<AppOzet>(as),
+              ...sayiKolonlari<AppOzet>(as, (a) => (a.sayilar && dizin ? (appSay.get(a.id)?.hemen ?? 0) : undefined)),
               { ad: 'Modele taşınacak', sinif: 'r', deger: (a) => a.modelIsi },
               { ad: 'Onay bekleyen', sinif: 'r', deger: (a) => a.sayilar?.bekleyen },
               { ad: 'Son yükleme', sinif: 'nw', deger: (a) => a.sonYukleme, cizim: (a) => zaman(a.sonYukleme) },
@@ -184,7 +185,7 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
               { ad: 'Tip', deger: (x) => x.nesne.tip },
               { ad: 'App', deger: (x) => x.app.ad },
               { ad: 'Sayfa', deger: (x) => x.nesne.sayfa },
-              ...sayiKolonlari<AramaSatiri>((x) => x.sayi),
+              ...sayiKolonlari<AramaSatiri>((x) => x.sayi, (x) => x.hemen),
               { ad: 'Hata türleri', deger: (x) => x.b.map((y) => y[0]).join(', '), cizim: (x) => <span className="kod">{x.b.map(([k, , n]) => (n > 1 ? `${k} ×${n}` : k)).join(', ')}</span> },
             ]}
           />
@@ -201,7 +202,7 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
               { ad: 'Grup', deger: (x) => x.kural.grup },
               { ad: 'Kaç app', sinif: 'r', deger: (x) => x.app },
               { ad: 'Kaç nesne', sinif: 'r', deger: (x) => x.nesne },
-              ...sayiKolonlari<HataTuru>((x) => x.sayi),
+              ...sayiKolonlari<HataTuru>((x) => x.sayi, (x) => x.hemen),
             ]}
           />
         )}

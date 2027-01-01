@@ -166,7 +166,7 @@ export default function App() {
   const bulguyaGit = (b: Bulgu) => {
     if (!sonuc) return;
     if (!bulguSuz(sonuc, f, kural).some((x) => x.id === b.id)) setF(BOS_SUZGEC);
-    if (!['nesne', 'ifade', 'kural'].includes(sekme)) setSekme('nesne');
+    if (!['nesne', 'ifade', 'oncelik', 'kural'].includes(sekme)) setSekme('nesne');
     setSecili(b.id);
     setGit((x) => x + 1);
   };

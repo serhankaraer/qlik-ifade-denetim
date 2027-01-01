@@ -2,6 +2,10 @@
 /** cozulemedi: ayrıştırılamayan ifade, kurallardan geçmedi */
 /** dinamik: ifadenin bir parçası çalışma anında üretiliyor, elle bakılmalı; hata sayılmaz */
 export type Onem = 'kritik' | 'uyari' | 'bilgi' | 'cozulemedi' | 'dinamik';
+export type Fayda = 'yuksek' | 'orta' | 'dusuk';
+export type Kolaylik = 'kolay' | 'orta' | 'zor';
+/** 1 en önce; fayda ve kolaylıktan hesaplanır (kural/oncelik.ts) */
+export type Oncelik = 1 | 2 | 3;
 /** kuralın neyi koruduğu */
 export type KuralTuru = 'hiz' | 'dogruluk' | 'bakim';
 
@@ -14,6 +18,9 @@ export interface Kural {
   ornek: string;
   etki: string;
   aksiyon: string;
+  /** ayrıştırılamayan ve dinamik ifadede yok */
+  fayda?: Fayda;
+  kolaylik?: Kolaylik;
 }
 
 // ---------- app'ten okunan ham veri ----------
@@ -159,6 +166,12 @@ export interface Bulgu {
   tasinmaz?: 'secim' | 'yetki';
   /** app genelinde aynı parçayı tanıyan anahtar */
   anahtar: string;
+  /** ayrıştırılamayan ve dinamik ifadede yok */
+  fayda?: Fayda;
+  kolaylik?: Kolaylik;
+  oncelik?: Oncelik;
+  /** aynı değişken, ana öğe ya da model işiyle birlikte düzelen bulgularda ortak anahtar */
+  duzeltme?: string;
   /** nesneler arası bulgularda ilgili diğer nesneler */
   ilgili?: string[];
   bilincli?: Isaret;
@@ -269,8 +282,8 @@ export interface AramaNesnesi {
   baslik: string;
   tip: string;
   sayfa?: string;
-  /** [kural, önem, bulgu sayısı, onay bekleyen] */
-  b: [string, Onem, number, number][];
+  /** [kural, önem, bulgu sayısı, onay bekleyen, öncelik, fayda, kolaylık]; son üçü sınıflarda yok */
+  b: [string, Onem, number, number, Oncelik?, Fayda?, Kolaylik?][];
 }
 export interface AramaDizini {
   appler: Record<string, AramaNesnesi[]>;
@@ -378,6 +391,8 @@ export interface Limitler {
 export interface DenetimAyari {
   kapali: string[];
   onem: Record<string, Onem>;
+  fayda: Record<string, Fayda>;
+  kolaylik: Record<string, Kolaylik>;
   limit: Limitler;
 }
 export interface TaramaDurumu {

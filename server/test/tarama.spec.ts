@@ -125,7 +125,7 @@ it('bilinçli işareti: onaya kadar hata sayılır, onaylanınca düşer, yenide
   expect((await post('isaretle')).status).toBe(400);
   expect((await post('isaretle', { kapsam: 'nesne', not: 'böyle istendi' })).status).toBe(201);
   expect(await sayi()).toMatchObject({ kritik: 1, bilincli: 0, bekleyen: 1 });
-  expect(await dizin()).toMatchObject([{ id: 'n1', tip: 'barchart', b: [['A1', 'kritik', 1, 1]] }]);
+  expect(await dizin()).toMatchObject([{ id: 'n1', tip: 'barchart', b: [['A1', 'kritik', 1, 1, 1, 'yuksek', 'kolay']] }]);
   await post('reddet', { not: 'olmaz' });
   expect(await sayi()).toMatchObject({ kritik: 1, bekleyen: 0 });
   expect((await post('onayla')).status).toBe(404);

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { katmanlar } from '../../../server/src/ifade/ac';
 import { kararVer } from '../api';
-import { baytYaz, bekliyor, degisimSatirlari, ISARET_AD, nesneAdresi, onayli, say, sayiYaz, sinifMi, TUR_AD, zaman } from '../suz';
+import { baytYaz, bekliyor, degisimSatirlari, ISARET_AD, nesneAdresi, onayli, say, sayiYaz, sinifMi, SINIF_AD, zaman } from '../suz';
 import type { Bulgu, IfadeOzet, Isaret, Kural, Oneri, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
-import { Kopyala, Onemli, Renkli, Sayilar } from './Parcalar';
+import { Kopyala, Onemli, Renkli, Sayilar, Siniflar } from './Parcalar';
 
 export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti, onKural, deneme }: { /** yapıştırılan ifade: nesnesi ve bilinçli işareti yok */ deneme?: boolean; /** kural rehberini açar */ onKural: (id: string) => void; s: Sonuc; b?: Bulgu; kural: Map<string, Kural>; kim: string; hubUrl?: string; /** orta panelde bulguya gider */ onGit: (b: Bulgu) => void; onNesne: (id: string) => void; onDegisti: () => void }) {
   if (!b) return <div className="details muted">Ayrıntısını görmek için listeden bir bulgu seçin.</div>;
@@ -13,6 +13,8 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
   const i = b.ifade === undefined ? undefined : s.ifadeler[b.ifade];
   const ad = new Map(s.nesneler.map((x) => [x.id, x]));
   const is = s.modelIsleri.find((x) => x.bulgular.includes(b.id));
+  // alan bulgusunda düzelen nesneler, alanı kullananlardır
+  const birlikte = new Set((b.duzeltme ? s.bulgular.filter((x) => x.duzeltme === b.duzeltme && x.oncelik === b.oncelik && !onayli(x)) : [b]).flatMap((x) => (n?.alan ? (x.ilgili ?? []) : [x.nesneId]))).size;
   return (
     <div className="details">
       {!deneme && <><h3>{n?.baslik}</h3>
@@ -52,10 +54,12 @@ export function BulguDetay({ s, b, kural, kim, hubUrl, onNesne, onGit, onDegisti
       {i && !deneme && <Otekiler s={s} b={b} kural={kural} onGit={onGit} />}
 
       <h4>Bulgu</h4>
-      <p><Onemli o={b.onem} /> <b>{kisaAd(k)}</b> <span className="kod">{b.kural}</span> <span className="muted">{k && TUR_AD[k.tur]}</span></p>
+      <p><Onemli o={b.onem} /> <b>{kisaAd(k)}</b> <span className="kod">{b.kural}</span></p>
+      <Siniflar b={b} k={k} />
+      {birlikte > 1 && <p className="muted">Tek düzeltmeyle {sayiYaz(birlikte)} nesne düzelir.</p>}
       {k && !sinifMi(k.onem) && <p><button className="link" onClick={() => onKural(b.kural)}>Kural bilgisi ve test sonucu</button></p>}
       <p>{b.aciklama}</p>
-      <h4>Etki</h4>
+      <h4>{SINIF_AD.tur}</h4>
       <p>{k?.etki}.</p>
       <h4>Aksiyon</h4>
       {b.tasinmaz && (
