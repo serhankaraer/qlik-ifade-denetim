@@ -7,9 +7,9 @@ import { BulguDetay } from './components/BulguDetay';
 import { KuralRehberi } from './components/KuralRehberi';
 import { IfadeDene } from './components/IfadeDene';
 import { Login } from './components/Login';
-import { SecimCubugu } from './components/SecimCubugu';
+import { SecimCubugu, Suzgecler } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
-import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, zaman } from './suz';
+import { BOS_APP_SUZGECI, BOS_SUZGEC, appSuz, bulguSuz, suzgecSayilari, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
 import { CollapsedStrip, PanelBtns, Splitter, useLayout } from './ui/Layout';
 
@@ -149,6 +149,10 @@ export default function App() {
     const l = app ? sonuc?.nesneler : dizin?.ortam === ortam ? Object.values(dizin.d.appler).flat() : undefined;
     return [...new Set(l?.map((x) => x.tip))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'tr'));
   }, [app, sonuc, dizin, ortam]);
+  const sayilar = useMemo(() => {
+    if (app) return sonuc && suzgecSayilari({ sonuc }, f, kural);
+    return liste && dizin?.ortam === ortam ? suzgecSayilari({ dizin: dizin.d, appler: appSuz(liste.appler, suz) }, f, kural) : undefined;
+  }, [app, sonuc, liste, dizin, ortam, suz, f, kural]);
   const appSec = (id: string) => {
     if (id === app) return;
     setApp(id);
@@ -177,6 +181,8 @@ export default function App() {
     setGit((x) => x + 1);
   };
 
+  const suzgecler = (l: AppListesi) => ({ appler: l.appler, suz, setSuz, f, setF, kural, tipler, sayilar, appAcik: !!app });
+
   if (giris) return <Login mode={giris.mode} onDone={async () => location.reload()} />;
   if (!me || !bilgi) return <div className="empty">{hata ?? 'Yükleniyor…'}</div>;
   const t = liste?.tarama;
@@ -200,6 +206,7 @@ export default function App() {
             <b>{me.ortamlar[0]?.ad}</b>
           )}
         </label>
+        {liste && !lay.max && <Suzgecler {...suzgecler(liste)} />}
         <div className="spacer" />
         <div className="updated">
           {t && (
@@ -222,7 +229,7 @@ export default function App() {
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
-      {liste && <SecimCubugu appler={liste.appler} suz={suz} setSuz={setSuz} f={f} setF={setF} kural={kural} tipler={tipler} appAcik={!!app} />}
+      {liste && <SecimCubugu {...suzgecler(liste)} dugme={lay.max && <Suzgecler {...suzgecler(liste)} />} />}
       <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />

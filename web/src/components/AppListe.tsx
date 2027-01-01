@@ -1,13 +1,9 @@
 import { useMemo, useState } from 'react';
 import type { AppListesi, AppOzet, AramaDizini, Kural } from '../tipler';
-import { appSecenek, appSuz, appSuzgeciVar, BOS_APP_SUZGECI, dizinAppleri, dizinKurallari, dizinSinifSay, dizinSuz, ONEM_AD, ONEMLER, sayiYaz, sifir, SINIF_AD, sirala, suzgecVar, topla, toplam, zaman, type AppAlani, type AppSira, type AppSuzgeci, type AramaSatiri, type HataTuru, type OnemSayisi, type Suzgec } from '../suz';
+import { appSuz, appSuzgeciVar, dizinAppleri, dizinKurallari, dizinSuz, ONEM_AD, ONEMLER, sayiYaz, sifir, SINIF_AD, sirala, suzgecVar, topla, toplam, zaman, type AppSira, type AppSuzgeci, type AramaSatiri, type HataTuru, type OnemSayisi, type Suzgec } from '../suz';
 import { kisaAd } from './AppGorunum';
-import { asOptions, MultiSelect } from './MultiSelect';
 import { Liste, Sayilar } from './Parcalar';
-import { SuzgecCubugu } from './SuzgecCubugu';
 
-const ALAN_AD: Record<AppAlani, string> = { stream: "Tüm stream'ler", app: "Tüm app'ler", sahip: 'Tüm sahipler', degistiren: 'Tüm değiştirenler' };
-const ALAN_IPUCU: Record<AppAlani, string> = { stream: 'Stream', app: 'App', sahip: "App'in sahibi", degistiren: 'Sayfa, ana öğe ya da değişkenleri son değiştiren kişi' };
 const durumYazi = (a: AppOzet) =>
   a.durum === 'okunuyor' ? 'okunuyor…' : a.durum === 'beklemede' ? (a.okundu ? 'yenilenecek' : 'sırada') : a.durum === 'hata' ? 'okunamadı' : a.eski ? (a.istek ? 'değişti, Yeniden oku ile yenilenir' : 'değişti, sonraki okumada yenilenir') : '';
 
@@ -18,13 +14,6 @@ export function AppListe({ liste, suz, setSuz, secili, onSec, onYayimsiz }: { on
       <div className="ptitle">App'ler</div>
       <div className="filters">
         <input type="search" placeholder="App, stream, sahip, son değiştiren ara" value={suz.q} onChange={(e) => setSuz({ ...suz, q: e.target.value })} />
-        {([['stream', 'app'], ['sahip', 'degistiren']] as AppAlani[][]).map((r) => (
-          <div className="row" key={r[0]}>
-            {r.map((k) => (
-              <MultiSelect key={k} all={ALAN_AD[k]} title={ALAN_IPUCU[k]} groups={asOptions(appSecenek(liste.appler, suz, k))} value={suz[k]} onChange={(v) => setSuz({ ...suz, [k]: v })} />
-            ))}
-          </div>
-        ))}
         <div className="row alt-satir">
           <select value={suz.sira} onChange={(e) => setSuz({ ...suz, sira: e.target.value as AppSira })} aria-label="Sıralama">
             <option value="kritik">Kritik çoktan aza</option>
@@ -32,7 +21,6 @@ export function AppListe({ liste, suz, setSuz, secili, onSec, onYayimsiz }: { on
             <option value="yukleme">Son yüklenen önce</option>
             <option value="ad">Ada göre</option>
           </select>
-          <button className="link" disabled={!appSuzgeciVar(suz)} onClick={() => setSuz({ ...BOS_APP_SUZGECI, sira: suz.sira })}>Süzgeci temizle</button>
         </div>
         <button onClick={onYayimsiz} title="Kendi çalışma alanınızdaki app'i yayımlamadan önce denetler">Yayımlanmamış app denetle</button>
       </div>
@@ -114,13 +102,6 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
   const nesneler = useMemo(() => [...uyan].sort(sirala('kritik')((x) => x.nesne.baslik)), [uyan]);
   const kurallar = useMemo(() => dizinKurallari(uyan, f, kural), [uyan, f, kural]);
   const appSay = useMemo(() => dizinAppleri(uyan), [uyan]);
-  const sayi = useMemo(() => dizinSinifSay(d, sol, f, kural), [d, sol, f, kural]);
-  const kuralSay = useMemo(() => new Map(dizinKurallari(dizinSuz(d, sol, { ...f, kural: [] }, kural), f, kural).map((x) => [x.kural.id, toplam(x.sayi)])), [d, sol, f, kural]);
-  const tipSay = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const x of dizinSuz(d, sol, { ...f, tip: [] }, kural)) m.set(x.nesne.tip, (m.get(x.nesne.tip) ?? 0) + 1);
-    return m;
-  }, [d, sol, f, kural]);
   const suzgecli = suzgecVar(f);
   const appler = suzgecli ? sol.filter((a) => appSay.has(a.id)) : sol;
   // dizin gelene kadar app özetindeki sayılar
@@ -143,9 +124,9 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
           <button className={g === 'nesne' ? 'on' : ''} onClick={() => setG('nesne')}>Nesneler <span className="cnt">{sayiYaz(nesneler.length)}</span></button>
           <button className={g === 'kural' ? 'on' : ''} onClick={() => setG('kural')}>Hata türleri <span className="cnt">{sayiYaz(kurallar.length)}</span></button>
         </div>
+        <input className="ara" type="search" placeholder="Nesne, sayfa ya da hata türü ara" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
         <span className="muted small">{g === 'app' ? 'App açılınca süzgeç orada da geçerli olur' : g === 'nesne' ? 'Satıra tıklayınca nesne kendi app’inde açılır' : 'Satıra tıklayınca hata türü süzgece eklenir ya da çıkar'}</span>
       </div>
-      <SuzgecCubugu f={f} setF={setF} sayi={sayi} kurallar={kuralSay} tipler={tipSay} kural={kural} />
       <div className="kaydir">
         {g === 'app' && (
           <Tablo

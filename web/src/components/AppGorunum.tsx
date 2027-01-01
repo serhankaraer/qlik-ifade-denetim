@@ -1,9 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { alanBazinda, baytYaz, bekliyor, bulguSinifSay, bulguSuz, ifadeBazinda, isaretBazinda, ISARET_AD, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONCELIK_AD, oncelikBazinda, oncelikNedeni, SINIF_AD, sinifYazilari, onayli, sayfaAdresi, sayfaBazinda, sayiYaz, sinifMi, SIRA_AD, suzgecVar, TUR_AD, zaman, type NesneGrubu, type Sira, type Suzgec } from '../suz';
+import { alanBazinda, baytYaz, bekliyor, bulguSuz, ifadeBazinda, isaretBazinda, ISARET_AD, kuralBazinda, modelBazinda, nesneBazinda, OGE_AD, ogeBazinda, ONCELIK_AD, oncelikBazinda, oncelikNedeni, SINIF_AD, sinifYazilari, onayli, sayfaAdresi, sayfaBazinda, sayiYaz, sinifMi, SIRA_AD, suzgecVar, TUR_AD, zaman, type NesneGrubu, type Sira, type Suzgec } from '../suz';
 import type { AppOzet, Bulgu, IfadeOzet, Kural, NesneOzet, Sonuc } from '../tipler';
 import { BolumYazi } from './BulguDetay';
 import { Kopyala, Liste, OncelikNo, Onemli, Renkli, Sayilar } from './Parcalar';
-import { SuzgecCubugu } from './SuzgecCubugu';
 
 export type Sekme = 'nesne' | 'ifade' | 'oncelik' | 'kural' | 'model' | 'alan' | 'bilincli';
 /** Sıralama ve gruplama; süzgeç değildir, temizlenmez */
@@ -46,18 +45,6 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
   const oncelikler = useMemo(() => oncelikBazinda(l), [l]);
   const alanlar = useMemo(() => alanBazinda(s, l, kural), [s, l, kural]);
   const isler = useMemo(() => modelBazinda(s, l), [s, l]);
-  const sayi = useMemo(() => bulguSinifSay(s, f, kural), [s, f, kural]);
-  const kuralSay = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const b of bulguSuz(s, { ...f, kural: [] }, kural)) m.set(b.kural, (m.get(b.kural) ?? 0) + (onayli(b) ? 0 : 1));
-    return m;
-  }, [s, f, kural]);
-  const tipSay = useMemo(() => {
-    const n = new Set(bulguSuz(s, { ...f, tip: [] }, kural).map((b) => b.nesneId));
-    const m = new Map<string, number>();
-    for (const x of s.nesneler) if (n.has(x.id)) m.set(x.tip, (m.get(x.tip) ?? 0) + 1);
-    return m;
-  }, [s, f, kural]);
   const kap = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!git) return;
@@ -166,10 +153,8 @@ export function AppGorunum({ s, kural, sekme, setSekme, f, setF, duzen, setDuzen
           <label className="chk">Sırala <select value={duzen.sira} onChange={(e) => setDuzen({ ...duzen, sira: e.target.value as Sira })}>{(Object.keys(SIRA_AD) as Sira[]).map((x) => <option key={x} value={x}>{SIRA_AD[x]}</option>)}</select></label>
         )}
         {sekme === 'nesne' && <label className="chk"><input type="checkbox" checked={duzen.sayfali} onChange={(e) => setDuzen({ ...duzen, sayfali: e.target.checked })} /> Sayfalara göre grupla</label>}
+        <input className="ara" type="search" placeholder="Nesne, ifade ya da hata türü ara" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
       </div>
-      <SuzgecCubugu f={f} setF={setF} sayi={sayi} kurallar={kuralSay} tipler={tipSay} kural={kural}>
-        <label className="chk"><input type="checkbox" checked={f.onayliHaric} onChange={(e) => setF({ ...f, onayliHaric: e.target.checked })} /> Onaylı bilinçliler hariç</label>
-      </SuzgecCubugu>
       <div className="kaydir gruplar" ref={kap}>
         {!l.length && sekme !== 'bilincli' && !(sekme === 'nesne' && ogeler.length) && <div className="empty">{suzgecli ? 'Bu süzgece uyan bulgu yok.' : "Bu app'te bulgu yok."}</div>}
         {sekme === 'nesne' && !duzen.sayfali && <Liste key={duzen.sira} l={nesneler} gor={nesneler.findIndex((g) => var_(g.bulgular))} cizim={(g) => nesneGrubu(g, false)} />}

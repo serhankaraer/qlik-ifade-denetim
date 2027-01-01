@@ -354,8 +354,24 @@ export interface AppSuzgeci extends Record<AppAlani, string[]> {
 export const BOS_APP_SUZGECI: AppSuzgeci = { q: '', stream: [], app: [], sahip: [], degistiren: [], sira: 'kritik' };
 export const APP_ALANLARI: AppAlani[] = ['stream', 'app', 'sahip', 'degistiren'];
 export const ALAN_AD: Record<AppAlani, string> = { stream: 'Stream', app: 'App', sahip: 'Sahip', degistiren: 'Son değiştiren' };
-/** Seçimler çubuğundaki kutucuk: iki değere kadar adları, çoğunda "3 / 101" */
-export const secimYazisi = (adlar: string[], toplam: number) => (!adlar.length ? 'seçim yok' : adlar.length <= 2 ? adlar.join(', ') : `${sayiYaz(adlar.length)} / ${sayiYaz(Math.max(toplam, adlar.length))}`);
+/** Seçimler çubuğundaki kutucuk, Qlik Sense'teki gibi: tek değerin kendisi, çoğunda "3 / 101" */
+export const secimYazisi = (adlar: string[], toplam: number) => (!adlar.length ? 'seçim yok' : adlar.length === 1 ? adlar[0] : `${sayiYaz(adlar.length)} / ${sayiYaz(Math.max(toplam, adlar.length))}`);
+/** "kural:A1", "tip:kpi", "onem:kritik" → sayı (tipte nesne, öbürlerinde bulgu); her alan kendi dışındaki süzgeçlere göre */
+export function suzgecSayilari(k: { sonuc: Sonuc } | { dizin: AramaDizini; appler: AppOzet[] }, f: Suzgec, kural: Map<string, Kural>): Map<string, number> {
+  const ekle = (a: string, n = 1) => m.set(a, (m.get(a) ?? 0) + n);
+  let m: Map<string, number>;
+  if ('sonuc' in k) {
+    m = bulguSinifSay(k.sonuc, f, kural);
+    for (const b of bulguSuz(k.sonuc, { ...f, kural: [] }, kural)) if (!onayli(b)) ekle(`kural:${b.kural}`);
+    const n = new Set(bulguSuz(k.sonuc, { ...f, tip: [] }, kural).map((b) => b.nesneId));
+    for (const x of k.sonuc.nesneler) if (n.has(x.id)) ekle(`tip:${x.tip}`);
+  } else {
+    m = dizinSinifSay(k.dizin, k.appler, f, kural);
+    for (const r of dizinSuz(k.dizin, k.appler, { ...f, kural: [] }, kural)) for (const x of r.b) ekle(`kural:${x[0]}`, f.bekleyen ? x[3] : x[2]);
+    for (const r of dizinSuz(k.dizin, k.appler, { ...f, tip: [] }, kural)) ekle(`tip:${r.nesne.tip}`);
+  }
+  return m;
+}
 const deger = (a: AppOzet, k: AppAlani) => (k === 'app' ? a.ad : a[k]);
 
 function uyar(a: AppOzet, f: AppSuzgeci, kelimeler: string[], haric?: AppAlani): boolean {
