@@ -1,6 +1,6 @@
 import {
-  ALAN_AD, APP_ALANLARI, appUyan, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSinifSay, bulguSuz, onayli, SINIF_AD, SINIF_ALANLARI, sinifDegerleri, suzgecVar,
-  type AppAlani, type AppSuzgeci, type SinifAlani, type Suzgec,
+  ALAN_AD, APP_ALANLARI, appUyan, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSinifSay, bulguSuz, onayli, SINIF_AD, SINIF_ALANLARI, sinifDegerleri, SINIFSIZ, suzgecVar,
+  type AppAlani, type AppSuzgeci, type SinifAlani, type SinifSecimi, type Suzgec,
 } from './suz';
 import { dizinSay, dizinSuz, listeSuzgeci } from './indeks';
 import type { AppOzet, AramaDizini, Kural, Sonuc } from './tipler';
@@ -79,6 +79,14 @@ export function degerler(id: AlanId, s: Secim, evren: Map<string, number>, sayil
   });
   return sabit ? l : l.sort((a, b) => DURUM_SIRASI.indexOf(a.durum) - DURUM_SIRASI.indexOf(b.durum) || a.ad.localeCompare(b.ad, 'tr', { numeric: true }));
 }
+
+/** Kural rehberinde değeri seçer ya da bırakır; dışlanmış değer seçilince öbür başlıkların seçimi kalkar */
+export const sinifSec = (f: SinifSecimi, a: SinifAlani, v: string, l: Deger[]): SinifSecimi => {
+  const eski = (f[a] as unknown[]).map(String);
+  const yeni = eski.includes(v) ? eski.filter((x) => x !== v) : [...eski, v];
+  const cakisan = l.some((d) => d.deger === v && d.durum === 'dislanmis');
+  return { ...(cakisan ? SINIFSIZ : f), [a]: a === 'oncelik' ? yeni.map(Number) : yeni };
+};
 
 /** Seçime uyan app ya da bulgu var mı; id hangi tarafın (app listesi, bulgular) değiştiğini söyler */
 function sonucVar(k: Kapsam, s: Secim, id: AlanId, kural: Map<string, Kural>): boolean {

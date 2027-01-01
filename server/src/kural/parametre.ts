@@ -143,7 +143,7 @@ function ikinciDeger(d: Fn, a: Arac) {
     return a.bulgu('K2', d, `${ne}; ${a.kaynak(p)} diye bir sıra yok.`, { oneriler: [oneri(`${range}(${sade}, ${a.kaynak(p)})`, `Varsayım: sonuç ${a.kaynak(p)} değerinden ${buyuk ? 'küçük' : 'büyük'} olmayacak.`)] });
   }
   if (icerir(p, toplamMi)) {
-    if (icerir(x, toplamMi) && !d.kume && !d.total) a.bulgu('K2', d, `${ne}. İki hesabın ${buyuk ? 'büyüğünü' : 'küçüğünü'} ${range} verir.`, { oneriler: [oneri(`${range}(${a.duz(x)}, ${a.duz(p)})`)] });
+    if (icerir(x, toplamMi) && !d.kume && !d.total) a.bulgu('K2', d, `${ne}. İki hesaplamanın ${buyuk ? 'büyüğünü' : 'küçüğünü'} ${range} verir.`, { oneriler: [oneri(`${range}(${a.duz(x)}, ${a.duz(p)})`)] });
     return;
   }
   const alanlar = a.alanlar(p);

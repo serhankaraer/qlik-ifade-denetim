@@ -88,12 +88,12 @@ export function DegerListesi({ l, sec, temizle, baslik, dar }: { /** yalnız ba�
 }
 
 /** Seçimler çubuğundaki kutucuk: tıklanınca alanın değerleri açılır */
-export function DegerKutusu({ ad, yazi, genislik = EN_AZ, onAcik, ...liste }: { ad: string; /** düğmedeki özet */ yazi: React.ReactNode; genislik?: number; onAcik: (acik: boolean) => void } & Parameters<typeof DegerListesi>[0]) {
+export function DegerKutusu({ ad, yazi, genislik = EN_AZ, onAcik, dolu, ...liste }: { /** seçim var, kutu vurgulanır */ dolu?: boolean; ad: string; /** düğmedeki özet */ yazi: React.ReactNode; genislik?: number; onAcik: (acik: boolean) => void } & Parameters<typeof DegerListesi>[0]) {
   const { open, setOpen, pos, btn, pop } = useAcilir(genislik, liste.l);
   useEffect(() => onAcik(open), [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <button ref={btn} type="button" className="msel" aria-haspopup="true" aria-expanded={open} title={liste.l.filter((d) => d.durum === 'secili').map((d) => d.ad).join('\n')} onClick={() => setOpen(!open)}>
+      <button ref={btn} type="button" className={`msel ${dolu ? 'dolu' : ''}`} aria-haspopup="true" aria-expanded={open} title={liste.l.filter((d) => d.durum === 'secili').map((d) => d.ad).join('\n')} onClick={() => setOpen(!open)}>
         <span>{yazi}</span>
         <i><Ikon ad="asagi" boy={13} /></i>
       </button>

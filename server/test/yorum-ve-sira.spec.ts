@@ -18,7 +18,7 @@ describe('açıklamalar', () => {
     ['Sum(X) /* kapanmadı', 'Sum(X) /* kapanmadı'],
   ])('%s', (x, y) => expect(yorumsuz(x)).toBe(y));
 
-  it('açıklamadaki hesap, değişken ve alan bulgu üretmez', () => {
+  it('açıklamadaki hesaplama, değişken ve alan bulgu üretmez', () => {
     const s = calis([nesne('n', [olcu("/* $(vYok) Sum(If(A='x', X)) */ Sum(X) // Sum(Max(X))")])], { vEski: 'Sum(Y)' });
     expect(s.bulgular).toEqual([]);
     expect(s.ifadeler[0].metin).toContain('$(vYok)');

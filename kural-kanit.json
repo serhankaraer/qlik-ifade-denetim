@@ -30,7 +30,7 @@
   {
    "id": "k4",
    "test": 1,
-   "ad": "Dar seçim ve gereksiz hesap testi",
+   "ad": "Dar seçim ve gereksiz hesaplama testi",
    "tarih": "2027-01-01",
    "engine": "12.2386.21",
    "satir": 10000000,
@@ -294,7 +294,7 @@
     "yanlis": "=If(Yas<25,'Genç',If(Yas<40,'Orta','İleri'))",
     "dogru": "Script: If(Yas<25,'Genç',If(Yas<40,'Orta','İleri')) as YasGrubu. Boyut: YasGrubu"
    },
-   "sonuc": "İlk hesapta hazır kolon, iç içe If'li boyuttan 63 kat hızlı çalıştı; rakam aynı.",
+   "sonuc": "İlk hesaplamada hazır kolon, iç içe If'li boyuttan 63 kat hızlı çalıştı; rakam aynı.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -344,7 +344,7 @@
     "yanlis": "=Pick(Match(Kod,'A','B'),'Aktif','Beklemede')",
     "dogru": "Script: ApplyMap('DurumMap', Kod, 'Tanımsız') as DurumAdi. Boyut: DurumAdi"
    },
-   "sonuc": "İlk hesapta hazır kolon, iç içe If'ten 30 kat, Pick+Match'ten 29 kat hızlı çalıştı. Sonraki turlar önbellekten geldi.",
+   "sonuc": "İlk hesaplamada hazır kolon, iç içe If'ten 30 kat, Pick+Match'ten 29 kat hızlı çalıştı. Sonraki turlar önbellekten geldi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -394,7 +394,7 @@
        "kat": 30.05
       }
      ],
-     "yorum": "Boyut ilk turdan sonra önbellekten geldi; oran ilk hesaptan alındı."
+     "yorum": "Boyut ilk turdan sonra önbellekten geldi; oran ilk hesaplamadan alındı."
     }
    ]
   },
@@ -405,14 +405,14 @@
     "yanlis": "Pick(Match(vOlcu,'Tutar','Adet'), Sum(Tutar), Count(No))",
     "dogru": "$(=Pick(Match(vOlcu,'Tutar','Adet'),'Sum(Tutar)','Count(No)'))"
    },
-   "sonuc": "Hafif hesap seçiliyken If ve Pick, ağır hesabı da çalıştırdığı için hafif hesabın kendisinden 659 kat uzun sürdü. $(=...) ile yazınca 878 kat hızlandı.",
+   "sonuc": "Hafif hesaplama seçiliyken If ve Pick, ağır hesaplamayı da çalıştırdığı için hafif hesaplamanın kendisinden 659 kat uzun sürdü. $(=...) ile yazınca 878 kat hızlandı.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
      "kosu": "k1",
      "test": "P04",
-     "ad": "Seçilmeyen hesap da çalışıyor mu",
+     "ad": "Seçilmeyen hesaplama da çalışıyor mu",
      "tur": "hiz",
      "kosul": "",
      "satirlar": [
@@ -477,7 +477,7 @@
     "yanlis": "Pick(Match(KpiAdi,'Ciro','Adet'), Sum(Tutar), Count(No))",
     "dogru": "Model: KpiAdi ve KpiDeger kolonlu tablo. Ölçü: Sum(KpiDeger)"
    },
-   "sonuc": "Değer tablosu, Pick+Match'ten 4,9 kat hızlı çalıştı. Testte yalnız iki KPI vardı; KPI sayısı arttıkça ne olduğu ölçülmedi. Seçilmeyen ağır hesabın da çalıştığı A6 testinde, satırsız bir nesnede görüldü (P04).",
+   "sonuc": "Değer tablosu, Pick+Match'ten 4,9 kat hızlı çalıştı. Testte yalnız iki KPI vardı; KPI sayısı arttıkça ne olduğu ölçülmedi. Seçilmeyen ağır hesaplamanın da çalıştığı A6 testinde, satırsız bir nesnede görüldü (P04).",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -586,7 +586,7 @@
   },
   "A10": {
    "olcum": "olculdu",
-   "aciklama": "Aynı hesap koşulda ve sonuçta ayrı ayrı yazılmıştır. Sorun hız değil bakımdır: kopyalardan biri değişip öbürü unutulabilir. Paydanın sıfır olması için yazılan koşul çoğu zaman gereksizdir, Qlik sıfıra bölmede boş döndürür.",
+   "aciklama": "Aynı hesaplama koşulda ve sonuçta ayrı ayrı yazılmıştır. Sorun hız değil bakımdır: kopyalardan biri değişip öbürü unutulabilir. Paydanın sıfır olması için yazılan koşul çoğu zaman gereksizdir, Qlik sıfıra bölmede boş döndürür.",
    "ornek": {
     "yanlis": "If(Sum(X)>0, Sum(X)/Sum(Y))",
     "dogru": "Sum(X)/Sum(Y)"
@@ -598,7 +598,7 @@
     {
      "kosu": "k2",
      "test": "P17",
-     "ad": "Aynı hesabın If içinde tekrarı",
+     "ad": "Aynı hesaplamanın If içinde tekrarı",
      "tur": "hiz",
      "kosul": "",
      "satirlar": [
@@ -852,7 +852,7 @@
   },
   "A14": {
    "olcum": "kismen",
-   "aciklama": "Üç ve daha çok kademeli If hem zor okunur hem de dallarında hesap varsa görünmeyen dalları da çalıştırır. Çözüm koşulun neye baktığına bağlıdır: kullanıcı seçimi, satırdaki değer, kod çevirme ya da bir hesabın eşiği.",
+   "aciklama": "Üç ve daha çok kademeli If hem zor okunur hem de dallarında hesaplama varsa görünmeyen dalları da çalıştırır. Çözüm koşulun neye baktığına bağlıdır: kullanıcı seçimi, satırdaki değer, kod çevirme ya da bir hesaplamanın eşiği.",
    "ornek": {
     "yanlis": "If(vKpi='Adet', Count(No), If(vDonem='YTD', Sum(X), If(vDonem='AY', Sum(Y), Sum(Z))))",
     "dogru": "vSecim kod döndürür (Adet, YTD, AY), her kod için bir değişken: $(vOlcu_$(vSecim))"
@@ -864,7 +864,7 @@
     {
      "kosu": "k1",
      "test": "P04",
-     "ad": "Seçilmeyen hesap da çalışıyor mu",
+     "ad": "Seçilmeyen hesaplama da çalışıyor mu",
      "tur": "hiz",
      "kosul": "",
      "satirlar": [
@@ -924,25 +924,25 @@
   },
   "A15": {
    "olcum": "olculdu",
-   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; asıl maliyet, satır adına göre formül seçen Pick ya da If'in her satırda bütün hesapları çalıştırmasıdır. Tek hesabın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez. Alt ve Coalesce'ın yedek hesapları, Match'in karşılaştırdığı hesaplar, (vSecim=1)*Sum(A)+(vSecim=2)*Sum(B) gibi koşulla çarpma ve and/or ile bağlanan ağır koşullar da bu kurala yazılır.",
+   "aciklama": "Range fonksiyonları verilen değerlerin tamamına bakar: RangeSum hepsini toplar, RangeMax en büyüğünü seçer, RangeOnly hepsi aynı mı diye bakar. Bu yüzden içine yazılan her Sum, Count ya da Aggr çalışır, yalnız biri gösterilse bile. Pivotta toplam satırını bulmak için If(Dimensionality()=0, RangeSum(…), detay) yazmak da aynı kalıptır; asıl maliyet, satır adına göre formül seçen Pick ya da If'in her satırda bütün hesaplamaları çalıştırmasıdır. Tek hesaplamanın önceki satırlarını toplayan RangeSum(Above(…)) bu kurala girmez. Alt ve Coalesce'ın yedek hesaplamaları, Match'in karşılaştırdığı hesaplamalar, (vSecim=1)*Sum(A)+(vSecim=2)*Sum(B) gibi koşulla çarpma ve and/or ile bağlanan ağır koşullar da bu kurala yazılır.",
    "ornek": {
     "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
     "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
    },
-   "sonuc": "Tamamen farklı üç hesapta RangeSum, aynı hesapları + ile toplamakla aynı sürdü: RangeSum'ın kendi yükü yok, içindeki bütün hesaplar çalışıyor (P40). Pivotta toplam satırı için detaydaki formülleri aynen yeniden yazmak süreyi yalnız %4 artırdı (P41). Satırlar yalnız filtreyle ayrılınca bu yazım düz toplamdan 2,1 kat uzun sürdü (P42). RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Ara toplam satırı ölçülmedi. Hafif hesap yeterliyken Alt hafif hesabın kendisinden 914 kat, Coalesce 912 kat uzun sürdü; Match, koşulla çarpma, and ve or da ağır hesabın süresi kadar sürdü (P49, P50). $(=...) ile yazınca koşulla çarpma 788 kat hızlandı. MixMatch ve WildMatch ayrıca ölçülmedi.",
+   "sonuc": "Tamamen farklı üç hesaplamada RangeSum, aynı hesaplamaları + ile toplamakla aynı sürdü: RangeSum'ın kendi yükü yok, içindeki bütün hesaplamalar çalışıyor (P40). Pivotta toplam satırı için detaydaki formülleri aynen yeniden yazmak süreyi yalnız %4 artırdı (P41). Satırlar yalnız filtreyle ayrılınca bu yazım düz toplamdan 2,1 kat uzun sürdü (P42). RangeOnly, koşulu tutmayan ağır hesaplamayı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Ara toplam satırı ölçülmedi. Hafif hesaplama yeterliyken Alt hafif hesaplamanın kendisinden 914 kat, Coalesce 912 kat uzun sürdü; Match, koşulla çarpma, and ve or da ağır hesaplamanın süresi kadar sürdü (P49, P50). $(=...) ile yazınca koşulla çarpma 788 kat hızlandı. MixMatch ve WildMatch ayrıca ölçülmedi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
      "kosu": "k3",
      "test": "P40",
-     "ad": "RangeSum içinde birbirinden tamamen farklı üç hesap",
+     "ad": "RangeSum içinde birbirinden tamamen farklı üç hesaplama",
      "tur": "hiz",
      "kosul": "",
      "satirlar": [
       {
        "rol": "referans",
-       "ad": "Yalnız 1. hesap",
+       "ad": "Yalnız 1. hesaplama",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo))",
        "sonuc": "49.999,5",
        "ms": 422,
@@ -952,7 +952,7 @@
       },
       {
        "rol": "referans",
-       "ad": "Yalnız 2. hesap",
+       "ad": "Yalnız 2. hesaplama",
        "ifade": "Min(Aggr(Avg(B_AdetFiyat), B_UrunNo, B_YilAy))",
        "sonuc": "2",
        "ms": 680,
@@ -963,7 +963,7 @@
       },
       {
        "rol": "referans",
-       "ad": "Yalnız 3. hesap",
+       "ad": "Yalnız 3. hesaplama",
        "ifade": "Count({<B_DurumGrup*={'Aktif'}>} distinct B_SiparisNo)",
        "sonuc": "2.500.000",
        "ms": 4,
@@ -1000,7 +1000,7 @@
     {
      "kosu": "k3",
      "test": "P41",
-     "ad": "Pivot kalıbı: satırlar tamamen farklı hesaplar",
+     "ad": "Pivot kalıbı: satırlar tamamen farklı hesaplamalar",
      "tur": "hiz",
      "kosul": "",
      "satirlar": [
@@ -1074,7 +1074,7 @@
     {
      "kosu": "k4",
      "test": "P49",
-     "ad": "Alt, Coalesce ve Match gereksiz hesabı da çalıştırıyor mu",
+     "ad": "Alt, Coalesce ve Match gereksiz hesaplamayı da çalıştırıyor mu",
      "tur": "hiz",
      "kosul": "",
      "satirlar": [
@@ -1138,7 +1138,7 @@
     {
      "kosu": "k4",
      "test": "P50",
-     "ad": "Koşulla çarpma ve and/or gereksiz hesabı da çalıştırıyor mu",
+     "ad": "Koşulla çarpma ve and/or gereksiz hesaplamayı da çalıştırıyor mu",
      "tur": "hiz",
      "kosul": "",
      "satirlar": [
@@ -1595,7 +1595,7 @@
   },
   "C2": {
    "olcum": "olculdu",
-   "aciklama": "İç içe Aggr'da önce iç ara tablo kurulur, dıştaki Aggr onun üzerinde ikinci bir ara tablo kurar. İçteki hesap seçimden bağımsızsa script'te özet tabloya alınabilir.",
+   "aciklama": "İç içe Aggr'da önce iç ara tablo kurulur, dıştaki Aggr onun üzerinde ikinci bir ara tablo kurar. İçteki hesaplama seçimden bağımsızsa script'te özet tabloya alınabilir.",
    "ornek": {
     "yanlis": "Sum(Aggr(Max(Aggr(Sum(X), Musteri, Ay)), Musteri))",
     "dogru": "Script: Musteri ve Ay bazında özet tablo (AyToplam). Ekran: Sum(Aggr(Max(AyToplam), Musteri))"
@@ -1639,7 +1639,7 @@
   },
   "C3": {
    "olcum": "olculdu",
-   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Aggr birebir aynı yazılmışsa Qlik ara tabloyu aynı seçimde bir kez kurar; dışındaki hesap ya da grafiğin boyutu farklı olsa da öteki ifade onu önbellekten alır. Bir boşluk farkı bile yeniden hesaplatır.",
+   "aciklama": "Aynı ağır Aggr birçok nesnede kullanılıyorsa her nesne için ayrı bakım gerekir. Aggr birebir aynı yazılmışsa Qlik ara tabloyu aynı seçimde bir kez kurar; dışındaki hesaplama ya da grafiğin boyutu farklı olsa da öteki ifade onu önbellekten alır. Bir boşluk farkı bile yeniden hesaplatır.",
    "ornek": {
     "yanlis": "Üç nesnede ayrı ayrı: Aggr(Sum(X), Musteri)",
     "dogru": "Tek değişken: vMusteriToplam. Nesnelerde $(vMusteriToplam)"
@@ -1657,7 +1657,7 @@
      "satirlar": [
       {
        "rol": "referans",
-       "ad": "ilk hesap (yeni seçim durumu)",
+       "ad": "ilk hesaplama (yeni seçim durumu)",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
        "sonuc": "",
        "ms": 5305,
@@ -2589,7 +2589,7 @@
     "yanlis": "Sum(Adet*Fiyat), Fiyat ürün tablosunda",
     "dogru": "Script: Fiyat'ı ApplyMap ile getir, Adet*Fiyat as Tutar üret. Ekran: Sum(Tutar)"
    },
-   "sonuc": "Alanlar iki tablodayken hesap, aynı tablodakinden 4,1 kat, hazır kolondan 7,3 kat uzun sürdü. Öbür tablo küçüktü (5.000 satır); büyük tabloyla ölçülmedi.",
+   "sonuc": "Alanlar iki tablodayken hesaplama, aynı tablodakinden 4,1 kat, hazır kolondan 7,3 kat uzun sürdü. Öbür tablo küçüktü (5.000 satır); büyük tabloyla ölçülmedi.",
    "veri": "5 numaralı kaydın durumu boş. Tek kayıtlı kur tablosu, kur 32,5. Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
@@ -2718,7 +2718,7 @@
     "yanlis": "=MonthName(Tarih)",
     "dogru": "Takvim tablosunda MonthName(Tarih) as YilAy. Boyut: YilAy"
    },
-   "sonuc": "İlk hesapta hazır alan, MonthName'den 41 kat hızlı çalıştı. Sonraki turlar önbellekten geldi.",
+   "sonuc": "İlk hesaplamada hazır alan, MonthName'den 41 kat hızlı çalıştı. Sonraki turlar önbellekten geldi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -2755,7 +2755,7 @@
        "kat": 41.34
       }
      ],
-     "yorum": "Boyut ilk turdan sonra önbellekten geldi; oran ilk hesaptan alındı."
+     "yorum": "Boyut ilk turdan sonra önbellekten geldi; oran ilk hesaplamadan alındı."
     }
    ]
   },
@@ -4144,7 +4144,7 @@
     "yanlis": "{<MusteriNo={$(=Concat(distinct chr(39)&MusteriNo&chr(39),','))}>}",
     "dogru": "{<MusteriNo=P(MusteriNo)>}"
    },
-   "sonuc": "P(), Concat'tan 37 kat, ilk hesapta 579 kat hızlı çalıştı. Adında kesme işareti olan müşteri varken Concat boş, P() 30, filtresiz toplam 35 verdi.",
+   "sonuc": "P(), Concat'tan 37 kat, ilk hesaplamada 579 kat hızlı çalıştı. Adında kesme işareti olan müşteri varken Concat boş, P() 30, filtresiz toplam 35 verdi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [
     {
@@ -4443,25 +4443,25 @@
   },
   "E8": {
    "olcum": "olculdu",
-   "aciklama": "Arama, alanın bütün farklı değerlerinde yapılır; hesaplı aramada her değer için toplam da alınır. Koşul seçime göre değişecekse bu yazım doğrudur, sabitse script'te bayrak yeterlidir.",
+   "aciklama": "Arama, alanın bütün farklı değerlerinde yapılır; hesaplamalı aramada her değer için toplam da alınır. Koşul seçime göre değişecekse bu yazım doğrudur, sabitse script'te bayrak yeterlidir.",
    "ornek": {
     "yanlis": "{<MusteriNo={\"=Sum(Tutar)>1000\"}>}",
     "dogru": "{<MusteriSinifi={'Büyük'}>}"
    },
-   "sonuc": "Hazır sınıf, hesaplı aramadan 7,2 kat hızlı çalıştı (20.000 müşteri).",
+   "sonuc": "Hazır sınıf, hesaplamalı aramadan 7,2 kat hızlı çalıştı (20.000 müşteri).",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
     {
      "kosu": "k2",
      "test": "P31",
-     "ad": "Hesaplı arama / hazır sınıf",
+     "ad": "Hesaplamalı arama / hazır sınıf",
      "tur": "hiz",
      "kosul": "",
      "satirlar": [
       {
        "rol": "hatali",
-       "ad": "Hesaplı arama",
+       "ad": "Hesaplamalı arama",
        "ifade": "Sum({<B_MusteriNo={\"=Sum(B_Tutar)>$(vEsik)\"}>} B_Tutar)",
        "sonuc": "3.742.500.000",
        "ms": 36,
@@ -5306,7 +5306,7 @@
   },
   "G1": {
    "olcum": "olculdu",
-   "aciklama": "Qlik önbelleği seçime, boyutlara ve ifadenin metnine bakar. Aynı hesabın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.",
+   "aciklama": "Qlik önbelleği seçime, boyutlara ve ifadenin metnine bakar. Aynı hesaplamanın farklı boşlukla ya da farklı sırayla yazılması ayrı ifade sayılır ve baştan hesaplanır. Kopyalar zamanla birbirinden de ayrılabilir.",
    "ornek": {
     "yanlis": "Sum({<Durum={'Açık'}, Tip={'K'}>} X) ve Sum({<Tip={'K'}, Durum={'Açık'}>} X)",
     "dogru": "İki nesnede de birebir aynı metin"
@@ -5324,7 +5324,7 @@
      "satirlar": [
       {
        "rol": "referans",
-       "ad": "ilk hesap (yeni seçim durumu)",
+       "ad": "ilk hesaplama (yeni seçim durumu)",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
        "sonuc": "",
        "ms": 5305,
@@ -5365,7 +5365,7 @@
     "yanlis": "Üç nesnede aynı Sum({<Durum={'Açık'}>} Tutar)",
     "dogru": "Kayıt düzeyindeki koşul script'te bayrak, toplam tek yerde"
    },
-   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Aggr'sız hesapta önbellek yalnız nesnenin tamamı aynıysa tuttu: boyut, yandaki ölçü ya da sayı biçimi değişince yeniden hesaplandı (P37, P39). Parçaları önceden hesaplanmış iki ağır hesabın toplamı da baştan hesaplandı (P43). Aggr'da durum farklıdır, bkz. C3.",
+   "sonuc": "Birebir kopyanın önbellekten geldiği G1 testinde boyutsuz nesnede görüldü. Aggr'sız hesaplamada önbellek yalnız nesnenin tamamı aynıysa tuttu: boyut, yandaki ölçü ya da sayı biçimi değişince yeniden hesaplandı (P37, P39). Parçaları önceden hesaplanmış iki ağır hesaplamanın toplamı da baştan hesaplandı (P43). Aggr'da durum farklıdır, bkz. C3.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -5378,7 +5378,7 @@
      "satirlar": [
       {
        "rol": "referans",
-       "ad": "ilk hesap (yeni seçim durumu)",
+       "ad": "ilk hesaplama (yeni seçim durumu)",
        "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
        "sonuc": "",
        "ms": 5305,
@@ -5413,7 +5413,7 @@
     {
      "kosu": "k3",
      "test": "P43",
-     "ad": "Aggr'sız iki ağır hesabın toplamı parçaların önbelleğini kullanıyor mu",
+     "ad": "Aggr'sız iki ağır hesaplamanın toplamı parçaların önbelleğini kullanıyor mu",
      "tur": "hiz",
      "kosul": "",
      "satirlar": [
@@ -6335,7 +6335,7 @@
   },
   "I1": {
    "olcum": "kismen",
-   "aciklama": "Hesaplama koşulu olmayan geniş tablo, sayfa açılır açılmaz bütün veri için kurulur. Koşul, kullanıcı daraltana kadar hesabı bekletir.",
+   "aciklama": "Hesaplama koşulu olmayan geniş tablo, sayfa açılır açılmaz bütün veri için kurulur. Koşul, kullanıcı daraltana kadar hesaplamayı bekletir.",
    "ornek": {
     "yanlis": "12 kolonlu tablo, hesaplama koşulu yok",
     "dogru": "Hesaplama koşulu: GetSelectedCount(Sube)=1"
@@ -6388,7 +6388,7 @@
   },
   "I2": {
    "olcum": "olculdu",
-   "aciklama": "Koşulun görevi ağır hesabı önlemektir; koşulun kendisi veri üzerinde toplam alırsa bu amaç zayıflar. Olası değer sayısı seçim durumundan okunabilir. Koşulda Aggr varsa durum ciddidir.",
+   "aciklama": "Koşulun görevi ağır hesaplamayı önlemektir; koşulun kendisi veri üzerinde toplam alırsa bu amaç zayıflar. Olası değer sayısı seçim durumundan okunabilir. Koşulda Aggr varsa durum ciddidir.",
    "ornek": {
     "yanlis": "Count(distinct MusteriNo)<1000",
     "dogru": "GetPossibleCount(MusteriNo)<1000"
@@ -6496,7 +6496,7 @@
   },
   "I3": {
    "olcum": "olculdu",
-   "aciklama": "Renk ifadesi ölçüden ayrı hesaplanır. Aynı hesabı yeniden yazmak yerine tablodaki hazır kolona başvurmak yeter.",
+   "aciklama": "Renk ifadesi ölçüden ayrı hesaplanır. Aynı hesaplamayı yeniden yazmak yerine tablodaki hazır kolona başvurmak yeter.",
    "ornek": {
     "yanlis": "Renk: If(Sum(X)>0, Green(), Red())",
     "dogru": "Renk: If(Column(1)>0, Green(), Red())"
@@ -6836,7 +6836,7 @@
   },
   "I8": {
    "olcum": "olculmedi",
-   "aciklama": "Hesaplama koşulu olmayan nesne, seçimler gelmeden açılırsa bütün veri için hesaplanır. Koşul, zorunlu seçimler yapılana kadar hesabı bekletir. Tablo büyükse ya da Kritik hız bulgusu varsa aynı eksik I1 veya I7'de yazılır. Hangi alanın zorunlu olduğu app'ten anlaşılmadığı için alan adı önerilmez; var olan koşulun eksik olup olmadığına da bakılmaz.",
+   "aciklama": "Hesaplama koşulu olmayan nesne, seçimler gelmeden açılırsa bütün veri için hesaplanır. Koşul, zorunlu seçimler yapılana kadar hesaplamayı bekletir. Tablo büyükse ya da Kritik hız bulgusu varsa aynı eksik I1 veya I7'de yazılır. Hangi alanın zorunlu olduğu app'ten anlaşılmadığı için alan adı önerilmez; var olan koşulun eksik olup olmadığına da bakılmaz.",
    "ornek": {
     "yanlis": "Hesaplama koşulu boş",
     "dogru": "Hesaplama koşulu: GetPossibleCount(Yil)=1 and GetPossibleCount(Sube)=1"

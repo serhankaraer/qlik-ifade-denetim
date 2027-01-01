@@ -227,7 +227,7 @@ export default function App() {
         <button onClick={() => setAyarAcik(true)}><Ikon ad="ayar" />Kural ayarları</button>
         {me.user && (
           <div className="user">
-            {me.user} <button className="kucuk" onClick={() => logout().then(cikis, hataIsle)}><Ikon ad="cikis" boy={13} />Çıkış</button>
+            <span className="kisi" title="Giriş yapan kullanıcı"><Ikon ad="kisi" boy={16} />{me.user}</span> <button className="kucuk" onClick={() => logout().then(cikis, hataIsle)}><Ikon ad="cikis" boy={13} />Çıkış</button>
           </div>
         )}
       </header>

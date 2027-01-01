@@ -172,10 +172,10 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 - **Bilinçli işaretleme:** geliştirici nedenini yazıp onaya gönderir. Onaylanana kadar hata sayılır. Onaylanınca hata sayılarından düşer; kendi kategorisinde "onaylı bilinçli" etiketiyle ve ayrıca **Bilinçliler** sekmesinde görünür. Reddedilirse hata olarak kalır. İşaret istenirse app'teki bütün aynı parçalara uygulanır; 1.4 öncesi işaretler onay bekliyor sayılır.
 - **İşaretli ifade değişince** işaret yeniden onaya düşer, bulgu onaylanana kadar hata sayılır ve onaylayan eski ile yeni hali birlikte görür. Bakılanlar: ifadenin tamamı ve ona giren bütün değişkenlerin tanımı (iç içe olanlar dahil); ifadesi olmayan bulguda nesnenin boyutları ve ölçü sayısı, alanda tabloları ve türü. Yalnız boşluk ya da açıklama farkı düşürmez. App geneli işaretten sonra aynı parçayla eklenen yeni ifade de onaya düşer. İfade eski haline dönerse onay geri gelir. **Düşürmeyenler:** verinin büyümesi ve ifade aynı kalırken yalnız veri modelinin değişmesi. 1.10 öncesi işaretlerde metin saklı değildi; yeni sürümün ilk okuduğu hali başlangıç sayılır.
 - **İfade dene:** app'in başlığındaki düğme. Yapıştırılan ifade, app'in değişkenleri, veri modeli ve öteki ifadeleriyle denetlenir; grafiğin boyutları yazılırsa ölçü ile boyutun ilişkisine bakan kurallar da çalışır. Qlik'e gidilmez, ifade hesaplanmaz ve saklanmaz. Qlik'in kendi sözdizimi kontrolü burada çalışmaz.
-- **Kural rehberi:** her kuralın açıklaması, örneği, etkisi, aksiyonu ve gerçek Qlik'te ölçülen sonucu (hatalı ve önerilen yazımın rakamı, kaç kat hızlı olduğu, Engine sürümü). Bulgunun ayrıntısındaki **Kural bilgisi ve test sonucu** bağlantısıyla da açılır. Ölçülmeyen kuralda bu yazar. Sonuçlar kök klasördeki `kural-kanit.json` dosyasından okunur; dosya değişince yeniden başlatmak gerekmez. Hız, Doğruluk ve Bakım düğmeleriyle süzülür.
+- **Kural rehberi:** her kuralın açıklaması, örneği, etkisi, aksiyonu ve gerçek Qlik'te ölçülen sonucu (hatalı ve önerilen yazımın rakamı, kaç kat hızlı olduğu, Engine sürümü). Bulgunun ayrıntısındaki **Kural bilgisi ve test sonucu** bağlantısıyla da açılır. Ölçülmeyen kuralda bu yazar. Sonuçlar kök klasördeki `kural-kanit.json` dosyasından okunur; dosya değişince yeniden başlatmak gerekmez. Hız, Doğruluk ve Bakım düğmeleriyle süzülür. Kurallar önem, etki, fayda, kolaylık ve önceliğe göre süzülür (1.18); birkaç başlık birlikte seçilebilir, kural ayarlarında değiştirilen değer geçerlidir. Önemi ifadeye göre değişen kural (örneğin Aggr varsa Kritik) kuralın kendi önemiyle süzülür.
 - **Süzgeçler penceresi** (1.15): bütün süzgeçler buradadır; panellerde yalnız arama kutusu ve sıralama kalır. Seçimler çubuğunun başındaki Süzgeçler düğmesiyle açılıp kapanır. Alanlar boşluksuz döşenmiş liste kutularıdır; başlığına tıklanan kutu daralır, "Hepsini daralt" ve "Hepsini aç" görünen bütün alanlara uygulanır, daralan alanın seçimi başlığında yazar, bu düzen tarayıcıda kalır (1.16); ⓘ sınıflandırmanın anlamını açar, 10'dan çok değeri olan kutuda arama vardır. Pencere başlığından taşınır, kenarlarından ve köşelerinden boyutlandırılır, yeri ve boyutu tarayıcıda kalır. Arkadaki ekranı kilitlemez, seçim yapıldıkça sonuçlar değişir.
 - **Renkler** (1.16): kırmızı Kritik, sarı Uyarı, mavi Bilgi, mor Ayrıştırılamadı, turkuaz Dinamik ifade; rozet, satır, başlık ve sayı kutusunda aynı anlama gelir. Nesne satırı içindeki en ağır öneme göre boyanır. Yeşil öneri ve aksiyondur. Seçili bulgunun ifadedeki yeri açık sarıdır. Renkler `web/src/styles.css` içindeki değişkenlerdedir. Her önemin renginin yanında kendi ikonu da vardır. İkonlar `web/src/components/Ikon.tsx` içindeki çizimlerdir (Lucide, ISC lisansı), internetten bir şey yüklenmez; sekmelerdeki ikonlar dar panelde gizlenir.
-- **Değerlerin renkleri** Qlik Sense'teki gibidir ve alanın kendisi dışındaki bütün süzgeçlere göre hesaplanır: seçili yeşil, mümkün beyaz, alternatif (bu alanda başka değer seçili) açık gri, dışlanmış koyu gri. Yanındaki sayı seçilince görülecek bulgudur (nesne tipinde nesne, app alanlarında app). Sıra seçili, mümkün, alternatif, dışlanmış; imleç listedeyken sıra değişmez. Dışlanmış değere tıklanınca değer seçilir, onunla çelişen öbür süzgeçler kalkar. App açıkken app alanları yalnız sol listeyi daraltır. Yapay veriyle (1.000 app, 200 bin bulgu) her seçimde listelerin hesabı yaklaşık 15 ms, tablonunki en çok 75 ms sürdü; ilk açılışta bir kez 130 ms.
+- **Değerlerin renkleri** Qlik Sense'teki gibidir ve alanın kendisi dışındaki bütün süzgeçlere göre hesaplanır: seçili yeşil, mümkün beyaz, alternatif (bu alanda başka değer seçili) açık gri, dışlanmış koyu gri. Yanındaki sayı seçilince görülecek bulgudur (nesne tipinde nesne, app alanlarında app). Sıra seçili, mümkün, alternatif, dışlanmış; imleç listedeyken sıra değişmez. Dışlanmış değere tıklanınca değer seçilir, onunla çelişen öbür süzgeçler kalkar. App açıkken app alanları yalnız sol listeyi daraltır. Yapay veriyle (1.000 app, 200 bin bulgu) her seçimde listelerin hesaplaması yaklaşık 15 ms, tablonunki en çok 75 ms sürdü; ilk açılışta bir kez 130 ms.
 - **Seçimler çubuğu** (1.15): üst çubuğun altında hep durur; başında Süzgeçler düğmesi, yanında uygulanmış seçimler ve aramalar vardır. Tek değer seçiliyse kendisi, birden çoksa `3 / 45` gibi seçilen ve toplam sayısı yazar. Kutucuğa tıklanınca alanın listesi açılır, çarpı kaldırır, "Tümünü temizle" hepsini siler (sol listenin sıralaması kalır). Tam ekran panelde de üstte kalır. Süzgeçler düğmesinin yanındaki geri ve ileri düğmeleri son 100 seçim adımını geri ve ileri alır (1.16); "Tümünü temizle" de geri alınır, sıralama adım sayılmaz.
 - **Kural ayarları:** kuralı kapatma, önemini, faydasını ve kolaylığını değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
 
@@ -195,23 +195,23 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 
 Kural listesinde net olmayan yerlerde yapılan seçimler:
 
-- **Açıklamalar** (`//` ve `/* */`) atılır: içlerindeki hesap, alan ve değişken bulgu üretmez, tekrar aramasında fark sayılmaz. Ekranda yazıldığı hali görünür.
+- **Açıklamalar** (`//` ve `/* */`) atılır: içlerindeki hesaplama, alan ve değişken bulgu üretmez, tekrar aramasında fark sayılmaz. Ekranda yazıldığı hali görünür.
 - **`$(…)` açılımları** dört türe ayrılır:
   - *Sabit değişken* (`{<$(vFiltre)>}`): tanımı yerine konur.
-  - *Değer hesaplayan* (`Yil={$(=Max(Yil))}`): yerine tek bir değer varmış gibi dış ifade denetlenir, içteki hesap ayrıca denetlenir.
+  - *Değer hesaplayan* (`Yil={$(=Max(Yil))}`): yerine tek bir değer varmış gibi dış ifade denetlenir, içteki hesaplama ayrıca denetlenir.
   - *Metin seçen* (`$(=If(vSecim=1,'Sum(A)','Sum(B)'))`, `Pick`, `$(vOlcu_$(vSecim))`): her olası metin ayrı ifade gibi denetlenir. Bir ifadede en çok 20 olası yazım denetlenir; fazlası varsa Dinamik ifade bulgusu toplam sayıyı yazar.
   - *Metin üreten* (`$(='Sum(' & vAlan & ')')`, formülü metin alanından okuyan `$(=Only(Formul))`): **Dinamik ifade** olur. İfadenin kalanı ayrıştırılabiliyorsa yine denetlenir.
-- **Değişken katmanları:** ayrıntı panelinde ifade yazıldığı gibi, katman katman ya da tamamı açılmış görülür; `$(=…)` içindeki değişkenler de açılır, tanımı `=` ile başlayan değişken `$(=tanım)` olarak yazılır. `$()` olmadan yazılan değişken adı (`vDonem='YTD'`) açılmaz, Qlik onu değer olarak okur. Boyutlar da böyledir (1.16): `=` ile başlamayan `$(vBoyut)` ve `[$(vAlan)]` de açılır; hesap çıkarsa kurallardan geçer, alan adı çıkarsa modelde olup olmadığına bakılır. Nesnenin boyutlarındaki, ana ölçü, ana boyut ve değişken tanımlarındaki değişkenler de katman katman görülür.
+- **Değişken katmanları:** ayrıntı panelinde ifade yazıldığı gibi, katman katman ya da tamamı açılmış görülür; `$(=…)` içindeki değişkenler de açılır, tanımı `=` ile başlayan değişken `$(=tanım)` olarak yazılır. `$()` olmadan yazılan değişken adı (`vDonem='YTD'`) açılmaz, Qlik onu değer olarak okur. Boyutlar da böyledir (1.16): `=` ile başlamayan `$(vBoyut)` ve `[$(vAlan)]` de açılır; hesaplama çıkarsa kurallardan geçer, alan adı çıkarsa modelde olup olmadığına bakılır. Nesnenin boyutlarındaki, ana ölçü, ana boyut ve değişken tanımlarındaki değişkenler de katman katman görülür.
 - **Renkler:** fonksiyon, alan, değişken ve metin Qlik’in ifade ekranındaki gibi ayrı renktedir; Qlik renk kodlarını yayımlamadığı için tonlar yaklaşıktır.
 - **Set işlemleri:** `Alan=-{'x'}` (x dışındaki bütün değerler), `{'a'}-{'b'}`, `P()+{…}`, `{-($+BM01)}` gibi yazımlar Qlik'in söz dizimine göre okunur. `=-{…}` kullanıcının o alandaki seçimini yok sayar, `-=` seçimin içinden çıkarır; aynı sayılmaz.
 - **Aynı set mi:** tekrar arayan bütün kurallar (A10, C3, C12, D6, E12, G1-G4, I3) koşul ve değer sırasını, tırnak ve `$` farkını, `+` ve `*` ile birleşen setlerin sırasını yok sayar.
-- **A14** (3 ve daha derin If): çözüm koşulun neye baktığına göre yazılır. Satırdan bağımsızsa (değişken, seçim fonksiyonu) kod döndüren tek değişken ve hesap başına değişken, hazır taslağıyla; satırdaki değerse KPI tablosu; kod çevirmeyse script kolonu; bir hesabın eşiğiyse If kalabilir. Koşuldaki alan nesnenin boyutu değilse değerinin seçimden mi satırdan mı geldiği anlaşılamaz, bulgu bunu söyler. Bu If için A4, A6 ve A7 ayrıca yazılmaz. Toplamın içindeki If'ler derin de olsa A1-A3'te kalır.
+- **A14** (3 ve daha derin If): çözüm koşulun neye baktığına göre yazılır. Satırdan bağımsızsa (değişken, seçim fonksiyonu) kod döndüren tek değişken ve hesaplama başına değişken, hazır taslağıyla; satırdaki değerse KPI tablosu; kod çevirmeyse script kolonu; bir hesaplamanın eşiğiyse If kalabilir. Koşuldaki alan nesnenin boyutu değilse değerinin seçimden mi satırdan mı geldiği anlaşılamaz, bulgu bunu söyler. Bu If için A4, A6 ve A7 ayrıca yazılmaz. Toplamın içindeki If'ler derin de olsa A1-A3'te kalır.
 - **H3** (eşittirli değişken): ölçünün tamamı değişkense Kritik, bir parçasıysa Uyarı.
 - **D7:** bir nesnede aynı ölçü tablosu ve aynı boyut için tek bulgu yazılır.
 - **D8:** yalnız `Sum` ve distinct olmayan `Count` için; Min, Max, Avg'da yazılmaz.
 - **F1:** yalnız tablo ve çubuk grafikte. **F2:** `Before` ve `After` da dahil.
-- **G1, G2** (aynı hesap birçok nesnede): hepsi birebir aynı yazılmışsa Bilgi (G2), biri bile farklı yazılmışsa Uyarı (G1). Set içinde koşul ve değer sırası, tırnak ve `$` farkı da aynı hesap sayılır. Düz `Sum(Alan)` için G2 yazılmaz, G1 Bilgi olur.
-- **Modele mi, master measure'a mı:** tek kayıttan hesaplanan parça (bayrak, satır çarpımı, metin işleme) modele, seçimle değişen toplam master measure'a gider. Bulgu her ifade için hangisinin geçerli olduğunu yazar. Aynı hesabın master measure'ı zaten varsa adı yazılır. Ana ölçüden ya da bütünüyle tek değişkenden gelen ifadeler tekrar sayılmaz.
+- **G1, G2** (aynı hesaplama birçok nesnede): hepsi birebir aynı yazılmışsa Bilgi (G2), biri bile farklı yazılmışsa Uyarı (G1). Set içinde koşul ve değer sırası, tırnak ve `$` farkı da aynı hesaplama sayılır. Düz `Sum(Alan)` için G2 yazılmaz, G1 Bilgi olur.
+- **Modele mi, master measure'a mı:** tek kayıttan hesaplanan parça (bayrak, satır çarpımı, metin işleme) modele, seçimle değişen toplam master measure'a gider. Bulgu her ifade için hangisinin geçerli olduğunu yazar. Aynı hesaplamanın master measure'ı zaten varsa adı yazılır. Ana ölçüden ya da bütünüyle tek değişkenden gelen ifadeler tekrar sayılmaz.
 - **A8:** yalnız seçici bir alan ise.
 - **I1:** kolon sayısı ya da boyutundaki farklı değer sayısı (100.000) sınırı aşan tablo.
 - **J1** (gerektiğinden ayrıntılı alan): alanın geçtiği her yer aynı `Floor`, `Round`, `SubField` gibi çevirmeden geçiyorsa ya da yalnız güne bakan fonksiyonlarla kullanılıyorsa. `Round(Sum(X))` ve sayı biçimi kanıt sayılmaz. Set analysis, yer imi, liste kutusu ya da boyutta alanın kendisi kullanılıyorsa çıkmaz.
@@ -248,7 +248,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **H9, H10, H11** değişken açılmadan önceki yazıma bakar. H10 `Match` içinde ve sette yazılmaz: `1,5` orada iki değerlik liste olabilir. `$(#vOran)` önerilmez, testte ondalık virgülü düzeltmedi.
 - **I5:** biçimdeki tırnaklı ya da ters bölülü `%` yalnız yazı sayılır.
 - **I7** yazılan nesnede I1 yazılmaz.
-- **I8** (hesaplama koşulu yok, 1.14): I1 ve I7 yazılmayan, veri hesaplayan her nesnede; grafik, tablo ve KPI. Ağır hesap varsa (Aggr, Kritik hız bulgusu ya da toplam içinde metin birleştirme) I1, I7 ve I8 Kritik olur. Hangi alanların zorunlu olduğu bilinmediği için öneride alan adı yazılmaz, var olan koşulun eksik olup olmadığına bakılmaz. Sayfanın ya da kapsayıcının gösterme koşulu hesaplama koşulu sayılmaz.
+- **I8** (hesaplama koşulu yok, 1.14): I1 ve I7 yazılmayan, veri hesaplayan her nesnede; grafik, tablo ve KPI. Ağır hesaplama varsa (Aggr, Kritik hız bulgusu ya da toplam içinde metin birleştirme) I1, I7 ve I8 Kritik olur. Hangi alanların zorunlu olduğu bilinmediği için öneride alan adı yazılmaz, var olan koşulun eksik olup olmadığına bakılmaz. Sayfanın ya da kapsayıcının gösterme koşulu hesaplama koşulu sayılmaz.
 - **J6:** anahtar iki tabloda da tekrar ediyor **ve** bir grafiğin boyutu oradan geliyorsa.
 - **J8:** Qlik en küçük ve en büyük tarihi vermiyor. Adı tarih olan, saat söylemeyen ama etiketi saat taşıdığını gösteren alana bakılır.
 - **J9:** yalnız adı kod ile biten sayısal alan; değer okunmadığı için "kontrol edin" der. Yalnız baştaki sıfırlar için geçerlidir.
@@ -279,33 +279,33 @@ Hata vermeden yanlış rakam üreten parametreler. Hepsi Qlik belgesine dayanır
 
 - Aggr'ın ara tablosu, birebir aynı yazılmışsa başka bir ifadenin içinde de önbellekten gelir (P35). Parçaları master measure yapmanın ayrı bir etkisi yok, kazanç aynı yazımdan geliyor (P38). Bu yüzden C3, ortak Aggr'ı tek değişkene almayı önerir; yazımı farklıysa iki nesne yeter, aynıysa ayardaki sınır geçerlidir.
 - Aggr'sız ölçüde önbellek yalnız nesnenin tamamı aynıysa tuttu: başka boyut, yandaki ölçü ya da sayı biçimi yeniden hesaplattı (P37, P39). Bu yüzden Aggr'sız ifadeyi hız için parçalamak önerilmez.
-- Ortak Aggr, grafiklerin boyutu farklı olsa da önbellekten geldi (P44: 5,4 sn yerine 0,15 sn). Yalnız boşluğu farklı yazılınca baştan hesaplandı. Aggr'sız iki ağır hesabın toplamı, parçaları önceden hesaplanmış olsa da baştan hesaplandı (P43).
+- Ortak Aggr, grafiklerin boyutu farklı olsa da önbellekten geldi (P44: 5,4 sn yerine 0,15 sn). Yalnız boşluğu farklı yazılınca baştan hesaplandı. Aggr'sız iki ağır hesaplamanın toplamı, parçaları önceden hesaplanmış olsa da baştan hesaplandı (P43).
 - Seçimden sonra kayıtları bulmak (P45): aynı tabloda yaklaşık 20 ms, 2,5 milyon satırlık bağlı tablodan 115 ms, üç küçük tablo öteden 20 ms. Belirleyici olan tablo sayısı değil, aradaki tablonun büyüklüğü.
-- Bu süreler geniş seçim içindir. Seçim 10 milyon kayıttan yaklaşık 5.000'ini bıraktığında ağır hesaplar da ucuzladı, seçimi kaldıran set'ler ise bütün tablonun bedelini ödedi:
+- Bu süreler geniş seçim içindir. Seçim 10 milyon kayıttan yaklaşık 5.000'ini bıraktığında ağır hesaplamalar da ucuzladı, seçimi kaldıran set'ler ise bütün tablonun bedelini ödedi:
   - Aggr 9 ms, set seçimi kaldırınca 5.566 ms; metin birleştirme 5 ve 5.000 ms; düz toplam 3 ve 21 ms (P46). Pivotta `Pick` 35 ve 4.591 ms (P47).
   - `{1}` ile yazılan Aggr ilk seçimde 5,4 sn, sonraki seçimlerde yaklaşık 1,5 sn sürdü: sonucun bir kısmı önbellekten geliyor.
   - Kayıt bulma kısaldı: aynı tabloda ölçülemeyecek kadar kısa, bağlı büyük tablodan yaklaşık 26, üç tablo öteden yaklaşık 19 ms (P48).
 
 **Range, Alt, Coalesce ve benzerleri, A15 (1.11, 1.13):**
 
-- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. RangeOnly'de seçilmeyen ağır hesabın da çalıştığı ölçüldü (P34); yalnız filtresi farklı düz toplamlarda belirgin fark görülmedi (P33). Tamamen farklı hesaplarda `RangeSum` ile `+` aynı sürdü (P40). Pivot testleri genel toplam satırını ölçer, ara toplamı ölçmez.
-- **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
+- `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplamalar. Bu fonksiyonlar bütün değerlerini istediği için her hesaplama çalışır. RangeOnly'de seçilmeyen ağır hesaplamanın da çalıştığı ölçüldü (P34); yalnız filtresi farklı düz toplamlarda belirgin fark görülmedi (P33). Tamamen farklı hesaplamalarda `RangeSum` ile `+` aynı sürdü (P40). Pivot testleri genel toplam satırını ölçer, ara toplamı ölçmez.
+- **Yalnız filtre değeri farklı** hesaplamalar (en az 2) tek hesaplamada birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
 - **Her değer kendi koşuluna bağlıysa** (`RangeOnly(If(v=1, …), If(v=2, …))`) `$(=If(…))` önerilir; içinde Aggr varsa Kritik.
-- **Birbirinden farklı** hesaplar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.
+- **Birbirinden farklı** hesaplamalar 3'ten başlayarak yazılır (Kural ayarları'ndan değişir). Hepsi aynı tablodaki alanların aynı filtreli toplamıysa script'te hazır kolon önerilir.
 - **Pivot toplamı** (1.12): `If(Dimensionality()=0, RangeSum(F1, F2, …), detay)` ve `Pick(1+Dimensionality(), …)` ayrı incelenir. Ara toplam düzeyleri de (`Dimensionality()=1`, `<2`, iç içe `If`, `SecondaryDimensionality()`) aynı bulguda toplanır; hangi dalın toplam, hangisinin detay olduğu koşullar her düzey için hesaplanarak bulunur. Uyan öneriler birlikte yazılır:
-  - Detay bütün satırlarda aynı hesapsa: `Sum` ve `Count` için yalnız o hesap (toplamı pivot bulur), ortalama, oran, tekil sayım için `Sum(Aggr(…))`.
-  - Satırlar yalnız filtre değeriyle ayrılıyorsa: satır adını filtre değerine bağlayan script tablosu ve tek hesap; model değişmeyecekse toplamdaki hesapların birleşmiş hali.
-  - Hesaplar farklı ama toplanabiliyorsa özet tablo taslağı, toplanamıyorsa nedeni.
-  - Detaydaki bir hesap toplamda aynı şekilde yoksa ya da yazımı farklıysa bulgu bunu da söyler.
+  - Detay bütün satırlarda aynı hesaplamaysa: `Sum` ve `Count` için yalnız o hesaplama (toplamı pivot bulur), ortalama, oran, tekil sayım için `Sum(Aggr(…))`.
+  - Satırlar yalnız filtre değeriyle ayrılıyorsa: satır adını filtre değerine bağlayan script tablosu ve tek hesaplama; model değişmeyecekse toplamdaki hesaplamaların birleşmiş hali.
+  - Hesaplamalar farklı ama toplanabiliyorsa özet tablo taslağı, toplanamıyorsa nedeni.
+  - Detaydaki bir hesaplama toplamda aynı şekilde yoksa ya da yazımı farklıysa bulgu bunu da söyler.
   - Ölçüldü: detaydaki formülleri toplamda birebir yeniden yazmanın ek yükü %4 (P41); yalnız filtreyle ayrılan satırlarda düz toplam 2 kat hızlı (P42). Asıl kazanç, detaydaki `Pick`'i kaldıran model önerisindedir; o kazanç ölçülmedi.
-- **Range'e benzeyenler** (1.13): gerekmeyen hesabı da çalıştırdıkları ölçüldü (P49, P50: hafif hesap 6 ms, bu yazımların hepsi yaklaşık 5,5 sn, `$(=…)` ile 7 ms). Önemleri Uyarı, içlerinde Aggr varsa Kritik (1.13.1). `MixMatch` ve `WildMatch` ayrıca ölçülmedi, `Match` gibi sayılır.
-  - `Alt`, `Coalesce`: yedek değerleri de hesap olanlar. Aggr yoksa ayardaki sınırdan, Aggr varsa ya da her değer kendi koşuluna bağlıysa 2 hesaptan sonra yazılır. `Alt(Sum(X), 0)` yazılmaz.
-  - `Match`, `MixMatch`, `WildMatch`: karşılaştırılan değerleri hesap olanlar.
+- **Range'e benzeyenler** (1.13): gerekmeyen hesaplamayı da çalıştırdıkları ölçüldü (P49, P50: hafif hesaplama 6 ms, bu yazımların hepsi yaklaşık 5,5 sn, `$(=…)` ile 7 ms). Önemleri Uyarı, içlerinde Aggr varsa Kritik (1.13.1). `MixMatch` ve `WildMatch` ayrıca ölçülmedi, `Match` gibi sayılır.
+  - `Alt`, `Coalesce`: yedek değerleri de hesaplama olanlar. Aggr yoksa ayardaki sınırdan, Aggr varsa ya da her değer kendi koşuluna bağlıysa 2 hesaplamadan sonra yazılır. `Alt(Sum(X), 0)` yazılmaz.
+  - `Match`, `MixMatch`, `WildMatch`: karşılaştırılan değerleri hesaplama olanlar.
   - Koşulla çarparak seçme: `(v=1)*Sum(A)+(v=2)*Sum(B)`. Qlik'te doğru -1 olduğu için `$(=If(…))` önerisi işareti korur.
   - `and`/`or`: seçime bakan koşulun yanında Aggr'lı koşul.
-- **Set seçimi kaldırıyorsa** (1.13.1): B3, B4, C1, C4, C5 ve D11 bulguları ile içinde Aggr olan E9, `{1…}` ya da `<Alan=>` altında Kritik olur ve nedeni bulguda yazar; zaten Kritik olan B2'ye yalnız not düşülür. Dayanağı P46. Yalnız dönem alanı boşaltılmışsa (`<Ay=>`) yükseltilmez: önceki dönem hesabında olağandır ve öteki seçimler kayıtları yine daraltır. İfadenin başına yazılan set, içteki Aggr'a geçip geçmediği ölçülmediği için sayılmaz. Önem Kural ayarları'ndan sabitlenmişse o geçerlidir.
+- **Set seçimi kaldırıyorsa** (1.13.1): B3, B4, C1, C4, C5 ve D11 bulguları ile içinde Aggr olan E9, `{1…}` ya da `<Alan=>` altında Kritik olur ve nedeni bulguda yazar; zaten Kritik olan B2'ye yalnız not düşülür. Dayanağı P46. Yalnız dönem alanı boşaltılmışsa (`<Ay=>`) yükseltilmez: önceki dönem hesaplamasında olağandır ve öteki seçimler kayıtları yine daraltır. İfadenin başına yazılan set, içteki Aggr'a geçip geçmediği ölçülmediği için sayılmaz. Önem Kural ayarları'ndan sabitlenmişse o geçerlidir.
 - **Eski `NumSum`, `NumAvg`, `NumCount`, `NumMax`, `NumMin`** Range gibi incelenir (1.13).
-- **Satıra göre hesap seçme** (A7, A14): hesaplardan birinde Aggr varsa Kritik (1.13), çünkü seçilmeyen ağır hesabın da çalıştığı ölçüldü (P04).
+- **Satıra göre hesaplama seçme** (A7, A14): hesaplamalardan birinde Aggr varsa Kritik (1.13), çünkü seçilmeyen ağır hesaplamanın da çalıştığı ölçüldü (P04).
 - Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.
 
 ### Sınıflandırma ve öncelik (1.15)
@@ -331,7 +331,7 @@ Hata vermeden yanlış rakam üreten parametreler. Hepsi Qlik belgesine dayanır
 - **Başlangıç değerleri** `server/src/kural/oncelik.ts` içindedir ve ölçüm değil, sınıflandırma kararıdır. Kural ayarlarında kural başına sabitlenebilir ("Hep Yüksek" gibi).
 - **Öncelik sekmesi:** birlikte düzelen bulgular (aynı değişken, aynı ana öğe, aynı model işi) tek satırdır; aynı öncelikte tek düzeltmeyle en çok nesneyi iyileştiren önce gelir. Elle yazılmış aynı ifadeler ayrı ayrı düzeltildiği için birleştirilmez. Onaylı bilinçliler girmez.
 - **Ayrıştırılamadı** ve **Dinamik ifade** önem değil ifade sınıfıdır; fayda, kolaylık ve önceliği yoktur.
-- Etiket adları ve ekrandaki açıklamaları tek yerdedir: `web/src/suz.ts`, `SINIF_AD`, `SINIF_BILGI` ve yanındaki listeler. Ekrandaki öncelik tablosu hesabı yapan koddan çizilir.
+- Etiket adları ve ekrandaki açıklamaları tek yerdedir: `web/src/suz.ts`, `SINIF_AD`, `SINIF_BILGI` ve yanındaki listeler. Ekrandaki öncelik tablosu hesaplamayı yapan koddan çizilir.
 
 ### Seçime bağlı ifadeler modele taşınmaz
 
@@ -342,7 +342,7 @@ Taşınacak parçada seçim fonksiyonu, `$(=…)` ya da `=` ile başlayan deği�
 ## Sınırlar
 
 - Hesaplama süresi ölçülmez; app verisiz açıldığı için bulgular ifadenin yapısına dayanır.
-- `$(=…)` içindeki hesabın sonucu bilinmez; o kısım yer tutucu sayılır.
+- `$(=…)` içindeki hesaplamanın sonucu bilinmez; o kısım yer tutucu sayılır.
 - Ayrıştırılamayan ifadeler kurallardan geçmez; ayrı kategoride listelenir.
 - Eklentilerin (extension) kendi alanlarında tuttuğu ifadeler, alan adı tanınmıyorsa atlanabilir.
 - Mashup'ta kullanılan ve kullanılmayan nesneler ayrılmaz.

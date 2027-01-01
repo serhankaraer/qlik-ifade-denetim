@@ -391,3 +391,6 @@ input[type=search] { padding-left: 28px; background: #fff url("data:image/svg+xm
 .toolbar { container-type: inline-size; } .toolbar .seg button { padding: 5px 9px; gap: 5px; } .toolbar .cnt { margin-left: 0; }
 /* dar panelde sekmeler ikonsuz, tek satırda kalır */
 @container (max-width: 880px) { .toolbar .seg .ikon { display: none; } }
+.rehber-suz { display: flex; flex-wrap: wrap; gap: 5px; margin-right: 12px; } .rehber-suz .msel { padding: 3px 7px; max-width: 100%; } .rehber-suz .msel b { font-weight: 600; } .rehber-suz .msel.dolu { background: #dfeaf8; border-color: #9db9d9; }
+.rehber-liste > p { margin: 0; }
+.user .kisi { display: inline-flex; align-items: center; gap: 6px; }

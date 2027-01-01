@@ -13,12 +13,12 @@ const a14 = (...x: Parameters<typeof calis>) => {
 };
 const v = { vKpi: 'Tutar', vDonem: '=Only(Donem)' };
 
-it('kullanıcı seçimi: kod döndüren değişken ve hesap başına değişken önerilir', () => {
+it('kullanıcı seçimi: kod döndüren değişken ve hesaplama başına değişken önerilir', () => {
   const b = a14("If('$(vKpi)'='Adet', Count(No), If(vDonem='YTD', Sum(X), If(vDonem='AY', Sum(Y), Sum( X ))))", { v });
   expect(b.onem).toBe('uyari');
-  expect(b.oneri).toBe(["vSecim:  =If('$(vKpi)'='Adet', 'HESAP_1', If(vDonem='YTD', 'HESAP_2', If(vDonem='AY', 'HESAP_3', 'HESAP_2')))", 'vOlcu_HESAP_1:  Count(No)', 'vOlcu_HESAP_2:  Sum(X)', 'vOlcu_HESAP_3:  Sum(Y)', 'Grafikte:  $(vOlcu_$(vSecim))'].join('\n'));
+  expect(b.oneri).toBe(["vSecim:  =If('$(vKpi)'='Adet', 'HESAPLAMA_1', If(vDonem='YTD', 'HESAPLAMA_2', If(vDonem='AY', 'HESAPLAMA_3', 'HESAPLAMA_2')))", 'vOlcu_HESAPLAMA_1:  Count(No)', 'vOlcu_HESAPLAMA_2:  Sum(X)', 'vOlcu_HESAPLAMA_3:  Sum(Y)', 'Grafikte:  $(vOlcu_$(vSecim))'].join('\n'));
 });
-it('seçimde Aggr varsa Kritik; değilse sonucu eksikse boş hesap yazılır', () => {
+it('seçimde Aggr varsa Kritik; değilse sonucu eksikse boş hesaplama yazılır', () => {
   const b = a14("If(vKpi=1, Sum(X), If(vKpi=2, Sum(Aggr(Sum(X), Y)), If(vKpi=3, Sum(Z))))", { v });
   expect(b.onem).toBe('kritik');
   expect(b.oneri).toContain('vOlcu_BOS:  Null()');

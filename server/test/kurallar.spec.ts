@@ -127,7 +127,7 @@ describe('boyut kuralları', () => {
 });
 
 describe('nesne ve model', () => {
-  it('A7: KPI satırına göre hesap; ada tablo D8 sayılmaz', () => {
+  it('A7: KPI satırına göre hesaplama; ada tablo D8 sayılmaz', () => {
     const k = kurallar(nesne('n', { boyutlar: [{ alanlar: ['KpiAdi'] }], olcu: "Pick(Match(KpiAdi,'Ciro','Adet'), Sum(Tutar), Count(No))" }));
     expect(k).toContain('A7');
     expect(k).not.toContain('A6');
@@ -168,7 +168,7 @@ describe('nesne ve model', () => {
     const k = bul(nesne('n', { hesaplamaKosulu: true, yer: 'Hesaplama koşulu', olcu: 'Count(distinct MusteriNo)<1000' }));
     expect(k.map((x) => [x.kural, x.oneri])).toEqual([['I2', 'GetPossibleCount(MusteriNo)']]);
   });
-  it('I8: koşulu olmayan her nesne; I1 yazılan nesnede çıkmaz, ağır hesapta Kritik', () => {
+  it('I8: koşulu olmayan her nesne; I1 yazılan nesnede çıkmaz, ağır hesaplamada Kritik', () => {
     const k = (o: Parameters<typeof nesne>[1], ayar?: DenetimAyari) => denetle(ic([nesne('n', o)]), ayar).bulgular.filter((b) => ['I1', 'I7', 'I8'].includes(b.kural)).map((b) => [b.kural, b.onem]);
     expect(k({ olcu: 'Sum(X)' })).toEqual([['I8', 'uyari']]);
     expect(k({ tip: 'kpi', olcu: 'Max(Aggr(Sum(X), Sube))' })).toEqual([['I8', 'kritik']]);

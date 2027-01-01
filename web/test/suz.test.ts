@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { alanBazinda, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifDegerleri, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
+import { alanBazinda, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, kuralSuz, SINIFSIZ, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifDegerleri, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
 import { dizinAppleri, dizinKurallari, dizinSay, dizinSirala, dizinSuz, listeSuz, listeSuzgeci } from '../src/indeks';
-import { BOS_SECIM, degerler, degerSec, secimSayilari, type Kapsam, type Secim } from '../src/secim';
+import { BOS_SECIM, degerler, degerSec, secimSayilari, sinifSec, type Kapsam, type Secim } from '../src/secim';
 import { dose } from '../src/components/Mozaik';
 import { gecmisBasla, gecmisYaz, geriAl, ileriAl } from '../src/gecmis';
 import { boyutla, sigdir } from '../src/components/SuzgecPenceresi';
@@ -234,4 +234,16 @@ it('değişiklik satırları: yalnız değişenler, farkın yeri', () => {
     { ad: 'z değişkeni', eski: undefined, yeni: '2', fark: undefined },
   ]);
   expect(degisimSatirlari({ onayliydi: true, yeni: { nesne: 'n', metin: 'X' } })).toEqual([]);
+});
+
+it('kural rehberi süzgeçleri: ayardaki değer geçerlidir, sayılar öbür başlıklara göredir', () => {
+  const k = (id: string, tur: Kural['tur'], onem: Kural['onem'], fayda: Kural['fayda'], kolaylik: Kural['kolaylik']) => ({ id, tur, onem, fayda, kolaylik }) as Kural;
+  const l = [k('A', 'hiz', 'kritik', 'yuksek', 'kolay'), k('B', 'hiz', 'uyari', 'orta', 'zor'), k('C', 'dogruluk', 'uyari', 'yuksek', 'zor')];
+  const ayar = { onem: { B: 'bilgi' as const }, fayda: {}, kolaylik: { C: 'kolay' as const } };
+  const r = kuralSuz(l, { ...SINIFSIZ, tur: ['hiz'] }, ayar);
+  expect([r.uyan.map((x) => x.id), r.sayi.get('tur:dogruluk'), r.sayi.get('onem:bilgi'), r.sayi.get('onem:uyari')]).toEqual([['A', 'B'], 1, 1, undefined]);
+  expect(kuralSuz(l, { ...SINIFSIZ, oncelik: [1] }, ayar).uyan.map((x) => x.id)).toEqual(['A', 'C']);
+  const d = (deger: string, durum: 'mumkun' | 'dislanmis') => [{ deger, ad: '', durum, uymuyor: false }];
+  expect(sinifSec({ ...SINIFSIZ, tur: ['hiz'] }, 'oncelik', '3', d('3', 'mumkun'))).toEqual({ ...SINIFSIZ, tur: ['hiz'], oncelik: [3] });
+  expect(sinifSec({ ...SINIFSIZ, tur: ['hiz'] }, 'onem', 'uyari', d('uyari', 'dislanmis'))).toEqual({ ...SINIFSIZ, onem: ['uyari'] });
 });
