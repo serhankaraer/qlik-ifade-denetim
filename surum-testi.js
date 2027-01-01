@@ -79,7 +79,7 @@ function onbellekFarki(e, y) {
   const [ilk, ...oburleri] = Object.keys(e);
   return oburleri.flatMap((a) => {
     const [se, sy] = [e[a] < e[ilk] * 0.2, y[a] < y[ilk] * 0.2];
-    return se === sy ? [] : [`${a}: ${sy ? 'artık önbellekten geliyor' : 'artık baştan hesaplanıyor'} (önceki ${sure(e[a])}, yeni ${sure(y[a])}; ilk hesap ${sure(y[ilk])})`];
+    return se === sy ? [] : [`${a}: ${sy ? 'artık önbellekten geliyor' : 'artık baştan hesaplanıyor'} (önceki ${sure(e[a])}, yeni ${sure(y[a])}; ilk hesaplama ${sure(y[ilk])})`];
   });
 }
 const bellekFarki = (e, y) =>
@@ -118,7 +118,7 @@ function karsilastir(referans) {
       if (eh.onbellek) ekle({ id: 'P00', kural: 'G1', ad: 'Önbellek: aynı ifade ikinci kez' }, 'hız', onbellekFarki(eh.onbellek, y.onbellek));
       for (const t of TESTLER[no].bellek) if (eh.bellek?.[t.id]) ekle(t, 'bellek', bellekFarki(eh.bellek[t.id], y.bellek?.[t.id]));
       const oran = Object.entries(eh.hiz).flatMap(([id, v]) => Object.entries(v).flatMap(([a, o]) => (o.ms >= 100 && y.hiz[id]?.[a] ? [y.hiz[id][a].ms / o.ms] : []))).sort((a, b) => a - b);
-      if (oran.length) yaz(`   Ağır hesaplar bu koşuda öncekinin ${oran[Math.floor(oran.length / 2)].toFixed(1).replace('.', ',')} katı sürdü (bilgi; sunucu yükü de etkiler).`);
+      if (oran.length) yaz(`   Ağır hesaplamalar bu koşuda öncekinin ${oran[Math.floor(oran.length / 2)].toFixed(1).replace('.', ',')} katı sürdü (bilgi; sunucu yükü de etkiler).`);
     }
   }
   yaz();
@@ -284,7 +284,7 @@ function kanitUret(referans) {
             const o = r[ad];
             return { rol: ROL_AD[rol(t.id, k, i, adlar.length)], ad, ifade: temiz(v.at(-1)), ...(v.length > 1 ? { boyutlar: v.slice(0, -1).map(temiz) } : {}), sonuc: sayi(o.sonuc) + (o.satir ? ` (${bin(o.satir)} satır)` : ''), ms: o.ms, ...(o.ilk !== undefined ? { ilkMs: o.ilk } : {}), enAzMs: o.enAz, enCokMs: o.enCok };
           }),
-          yorum: t.olcut === 'enCok' ? 'Boyut ilk turdan sonra önbellekten geldi; oran ilk hesaptan alındı.' : t.id === 'P16' ? 'Sonuçlar farklı görünür, çünkü Pick’li tablonun toplam satırı boştur ve son satır yazılmıştır.' : t.id === 'P25' ? 'Sonuç sütunu toplam satırıdır; oranın toplamı 1 olmalıdır.' : '',
+          yorum: t.olcut === 'enCok' ? 'Boyut ilk turdan sonra önbellekten geldi; oran ilk hesaplamadan alındı.' : t.id === 'P16' ? 'Sonuçlar farklı görünür, çünkü Pick’li tablonun toplam satırı boştur ve son satır yazılmıştır.' : t.id === 'P25' ? 'Sonuç sütunu toplam satırıdır; oranın toplamı 1 olmalıdır.' : '',
         });
       }
       for (const t of T.bellek.filter(ilgili)) {
@@ -302,7 +302,7 @@ function kanitUret(referans) {
   // Ekranda süre yerine hatalı yazıma göre kaç kat olduğu gösterilir
   for (const r of Object.values(cikti.kurallar))
     for (const t of r.kanit) {
-      const olcut = /ilk hesaptan/.test(t.yorum) ? 'enCokMs' : 'ms';
+      const olcut = /ilk hesaplamadan/.test(t.yorum) ? 'enCokMs' : 'ms';
       // hatalı yazımı olmayan davranış ölçümünde ilk satır esas alınır
       const temel = t.satirlar.find((s) => s.rol === 'hatali' && s[olcut] != null) ?? (t.tur === 'hiz' && t.satirlar.every((s) => s.rol === 'referans') ? t.satirlar[0] : undefined);
       if (temel) for (const s of t.satirlar) if (s !== temel && s[olcut] != null) s.kat = kat(temel[olcut], s[olcut]) === null ? 1 : Number((temel[olcut] / Math.max(s[olcut], 1)).toPrecision(4));

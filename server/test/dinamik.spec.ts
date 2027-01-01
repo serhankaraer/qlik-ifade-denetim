@@ -29,7 +29,7 @@ describe('$ açılımının dört türü', () => {
     expect(r.kod).not.toContain('X2');
     expect(r.i.olasi).toBeUndefined();
   });
-  it('değer hesaplayan: içteki hesap da denetlenir', () => expect(calis("Sum({<Yil={$(=Max(If(Durum='x',Yil)))}>} Tutar)").kod).toContain('A1'));
+  it('değer hesaplayan: içteki hesaplama da denetlenir', () => expect(calis("Sum({<Yil={$(=Max(If(Durum='x',Yil)))}>} Tutar)").kod).toContain('A1'));
   it('metin seçen: her olası metin denetlenir, yeri işaretlenir', () => {
     const x = "$(=If(vS=1,'Sum(A)','Avg(If(Durum=1,B))'))/Count(A)";
     const r = calis(x, { vS: '1' });
@@ -115,7 +115,7 @@ describe('boyuttaki değişkenler', () => {
     const s = denetle({ nesneler: [n], degiskenler: Object.entries(v).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [], model }, { ...VARSAYILAN_AYAR, kapali: [] });
     return { s, kod: s.bulgular.filter((x) => x.nesneId === 'n').map((x) => x.kural), i: s.ifadeler.find((x) => x.yer === 'Boyut') };
   };
-  it('= ile başlamayan değişkenli hesap da denetlenir ve katmanları bulunur', () => {
+  it('= ile başlamayan değişkenli hesaplama da denetlenir ve katmanları bulunur', () => {
     const r = boyutlu('$(vDis)', { vDis: "$(vIc)&'-'&B", vIc: 'Left(Durum,2)' });
     expect(r.kod).toContain('B1');
     expect(r.i).toMatchObject({ metin: '$(vDis)', katman: 2, konum: 'Boyut 1: B' });

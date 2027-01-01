@@ -75,10 +75,10 @@ type OneriEki = Pick<Ek, 'oneriler' | 'oneriYok'>;
 const AGIR = new Set(['B2', 'B3', 'B4', 'C1', 'C4', 'C5', 'D11']);
 const tekOneri = (metin: string, uyari?: string, ad?: string, duz?: boolean): OneriEki => ({ oneriler: [{ parcalar: [{ ad, metin, duz }], uyari }] });
 type KosulTuru = 'secim' | 'satir' | 'esik' | 'belirsiz';
-const KOSUL_AD: Record<KosulTuru, string> = { secim: 'seçime ya da değişkene bakıyor', satir: 'satırdaki değere bakıyor', esik: 'bir hesabın sonucuna bakıyor', belirsiz: 'için kaynak belirsiz' };
+const KOSUL_AD: Record<KosulTuru, string> = { secim: 'seçime ya da değişkene bakıyor', satir: 'satırdaki değere bakıyor', esik: 'bir hesaplamanın sonucuna bakıyor', belirsiz: 'için kaynak belirsiz' };
 const KOSUL_KISA: Record<KosulTuru, string> = { secim: 'seçime bakanlar', satir: 'satıra bakanlar', esik: 'eşikler', belirsiz: '' };
 const COZUM = {
-  secim: 'If’i yalnız kısa bir kod döndüren tek değişkene taşı, her hesabı ayrı değişkene yaz; grafikte yalnız seçilen hesap çalışır.',
+  secim: 'If’i yalnız kısa bir kod döndüren tek değişkene taşı, her hesaplamayı ayrı değişkene yaz; grafikte yalnız seçilen hesaplama çalışır.',
   satir: 'KPI değerlerini script’te KPI adı ve değer kolonlu tabloda hazırla.',
   kod: 'Script’te hazır kolon üret.',
   esik: 'If kalabilir; eşikleri değişkene al.',
@@ -318,7 +318,7 @@ class Denetim {
       const kalkan = this.kaldirilanSecim(d, i);
       if (kalkan) {
         ek = { ...ek, onem: 'kritik' };
-        aciklama += ` Set ${kalkan}; kullanıcının bu seçimi hesabı hızlandırmaz.`;
+        aciklama += ` Set ${kalkan}; kullanıcının bu seçimi hesaplamayı hızlandırmaz.`;
       }
     }
     this.ekle(kural, i.nesne.id, i.no, parca, aciklama, { ...ek, is: tasinmaz ? undefined : ek.is, tasinmaz, kimlik: ek.kimlik ?? this.normMetin(metin, i) }, { bas, son: bas + parca.length, degisken: kapsayan?.degisken });
@@ -699,7 +699,7 @@ class Denetim {
       gez(i.kok);
       if (!ayni.length) continue;
       const bas = /^\s*=/.exec(i.acik.metin)?.[0].length ?? 0;
-      this.bulgu('I3', i, ayni[0].d, `Renk ifadesi ${[...new Set(ayni.map((x) => x.no))].join(', ')}. ölçüdeki hesabı yeniden yapıyor.`, {
+      this.bulgu('I3', i, ayni[0].d, `Renk ifadesi ${[...new Set(ayni.map((x) => x.no))].join(', ')}. ölçüdeki hesaplamayı yeniden yapıyor.`, {
         oneri: this.degistir({ s: bas, e: i.acik.metin.length }, i, ayni.map(({ d, no }) => ({ s: d.s, e: d.e, yeni: `Column(${no})` }))),
       });
     }
@@ -962,7 +962,7 @@ class Denetim {
     const oneri = elseVar ? undefined : this.setOnerisi(agg, kosul, evet, i);
     this.bulgu('A1', i, d, `${agg.ozgunAd} içinde ${kes(this.kaynak(kosul, i))} koşulu her kayıtta hesaplanıyor${elseVar ? '; iki dal da değer döndürdüğü için tek set analysis yetmez' : ''}.${this.boslukUyarisi(atomlar)}`, {
       oneri,
-      is: oneri ? undefined : { tur: 'Kolon', script: `${this.duz(d, i)} as [Yeni_Kolon]`, not: 'Koşul set analysis ile birebir yazılamıyor; hesap script’te kolona dönüşmeli.', alanlar },
+      is: oneri ? undefined : { tur: 'Kolon', script: `${this.duz(d, i)} as [Yeni_Kolon]`, not: 'Koşul set analysis ile birebir yazılamıyor; hesaplama script’te kolona dönüşmeli.', alanlar },
     });
     return true;
   }
@@ -1084,19 +1084,19 @@ class Denetim {
       );
     }
     if (m.has('secim')) {
-      if (!hesap.length) return yaz(`${bas}, koşulları satıra göre değişmiyor (kullanıcı seçimi ya da değişken). Dallarında hesap yok, yavaşlatmaz; okunması için tek değişkene al.`, { onem: 'bilgi' });
+      if (!hesap.length) return yaz(`${bas}, koşulları satıra göre değişmiyor (kullanıcı seçimi ya da değişken). Dallarında hesaplama yok, yavaşlatmaz; okunması için tek değişkene al.`, { onem: 'bilgi' });
       const aggr = hesap.some((h) => icerir(h, (x) => fnMi(x, 'aggr')));
-      return yaz(`${bas}, koşulları satıra göre değişmiyor (kullanıcı seçimi ya da değişken) ama dallardaki ${hesap.length} hesabın hepsi çalışıyor olabilir${aggr ? '; içlerinde Aggr da var' : ''}. Çözüm: ${COZUM.secim}`, { onem: aggr ? 'kritik' : undefined, oneri: this.secimOnerisi(d, i)?.map((x) => `${x.ad}:  ${x.metin}`).join('\n') });
+      return yaz(`${bas}, koşulları satıra göre değişmiyor (kullanıcı seçimi ya da değişken) ama dallardaki ${hesap.length} hesaplamanın hepsi çalışıyor olabilir${aggr ? '; içlerinde Aggr da var' : ''}. Çözüm: ${COZUM.secim}`, { onem: aggr ? 'kritik' : undefined, oneri: this.secimOnerisi(d, i)?.map((x) => `${x.ad}:  ${x.metin}`).join('\n') });
     }
     if (m.has('satir')) {
       if (sabit) return yaz(`${bas}, ${alanlar.join(', ') || 'satırdaki değer'} için kod çeviriyor ya da grupluyor. Çözüm: ${COZUM.kod}`, { is: alanlar.length ? { tur: 'Kolon', script: `${this.duz(d, i)} as [${alanlar[0]}_Grup]`, alanlar } : undefined });
-      return yaz(`${bas}, hesabı satırdaki değere göre seçiyor (${kes(this.kaynak(kosullar[0], i), 40)}). Değişken bunu çözmez: değişken bütün satırlar için bir kez hesaplanır. Çözüm: ${COZUM.satir}`, {
+      return yaz(`${bas}, hesaplamayı satırdaki değere göre seçiyor (${kes(this.kaynak(kosullar[0], i), 40)}). Değişken bunu çözmez: değişken bütün satırlar için bir kez hesaplanır. Çözüm: ${COZUM.satir}`, {
         onem: hesap.some((h) => icerir(h, (x) => fnMi(x, 'aggr'))) ? 'kritik' : undefined,
         is: { tur: 'Özet tablo', not: 'KPI adı ve değer kolonlu bir tablo kur; ekranda tek toplam kalsın.', alanlar },
       });
     }
-    if (hesap.length) return yaz(`${bas}, bir hesabın sonucuna göre başka hesaba geçiyor. Bu durum için hazır bir çözüm yok: dalların gerçekten farklı hesap olması gerekip gerekmediğine bak, gerekiyorsa her hesabı ayrı değişkene al.`);
-    return yaz(`${bas}, bir hesabın sonucunu eşiklerle değerlendiriyor (renk, ikon, etiket). ${COZUM.esik}`, { onem: 'bilgi' });
+    if (hesap.length) return yaz(`${bas}, bir hesaplamanın sonucuna göre başka hesaplamaya geçiyor. Bu durum için hazır bir çözüm yok: dalların gerçekten farklı hesaplama olması gerekip gerekmediğine bak, gerekiyorsa her hesaplamayı ayrı değişkene al.`);
+    return yaz(`${bas}, bir hesaplamanın sonucunu eşiklerle değerlendiriyor (renk, ikon, etiket). ${COZUM.esik}`, { onem: 'bilgi' });
   }
 
   /**
@@ -1123,7 +1123,7 @@ class Denetim {
     const kod = (x: Dugum | undefined): string | undefined => {
       const bos = !x || x.k === 'bos';
       const k = bos ? '' : this.anlam(x, i);
-      const y = hesap.get(k) ?? { kod: bos ? 'BOS' : `HESAP_${hesap.size + 1}`, metin: bos ? 'Null()' : (ozgunYazim(i.acik, x.s, x.e) ?? '') };
+      const y = hesap.get(k) ?? { kod: bos ? 'BOS' : `HESAPLAMA_${hesap.size + 1}`, metin: bos ? 'Null()' : (ozgunYazim(i.acik, x.s, x.e) ?? '') };
       if (!y.metin) return undefined;
       hesap.set(k, y);
       return `'${y.kod}'`;
@@ -1159,7 +1159,7 @@ class Denetim {
     const boyut = this.boyutAlanlari(i.nesne);
     const satirda = l.some((x) => this.alanlar(x.kosul).some((a) => boyut.has(a.ad)) || icerir(x.kosul, (y) => y.k === 'fn' && ['valuelist', 'valueloop', 'dimensionality', 'secondarydimensionality'].includes(y.ad)));
     if (satirda) return { oneriYok: 'Koşul satıra göre değişiyor; $(=…) bütün satırlar için bir kez hesaplandığından kullanılamaz. KPI adı ve değer kolonlu bir tablo kurulursa ekranda tek toplam kalır.' };
-    if (!l.every((x) => x.metin)) return { oneriYok: 'Hesapların içinde $(…) ya da tırnak olduğu için $(=If(…)) metni kurulamadı. Her hesabı bir değişkene al, seçilenin adını $(=If(…)) ile üret.' };
+    if (!l.every((x) => x.metin)) return { oneriYok: 'Hesaplamaların içinde $(…) ya da tırnak olduğu için $(=If(…)) metni kurulamadı. Her hesaplamayı bir değişkene al, seçilenin adını $(=If(…)) ile üret.' };
     const alanlar = [...new Set(l.flatMap((x) => this.alanlar(x.kosul)).map((a) => a.ad))];
     return tekOneri(this.yerinde(d, i, `$(=${l.reduceRight((y, x) => `If(${this.kaynak(x.kosul, i).replace(/^\(([^()]*)\)$/, '$1')}, ${x.metin}, ${y})`, son)})`), `Varsayım: aynı anda koşullardan yalnız biri doğru${alanlar.length ? ` ve ${alanlar.join(', ')} bütün grafikte tek değer taşıyor` : ''}. Birden çoğu doğru olabiliyorsa kullanma, rakam değişir.`);
   }
@@ -1176,14 +1176,14 @@ class Denetim {
       const l = sonSabit ? d.a.slice(0, -1) : d.a;
       const secenek = this.kosulluDegerler(l, (x) => !x || x.k === 'bos' || fnMi(x, 'null'));
       if (secenek.length === l.length) {
-        this.bulgu('A15', i, d, `${hesap.length} hesaptan koşulu tutan gösteriliyor ama ${d.ozgunAd} hepsini çalıştırır${ek}.`, { onem, ...this.kosulluOneri(d, i, secenek.map((x) => ({ kosul: x.a[0], metin: this.dizge(x.a[1], i) })), sonSabit ? (this.dizge(d.a.at(-1), i) ?? "'Null()'") : "'Null()'") });
+        this.bulgu('A15', i, d, `${hesap.length} hesaplamadan koşulu tutan gösteriliyor ama ${d.ozgunAd} hepsini çalıştırır${ek}.`, { onem, ...this.kosulluOneri(d, i, secenek.map((x) => ({ kosul: x.a[0], metin: this.dizge(x.a[1], i) })), sonSabit ? (this.dizge(d.a.at(-1), i) ?? "'Null()'") : "'Null()'") });
         return true;
       }
     }
     if (!aggr && hesap.length < this.lim.rangeHesap) return false;
-    this.bulgu('A15', i, d, `${d.ozgunAd} içinde ${hesap.length} ayrı hesap var; biri yetse de hepsi çalışır${ek}.`, {
+    this.bulgu('A15', i, d, `${d.ozgunAd} içinde ${hesap.length} ayrı hesaplama var; biri yetse de hepsi çalışır${ek}.`, {
       onem,
-      oneriYok: F.YEDEK.has(d.ad) ? 'Yedek hesabın ne zaman gerektiği ifadeden anlaşılmıyor. Boş değer modelden geliyorsa script’te doldurulursa tek hesap yeter.' : 'Karşılaştırılan değerler hesap olduğu için tek hesaba inen hazır bir yazım yok. Değerler satıra göre değişmiyorsa $(=…) ile bir kez hesaplanabilir.',
+      oneriYok: F.YEDEK.has(d.ad) ? 'Yedek hesaplamanın ne zaman gerektiği ifadeden anlaşılmıyor. Boş değer modelden geliyorsa script’te doldurulursa tek hesaplama yeter.' : 'Karşılaştırılan değerler hesaplama olduğu için tek hesaplamaya inen hazır bir yazım yok. Değerler satıra göre değişmiyorsa $(=…) ile bir kez hesaplanabilir.',
     });
     return true;
   }
@@ -1216,7 +1216,7 @@ class Denetim {
     });
     if (l.length < 2 || l.some((x) => !x)) return false;
     const aggr = icerir(d, (x) => fnMi(x, 'aggr'));
-    this.bulgu('A15', i, d, `${l.length} hesap koşulla çarpılıp toplanmış; koşulu tutmayan hesap 0 ile çarpılır ama yine de çalışır${aggr ? '; içlerinde Aggr da var' : ''}.`, {
+    this.bulgu('A15', i, d, `${l.length} hesaplama koşulla çarpılıp toplanmış; koşulu tutmayan hesaplama 0 ile çarpılır ama yine de çalışır${aggr ? '; içlerinde Aggr da var' : ''}.`, {
       onem: aggr ? 'kritik' : 'uyari',
       ...this.kosulluOneri(d, i, l.map((x) => {
         const m = x!.carpan.map((y) => this.dizge(y, i)?.slice(1, -1));
@@ -1234,7 +1234,7 @@ class Denetim {
     if (agir.length && ucuz)
       this.bulgu('A15', i, d, `${kes(this.kaynak(ucuz, i), 40)} koşulu sonucu belirlese de yanındaki Aggr’lı koşul çalışır; Qlik and ve or’da kalan koşulu atlamaz.`, {
         onem: 'kritik',
-        oneriYok: `Seçime bakan koşulu dışarı al: bütün hesabı $(=If(${this.kaynak(ucuz, i)}, '…', '…')) içinde metin olarak yazarsan ağır koşul yalnız gerektiğinde çalışır. İki dalın ne göstereceği ifadenin amacına bağlı.`,
+        oneriYok: `Seçime bakan koşulu dışarı al: bütün hesaplamayı $(=If(${this.kaynak(ucuz, i)}, '…', '…')) içinde metin olarak yazarsan ağır koşul yalnız gerektiğinde çalışır. İki dalın ne göstereceği ifadenin amacına bağlı.`,
       });
     return true;
   }
@@ -1249,7 +1249,7 @@ class Denetim {
     const bos = (x?: Dugum) => !x || x.k === 'bos' || fnMi(x, 'null') || (d.ad === 'rangesum' && x.k === 'sayi' && x.v === 0);
     const secenek = this.kosulluDegerler(l, bos);
     if (secenek.length === l.length) {
-      this.bulgu('A15', i, d, `${hesap.length} hesaptan koşulu tutan gösteriliyor ama ${d.ozgunAd} hepsini çalıştırır${aggr ? '; içlerinde Aggr da var' : ''}.`, {
+      this.bulgu('A15', i, d, `${hesap.length} hesaplamadan koşulu tutan gösteriliyor ama ${d.ozgunAd} hepsini çalıştırır${aggr ? '; içlerinde Aggr da var' : ''}.`, {
         onem: aggr ? 'kritik' : undefined,
         ...this.kosulluOneri(d, i, secenek.map((x) => ({ kosul: x.a[0], metin: this.dizge(x.a[1], i) })), d.ad === 'rangesum' ? "'0'" : "'Null()'"),
       });
@@ -1259,7 +1259,7 @@ class Denetim {
     // yalnız bir filtrenin değeri farklı olan hesaplar tek hesapta birleşir
     const { gruplar, birlesen, yazi, uzak } = this.rangeGruplari(d, l, i);
     if (birlesen.length) {
-      this.bulgu('A15', i, d, `${d.ozgunAd} içindeki ${l.length} değerden ${l.length - gruplar.length + birlesen.length} tanesi aynı hesap, yalnız ${[...new Set(birlesen.map((g) => g.alan))].join(', ')} değeri farklı; her biri ayrı ayrı hesaplanıyor.`, tekOneri(
+      this.bulgu('A15', i, d, `${d.ozgunAd} içindeki ${l.length} değerden ${l.length - gruplar.length + birlesen.length} tanesi aynı hesaplama, yalnız ${[...new Set(birlesen.map((g) => g.alan))].join(', ')} değeri farklı; her biri ayrı ayrı hesaplanıyor.`, tekOneri(
         yazi,
         uzak,
       ));
@@ -1273,9 +1273,9 @@ class Denetim {
     const alanlar = t.map((x) => (x?.a[0] as Alan | undefined)?.ad ?? '');
     const kalip = (x: Fn) => `${x.kume ? kumeYaz(x.kume, { yt: i.acik.yt, bicim: 'anlam' }) : ''}|${JSON.stringify(x.total ?? null)}`;
     const kolon = t.every((x) => x && kalip(x) === kalip(t[0]!)) && new Set(alanlar).size === alanlar.length && !!this.ortakTablo(alanlar);
-    this.bulgu('A15', i, d, `${d.ozgunAd} içinde ${hesap.length} ayrı hesap var; sonucu bulmak için hepsi çalışır${aggr ? ' ve içlerinde Aggr da var' : ''}.`, kolon
-      ? { is: { tur: 'Kolon', script: `${d.ozgunAd}(${alanlar.map(alanYaz).join(', ')}) as [Yeni_Kolon]`, not: `Ekranda tek hesap kalır: ${this.degistir(t[0]!, i, [{ s: t[0]!.a[0].s, e: t[0]!.a[0].e, yeni: '[Yeni_Kolon]' }])}`, alanlar, kaynak: null } }
-      : { oneriYok: 'Hesapların filtreleri ya da alanları birbirinden farklı, tek hesapta birleştirilemiyor. Aynı kayıtlara bakıyorlarsa script’te hazır kolon ya da KPI adı ve değer kolonlu tablo kurulursa ekranda tek hesap kalır.' });
+    this.bulgu('A15', i, d, `${d.ozgunAd} içinde ${hesap.length} ayrı hesaplama var; sonucu bulmak için hepsi çalışır${aggr ? ' ve içlerinde Aggr da var' : ''}.`, kolon
+      ? { is: { tur: 'Kolon', script: `${d.ozgunAd}(${alanlar.map(alanYaz).join(', ')}) as [Yeni_Kolon]`, not: `Ekranda tek hesaplama kalır: ${this.degistir(t[0]!, i, [{ s: t[0]!.a[0].s, e: t[0]!.a[0].e, yeni: '[Yeni_Kolon]' }])}`, alanlar, kaynak: null } }
+      : { oneriYok: 'Hesaplamaların filtreleri ya da alanları birbirinden farklı, tek hesaplamada birleştirilemiyor. Aynı kayıtlara bakıyorlarsa script’te hazır kolon ya da KPI adı ve değer kolonlu tablo kurulursa ekranda tek hesaplama kalır.' });
     return true;
   }
 
@@ -1463,7 +1463,7 @@ class Denetim {
       } else if (tamToplam && KIRILIM_TOPLAMI[r.ad] && i.nesne.boyutlar.every((b) => b.alanlar.length === 1 && !b.alanlar[0].startsWith('='))) {
         oneriler.push({
           parcalar: [{ metin: `${KIRILIM_TOPLAMI[r.ad]}(Aggr(${this.kaynak(f, i)}, ${boyut.map(alanYaz).join(', ')}))` }],
-          uyari: `Hesap satırlar üzerinden toplanamadığı için Aggr gerekir. Aggr da pahalıdır, hız kazancı ölçülmedi; iki yazımı yan yana deneyin. Varsayım: toplamda alanın bütün değerleri isteniyor (${sayiYazisi}).${boyut.length > 1 ? ' Öteki boyutların ara toplamları da satırların toplamına döner.' : ''}${ek}`,
+          uyari: `Hesaplama satırlar üzerinden toplanamadığı için Aggr gerekir. Aggr da pahalıdır, hız kazancı ölçülmedi; iki yazımı yan yana deneyin. Varsayım: toplamda alanın bütün değerleri isteniyor (${sayiYazisi}).${boyut.length > 1 ? ' Öteki boyutların ara toplamları da satırların toplamına döner.' : ''}${ek}`,
         });
       }
     }
@@ -1476,7 +1476,7 @@ class Denetim {
     const birebir = [...hamlar].every((x) => detayHam.has(x));
     if (birlesen.length && !(kirilim && oneriler.length)) {
       const sonra = gruplar.reduce((a, x) => a + (x.g.birlesen.length ? x.g.gruplar.length : x.t.l.length), 0);
-      oneriler.push({ niyet: 'Model değişmeden', parcalar: [{ metin: this.degistir(d, i, birlesen.map((x) => ({ s: x.t.r.s, e: x.t.r.e, yeni: x.g.yazi }))) }], uyari: `${konum} ${gruplar.reduce((a, x) => a + x.t.l.length, 0)} hesap ${sonra} hesaba iner; detay hesapları yine her satırda çalışır.${birebir ? ' Bu hesaplar detayda da birebir aynı yazıldığı için kazanç küçük olabilir.' : ''} ${uzak}` });
+      oneriler.push({ niyet: 'Model değişmeden', parcalar: [{ metin: this.degistir(d, i, birlesen.map((x) => ({ s: x.t.r.s, e: x.t.r.e, yeni: x.g.yazi }))) }], uyari: `${konum} ${gruplar.reduce((a, x) => a + x.t.l.length, 0)} hesaplama ${sonra} hesaplamaya iner; detay hesaplamaları yine her satırda çalışır.${birebir ? ' Bu hesaplamalar detayda da birebir aynı yazıldığı için kazanç küçük olabilir.' : ''} ${uzak}` });
     }
     // satır adı → filtre değeri eşlemesi modele taşınınca ne Pick ne Dimensionality gerekir; her düzey aynı satırları toplamalı
     const tek = gruplar.every((x) => x.g.gruplar.length === 1) ? gruplar[0].g.gruplar[0] : undefined;
@@ -1486,9 +1486,9 @@ class Denetim {
       const f = this.filtresiz(tek.x, tek.alan);
       if (esleme) {
         oneriler.unshift({
-          niyet: 'Model değişebiliyorsa (en az hesap)',
+          niyet: 'Model değişebiliyorsa (en az hesaplama)',
           parcalar: [{ ad: 'Script', metin: esleme, duz: true }, { ad: 'Grafikte', metin: this.duz(f, i) }],
-          uyari: `Tablo, bugünkü bağımsız satır tablosunun yerine geçer; ${tek.alan} üzerinden modele bağlanır. Her satırda tek hesap çalışır, ${araVar ? 'genel toplamı ve ara toplamları' : 'toplamı'} pivot kendisi bulur. Eşlemede olmayan ${tek.alan} değerleri “-” satırına düşer; boyutta boş değerleri gizleyin, toplama da girmezler.${tek.d!.op === '=' ? ` Bugünkü ifade kullanıcının ${tek.alan} seçimini yok sayıyor, yeni yazım seçime uyar.` : ''} ${uzak === 'Rakam aynı kalır.' ? 'Seçim yokken rakam aynı kalır.' : uzak}`,
+          uyari: `Tablo, bugünkü bağımsız satır tablosunun yerine geçer; ${tek.alan} üzerinden modele bağlanır. Her satırda tek hesaplama çalışır, ${araVar ? 'genel toplamı ve ara toplamları' : 'toplamı'} pivot kendisi bulur. Eşlemede olmayan ${tek.alan} değerleri “-” satırına düşer; boyutta boş değerleri gizleyin, toplama da girmezler.${tek.d!.op === '=' ? ` Bugünkü ifade kullanıcının ${tek.alan} seçimini yok sayıyor, yeni yazım seçime uyar.` : ''} ${uzak === 'Rakam aynı kalır.' ? 'Seçim yokken rakam aynı kalır.' : uzak}`,
         });
       }
     }
@@ -1499,7 +1499,7 @@ class Denetim {
       };
       if (toplamlar.every((t) => t.r.ad === 'rangesum') && hesap.every(toplanir))
         is = { tur: 'Özet tablo', not: `Satır adı, ${boyut.filter((b) => !sh?.secici || !this.alanlar(sh.secici).some((a) => a.ad === b)).concat('tarih').join(', ')} ve değer kolonlu özet tablo kur: her formül script’te Group By ile kendi satırını yazar. Ekranda Sum(Deger) kalır, toplamı pivot kendisi bulur. Seçime bağlı filtreler ve kullanıcının seçebildiği alanlar da tabloda kolon olmalı.`, alanlar: [...new Set(hesap.flatMap((x) => this.alanlar(x)).map((a) => a.ad))], anahtar: `pivot|${[...toplamda].sort().join('|')}` };
-      else if (!oneriler.length) neden = 'Hesaplar birbirinden farklı ve içlerinde oran, tekil sayım ya da Aggr gibi önceden toplanamayanlar var; tek hesaba indiren hazır bir yazım yok. Oranların payını ve paydasını ayrı satırlar olarak tutan bir KPI tablosu hesap sayısını azaltır.';
+      else if (!oneriler.length) neden = 'Hesaplamalar birbirinden farklı ve içlerinde oran, tekil sayım ya da Aggr gibi önceden toplanamayanlar var; tek hesaplamaya indiren hazır bir yazım yok. Oranların payını ve paydasını ayrı satırlar olarak tutan bir KPI tablosu hesaplama sayısını azaltır.';
     }
 
     const eksik =
@@ -1515,10 +1515,10 @@ class Denetim {
     const tekKosul = ayniToplam && !hepsi.ikinci && duzeyler.every((x, n) => x === n) ? ` Aynı toplam ${toplamlar.length} dalda yazılmış; Dimensionality()<${duzeyler.length} koşuluyla tek dal yeter.` : '';
     const farkliYazim = sh?.secici && !eksik.length && satirlar.some((x) => !hamlar.has(ham(x.x)));
     this.bulgu('A15', i, d, [
-      `${satir} için ${hesap.length} hesap ${r.ozgunAd} içinde yeniden yazılmış.${birebir ? ' Detaydakilerle birebir aynı olduğu için toplamın ek yükü küçüktür; asıl maliyet, satır adına göre seçen Pick ya da If’in her satırda bütün hesapları çalıştırmasıdır.' : ' If ve Pick seçilmeyen hesabı da çalıştırdığı için bunlar detay satırlarında da çalışır.'}`,
-      eksik.length && ` Detaydaki ${eksik.length} hesap toplamda aynı şekilde yok (${kes(this.kaynak(eksik[0].x, i))}); toplam, satırların toplamını tutmayabilir.`,
+      `${satir} için ${hesap.length} hesaplama ${r.ozgunAd} içinde yeniden yazılmış.${birebir ? ' Detaydakilerle birebir aynı olduğu için toplamın ek yükü küçüktür; asıl maliyet, satır adına göre seçen Pick ya da If’in her satırda bütün hesaplamaları çalıştırmasıdır.' : ' If ve Pick seçilmeyen hesaplamayı da çalıştırdığı için bunlar detay satırlarında da çalışır.'}`,
+      eksik.length && ` Detaydaki ${eksik.length} hesaplama toplamda aynı şekilde yok (${kes(this.kaynak(eksik[0].x, i))}); toplam, satırların toplamını tutmayabilir.`,
       tekKosul,
-      farkliYazim && ' Aynı hesaplar detayda ve toplamda farklı yazılmış; ikisini de aynı değişkenden alın. Birebir aynı yazılan Aggr aynı ifadede ikinci kez hesaplanmaz.',
+      farkliYazim && ' Aynı hesaplamalar detayda ve toplamda farklı yazılmış; ikisini de aynı değişkenden alın. Birebir aynı yazılan Aggr aynı ifadede ikinci kez hesaplanmaz.',
     ].filter(Boolean).join(''), { onem: aggr ? 'kritik' : undefined, oneriler: oneriler.length ? oneriler : undefined, oneriYok: neden, is });
     return true;
   }
@@ -1584,11 +1584,11 @@ class Denetim {
   /** A6: $(=If(…,'Sum(A)','Sum(B)')); tırnaklı metne konamayan hesap varsa değişkenli yazım */
   private hesapSecmeOnerisi(d: Fn, seciciler: Dugum[], i: Ifade): OneriEki {
     if (seciciler.some((s) => icerir(s, (x) => fnMi(x, 'aggr') || (toplamMi(x) && x.ad !== 'only'))))
-      return { oneriYok: 'Seçim bir hesabın sonucuna bakıyor. $(=…) bütün satırlar için bir kez hesaplanır; satır satır yapılan bu seçim onunla yazılamaz.' };
+      return { oneriYok: 'Seçim bir hesaplamanın sonucuna bakıyor. $(=…) bütün satırlar için bir kez hesaplanır; satır satır yapılan bu seçim onunla yazılamaz.' };
     const alanlar = [...new Set(seciciler.flatMap((s) => this.alanlar(s)).map((a) => a.ad))];
     const uyari = alanlar.length
       ? `Varsayım: ${alanlar.join(', ')} bütün grafikte tek değer taşıyor. Satırdan satıra değişiyorsa kullanma, rakam değişir.`
-      : 'Seçim satıra göre değişmediği için rakam aynı kalır, yalnız seçilen hesap çalışır.';
+      : 'Seçim satıra göre değişmediği için rakam aynı kalır, yalnız seçilen hesaplama çalışır.';
     const m = this.secimYaz(d, i, (x) => this.dizge(x, i));
     if (m) return tekOneri(this.yerinde(d, i, `$(=${m})`), uyari);
     const parcalar = this.secimOnerisi(d, i);
@@ -1603,7 +1603,7 @@ class Denetim {
     if (satirda) {
       if (c.pivot === d) return;
       const agir = hesaplar.some((h) => icerir(h, (x) => fnMi(x, 'aggr')));
-      this.bulgu('A7', i, d, `${hesaplar.length} ayrı hesap ${secici} değerine göre satır satır seçiliyor${agir ? '; içlerinde Aggr da var, seçilmeyenler de çalışıyor' : ''}.`, {
+      this.bulgu('A7', i, d, `${hesaplar.length} ayrı hesaplama ${secici} değerine göre satır satır seçiliyor${agir ? '; içlerinde Aggr da var, seçilmeyenler de çalışıyor' : ''}.`, {
         onem: agir ? 'kritik' : undefined,
         is: { tur: 'Özet tablo', not: 'KPI adı ve değer kolonlu bir tablo kur; ekranda tek toplam kalsın.', alanlar: [...new Set(seciciler.flatMap((s) => this.alanlar(s)).map((a) => a.ad))] },
       });
@@ -1614,7 +1614,7 @@ class Denetim {
       if (i.nesne.id.startsWith('degisken:') || !i.nesne.hiperkup) return;
     }
     const aggr = hesaplar.some((h) => icerir(h, (x) => fnMi(x, 'aggr')));
-    this.bulgu('A6', i, d, `${hesaplar.length} hesaptan biri gösteriliyor, hepsi çalışıyor olabilir${aggr ? '; içlerinde Aggr da var' : ''}.`, { onem: aggr ? 'kritik' : undefined, ...this.hesapSecmeOnerisi(d, seciciler, i) });
+    this.bulgu('A6', i, d, `${hesaplar.length} hesaplamadan biri gösteriliyor, hepsi çalışıyor olabilir${aggr ? '; içlerinde Aggr da var' : ''}.`, { onem: aggr ? 'kritik' : undefined, ...this.hesapSecmeOnerisi(d, seciciler, i) });
   }
 
   private pickMatch(d: Fn, i: Ifade, c: Ctx) {
@@ -2267,8 +2267,8 @@ class Denetim {
 
   // ---------- C: Aggr ----------
   private aggrKurallari(d: Fn, i: Ifade, c: Ctx) {
-    if (c.aggr) this.bulgu('C2', i, c.aggr, 'Aggr içinde ikinci bir Aggr var.', { is: { tur: 'Özet tablo', not: `İçteki hesabı script’te Group By ile özet tabloya al: ${kes(this.kaynak(d, i), 120)}`, alanlar: this.aggrBoyutlari(d), toplam: d } });
-    if (i.yer === 'Boyut' && !c.aggr) this.bulgu('C1', i, d, `Boyut değerleri Aggr ile üretiliyor.`, { is: { tur: 'Özet tablo', not: 'Hesap seçimden bağımsız: script’te Group By ile kolon yap.', alanlar: this.aggrBoyutlari(d), toplam: d } });
+    if (c.aggr) this.bulgu('C2', i, c.aggr, 'Aggr içinde ikinci bir Aggr var.', { is: { tur: 'Özet tablo', not: `İçteki hesaplamayı script’te Group By ile özet tabloya al: ${kes(this.kaynak(d, i), 120)}`, alanlar: this.aggrBoyutlari(d), toplam: d } });
+    if (i.yer === 'Boyut' && !c.aggr) this.bulgu('C1', i, d, `Boyut değerleri Aggr ile üretiliyor.`, { is: { tur: 'Özet tablo', not: 'Hesaplama seçimden bağımsız: script’te Group By ile kolon yap.', alanlar: this.aggrBoyutlari(d), toplam: d } });
     const boyutlar = d.a.slice(1);
     for (const b of boyutlar) {
       const x = b.k === 'liste' ? b.a[0] : b;
@@ -2397,7 +2397,7 @@ class Denetim {
       const joker = o.q !== 'metin' && !arama && /[*?]/.test(o.v) && !/^\**$/.test(o.v.trim());
       if (arama || joker) {
         const cok = farkli !== undefined && farkli > this.lim.aramaDeger;
-        this.bulgu('E8', i, d, `${alan} içinde ${arama ? 'hesaplı' : 'jokerli'} arama yapılıyor${farkli !== undefined ? ` (${say(farkli)} farklı değer)` : ''}.`, {
+        this.bulgu('E8', i, d, `${alan} içinde ${arama ? 'hesaplamalı' : 'jokerli'} arama yapılıyor${farkli !== undefined ? ` (${say(farkli)} farklı değer)` : ''}.`, {
           onem: cok ? 'uyari' : undefined,
           is: joker && !dinamik && !this.degiskenden(i, o) ? { tur: 'Bayrak', script: `If(WildMatch(${alanYaz(d.alan)}, ${metinYaz(o.v)}), 1, 0) as [Yeni_Bayrak]`, not: 'Koşul sabitse.', alanlar: [d.alan], kaynak: null } : undefined,
         });
@@ -2655,7 +2655,7 @@ class Denetim {
   }
   /** Kayıt düzeyindeki parça modele, seçimle değişen toplam master measure'a */
   private tekrarCozumu(anaOlcu: string | undefined, isler: { kural: string; ozet: boolean }[]): string {
-    if (anaOlcu) return `Bu hesap "${anaOlcu}" adıyla master measure olarak zaten var, onu kullan.`;
+    if (anaOlcu) return `Bu hesaplama "${anaOlcu}" adıyla master measure olarak zaten var, onu kullan.`;
     const kod = [...new Set(isler.filter((x) => !x.ozet).map((x) => x.kural))].sort().join(', ');
     if (kod) return `Önce ${kod} bulgusundaki parçayı modele taşı, kalan toplamı master measure yap.`;
     if (isler.length) return 'Seçimden bağımsız olduğu için modelde özet tabloya da taşınabilir (E9); taşınmazsa master measure yap.';
@@ -2692,7 +2692,7 @@ class Denetim {
       const cozum = (i: Ifade) => (duz ? '' : ` ${this.tekrarCozumu(ana.get(a), is.get(i.no) ?? [])}`);
       if (adet.size > 1) {
         const yaygin = [...adet].sort((x, y) => y[1] - x[1])[0][0];
-        for (const i of el) this.bulgu('G1', i, tum(i), `Aynı hesap ${nesne} nesnede ${adet.size} farklı yazımla var.${duz ? ' Düz toplam olduğu için yazımı eşitlemek yeter.' : cozum(i)}`, { onem: duz ? 'bilgi' : undefined, ilgili: digerleri(l, i), kimlik: i.norm, oneri: i.birebir !== yaygin ? yaygin : undefined });
+        for (const i of el) this.bulgu('G1', i, tum(i), `Aynı hesaplama ${nesne} nesnede ${adet.size} farklı yazımla var.${duz ? ' Düz toplam olduğu için yazımı eşitlemek yeter.' : cozum(i)}`, { onem: duz ? 'bilgi' : undefined, ilgili: digerleri(l, i), kimlik: i.norm, oneri: i.birebir !== yaygin ? yaygin : undefined });
       } else if (!duz && (nesne >= this.lim.ayniNesne || (ana.has(a) && nesne > 0))) {
         for (const i of el) this.bulgu('G2', i, tum(i), `${nesne > 1 ? `Aynı ifade ${nesne} nesnede, hepsinde aynı yazılmış.` : 'İfade elle yazılmış.'}${cozum(i)}`, { ilgili: digerleri(l, i), kimlik: i.norm, ...(ana.has(a) ? {} : this.anaOlcuOnerisi(i, l, is.get(i.no) ?? [])) });
       }
@@ -2733,10 +2733,10 @@ class Denetim {
                 { ad: 'Değişken vOrtakAggr', metin: ortak },
                 { ad: 'İfadede', metin: this.degistir({ s: 0, e: i.acik.metin.length }, i, [{ s: d.s, e: d.e, yeni: '$(vOrtakAggr)' }]).replace(/^=\s*/, '') },
               ],
-              uyari: 'Rakam değişmez. Değişkeni başına = koymadan tanımlayın ve bu Aggr’ı kullanan bütün nesnelerde kullanın; Aggr’ın dışındaki hesap her nesnede farklı olabilir. Önbellek kazancı aynı seçimde geçerlidir; grafiklerin boyutu farklı olsa da tutar.',
+              uyari: 'Rakam değişmez. Değişkeni başına = koymadan tanımlayın ve bu Aggr’ı kullanan bütün nesnelerde kullanın; Aggr’ın dışındaki hesaplama her nesnede farklı olabilir. Önbellek kazancı aynı seçimde geçerlidir; grafiklerin boyutu farklı olsa da tutar.',
             }];
       const ek = farkli ? ` ${yazim.size} farklı yazımı var. Yazım birebir aynı olsaydı Qlik ara tabloyu bir kez kurup öteki nesnelerde önbellekten alabilirdi.` : '';
-      for (const { i, d } of l) this.bulgu('C3', i, d, `Aynı Aggr ${n.size} nesnede ${farkli ? 'kullanılıyor.' : 'hesaplanıyor.'}${ek}`, { oneriler: oneri(i, d), ilgili: [...n].filter((x) => x !== i.nesne.id), is: { tur: 'Özet tablo', not: 'Hesap seçimden bağımsız: script’te Group By ile özet tablo kur.', alanlar: this.aggrBoyutlari(d), toplam: d } });
+      for (const { i, d } of l) this.bulgu('C3', i, d, `Aynı Aggr ${n.size} nesnede ${farkli ? 'kullanılıyor.' : 'hesaplanıyor.'}${ek}`, { oneriler: oneri(i, d), ilgili: [...n].filter((x) => x !== i.nesne.id), is: { tur: 'Özet tablo', not: 'Hesaplama seçimden bağımsız: script’te Group By ile özet tablo kur.', alanlar: this.aggrBoyutlari(d), toplam: d } });
     }
   }
 
@@ -2758,7 +2758,7 @@ class Denetim {
     }
     if (!cok && !buyuk && !agir.length) {
       if (!n.boyutlar.length && !ifadeler.some((i) => icerir(i.kok, toplamMi))) return;
-      this.ekle('I8', n.id, undefined, 'Hesaplama koşulu yok', `Nesnede hesaplama koşulu yok${onem ? ' ve ağır hesap var' : ''}; seçim yapılmadan açılırsa bütün veri hesaplanır.`, {
+      this.ekle('I8', n.id, undefined, 'Hesaplama koşulu yok', `Nesnede hesaplama koşulu yok${onem ? ' ve ağır hesaplama var' : ''}; seçim yapılmadan açılırsa bütün veri hesaplanır.`, {
         kimlik: `i8|${n.id}`,
         onem,
         oneriYok: 'Hangi alanların seçilmesinin zorunlu olduğu app’ten okunamıyor. Zorunlu her alan için GetPossibleCount(Alan)=1 koşulu yaz, birden çoksa and ile bağla. Bazı düzeylerde seçilmeyen alanı koşula koyma, yoksa nesne o düzeyde boş kalır.',
@@ -2806,7 +2806,7 @@ class Denetim {
       out.push({
         niyet: 'Koşul yalnız sıfıra bölmeyi önlemek için yazıldıysa',
         parcalar: [{ metin: this.tumunde(i, [{ s: d.s, e: d.e, yeni: this.yerinde(d, i, this.kaynak(sonuc, i)) }]) }],
-        uyari: `Qlik sıfıra bölünce boş döndürür, koşul gerekmez. Rakam değişebilir: koşulun ${bosluk ? 'boş bıraktığı' : `${this.kaynak(oteki!, i)} yazdığı`} satırlarda hesabın kendi sonucu görünür.`,
+        uyari: `Qlik sıfıra bölünce boş döndürür, koşul gerekmez. Rakam değişebilir: koşulun ${bosluk ? 'boş bıraktığı' : `${this.kaynak(oteki!, i)} yazdığı`} satırlarda hesaplamanın kendi sonucu görünür.`,
       });
     const k = this.anlam(ortak, i);
     const yerler: Dugum[] = [];
@@ -2862,7 +2862,7 @@ class Denetim {
   private satirOnerisi(i: Ifade): OneriEki {
     const b = i.nesne.boyutlar;
     const ad = b.length === 1 && !b[0].alanlar[0]?.startsWith('=') ? [...this.boyutAlanlari(i.nesne)][0] : undefined;
-    if (!ad || b[0].alanlar.length > 1 || !zamanAdi(ad) || icerir(i.kok, (x) => fnMi(x, 'aggr'))) return { oneriYok: 'Satırlar arası hesabın hangi sıraya göre yapılacağı ifadeden anlaşılmıyor. Ölçüye göre sıralama gerekiyorsa önceki dönemi script’te kolon yap.' };
+    if (!ad || b[0].alanlar.length > 1 || !zamanAdi(ad) || icerir(i.kok, (x) => fnMi(x, 'aggr'))) return { oneriYok: 'Satırlar arası hesaplamanın hangi sıraya göre yapılacağı ifadeden anlaşılmıyor. Ölçüye göre sıralama gerekiyorsa önceki dönemi script’te kolon yap.' };
     return { oneriler: [{ niyet: `Satır sırası ne olursa olsun önceki ${ad} ile karşılaştırılacaksa`, parcalar: [{ metin: `Aggr(${this.tumunde(i, [])}, (${alanYaz(ad)},(NUMERIC,ASCENDING)))` }], uyari: `Varsayım: ${ad} değerlerinin sayı karşılığı var ve eksik dönem yok. Toplam satırı boş kalır. Qlik’in sıralama kısıtının bu yazımla kalkıp kalkmadığı denenmedi; kısıt sürerse önceki dönemi script’te kolon yap.` }] };
   }
 
@@ -2940,7 +2940,7 @@ class Denetim {
   private sayiKalsinOnerisi(d: Dugum, i: Ifade): OneriEki {
     const l = d.k === 'fn' ? [d.a[0]] : this.birlesim(d);
     const sayi = l.filter((x) => x.k !== 'metin');
-    if (sayi.length !== 1 || l.some((x) => x.k === 'metin' && x.v.includes('\uE000'))) return { oneriYok: 'Metinde birden çok hesap birleştirilmiş; hangisinin sayısal değer olacağı ifadeden anlaşılmıyor. Her hesabı ayrı ölçü yap.' };
+    if (sayi.length !== 1 || l.some((x) => x.k === 'metin' && x.v.includes('\uE000'))) return { oneriYok: 'Metinde birden çok hesaplama birleştirilmiş; hangisinin sayısal değer olacağı ifadeden anlaşılmıyor. Her hesaplamayı ayrı ölçü yap.' };
     const num = fnMi(sayi[0], 'num') ? sayi[0] : undefined;
     const x = num?.a[0] ?? sayi[0];
     const desen = num?.a[1]?.k === 'metin' && num.a.length === 2 ? num.a[1].v : undefined;
@@ -3071,7 +3071,7 @@ class Denetim {
     if (!no) return { oneriYok: `${t} tablosunda her kaydı tek başına ayırt eden bir alan yok. Bu iş için yeni anahtar üretmek, kazanılan yerden çoğunu geri alır.` };
     const bit = (n: number) => Math.ceil(Math.log2(n + 2));
     const kazanc = satir * bit(f.farkli) - f.dolu! * (bit(f.farkli) + bit(satir));
-    if (kazanc <= 0) return { oneriYok: `Alan ayrı tabloya alınsa ${no} anahtarı orada yeniden yer tutar; hesapça bellek kazancı yok.` };
+    if (kazanc <= 0) return { oneriYok: `Alan ayrı tabloya alınsa ${no} anahtarı orada yeniden yer tutar; hesaplamaya göre bellek kazancı yok.` };
     const [a, k, x] = [f.ad, no, t].map((y) => `[${y.replace(/]/g, ']]')}]`);
     return tekOneri(
       `[${f.ad}_Dolu]:\nLOAD ${k}, ${a}\nResident ${x}\nWhere Len(Trim(${a}))>0;\n\nDROP FIELD ${a} FROM ${x};`,

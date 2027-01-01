@@ -1,4 +1,5 @@
-import type { AppOzet, Bulgu, IfadeOzet, Isaret, KanitDosyasi, KanitSatiri, Fayda, Kolaylik, Kural, ModelIsi, NesneOzet, OgeGrubu, Oncelik, Onem, Sonuc } from './tipler';
+import { oncelikBul } from '../../server/src/kural/oncelik';
+import type { AppOzet, Bulgu, IfadeOzet, Isaret, KanitDosyasi, KanitSatiri, Fayda, Kolaylik, DenetimAyari, Kural, ModelIsi, NesneOzet, OgeGrubu, Oncelik, Onem, Sonuc } from './tipler';
 
 export const ONEMLER: Onem[] = ['kritik', 'uyari', 'bilgi', 'cozulemedi', 'dinamik'];
 export const ONEM_AD: Record<Onem, string> = { kritik: 'Kritik', uyari: 'Uyarı', bilgi: 'Bilgi', cozulemedi: 'Ayrıştırılamadı', dinamik: 'Dinamik ifade' };
@@ -25,7 +26,7 @@ export const SINIF_BILGI: { [A in keyof typeof SINIF_AD]: { soru: string; not?: 
     },
   },
   tur: { soru: 'Neyi bozuyor?', degerler: { hiz: 'ekranın açılma süresini', dogruluk: 'görünen rakamı', bakim: 'ifadenin okunmasını ve sonradan değiştirilmesini' } },
-  fayda: { soru: 'Düzeltince ne kazanılır?', degerler: { yuksek: 'rakam yanlış çıkabiliyor, ağır hesap seçimi kaldıran set içinde ya da testte çok büyük hız farkı ölçüldü', orta: 'fark daha küçük ya da yalnız geniş seçimlerde hissedilir', dusuk: 'bakım kolaylığı ya da ölçülmemiş küçük kazanç' } },
+  fayda: { soru: 'Düzeltince ne kazanılır?', degerler: { yuksek: 'rakam yanlış çıkabiliyor, ağır hesaplama seçimi kaldıran set içinde ya da testte çok büyük hız farkı ölçüldü', orta: 'fark daha küçük ya da yalnız geniş seçimlerde hissedilir', dusuk: 'bakım kolaylığı ya da ölçülmemiş küçük kazanç' } },
   kolaylik: { soru: 'Düzeltmek ne kadar iş?', degerler: { kolay: 'yalnız ifade ya da nesne ayarı değişir', orta: 'ifade değişir, rakamı kontrol etmek gerekir', zor: 'script ya da model değişir' } },
   oncelik: { soru: 'Hangisinden başlanır?', not: 'Fayda ve kolaylıktan hesaplanır, önemi değiştirmez. Kritik bir bulgu model değişikliği istiyorsa "2 Planla" olabilir.', degerler: { 1: 'faydası yüksek ve script değişmiyor ya da faydası orta ve düzeltmesi kolay', 2: 'yüksek faydalı ama zor, orta faydalı ve orta zorlukta ya da düşük faydalı ama kolay', 3: 'kalanlar: kazancı emeğine göre küçük' } },
 };
@@ -54,13 +55,14 @@ export const BOS_SUZGEC: Suzgec = { onem: [], tur: [], fayda: [], kolaylik: [], 
 export type SinifAlani = keyof typeof SINIF_AD;
 export const SINIF_ALANLARI = Object.keys(SINIF_AD) as SinifAlani[];
 type Siniflar = { [A in SinifAlani]?: Suzgec[A][number] };
+export type SinifSecimi = Pick<Suzgec, SinifAlani>;
 /** Aynı başlıkta seçilenlerden biri, farklı başlıkların hepsi tutmalı; tutmayan başlıklar */
-const uymayan = (x: Siniflar, f: Suzgec) => SINIF_ALANLARI.filter((a) => f[a].length && !(f[a] as unknown[]).includes(x[a]));
+const uymayan = (x: Siniflar, f: SinifSecimi) => SINIF_ALANLARI.filter((a) => f[a].length && !(f[a] as unknown[]).includes(x[a]));
 const bulguSinifi = (b: Bulgu, kural: Map<string, Kural>): Siniflar => ({ onem: b.onem, tur: kural.get(b.kural)?.tur, fayda: b.fayda, kolaylik: b.kolaylik, oncelik: b.oncelik });
-const SINIFSIZ = { onem: [], tur: [], fayda: [], kolaylik: [], oncelik: [] };
+export const SINIFSIZ: SinifSecimi = { onem: [], tur: [], fayda: [], kolaylik: [], oncelik: [] };
 /** "onem:kritik" → bulgu sayısı; her başlık kendi dışındaki süzgeçlere göre sayılır */
 export type SinifSayisi = Map<string, number>;
-function sinifSay(l: Iterable<[Siniflar, number]>, f: Suzgec): SinifSayisi {
+function sinifSay(l: Iterable<[Siniflar, number]>, f: SinifSecimi): SinifSayisi {
   const m: SinifSayisi = new Map();
   for (const [x, n] of l) {
     const u = uymayan(x, f);
@@ -69,6 +71,17 @@ function sinifSay(l: Iterable<[Siniflar, number]>, f: Suzgec): SinifSayisi {
   return m;
 }
 export const bulguSinifSay = (s: Sonuc, f: Suzgec, kural: Map<string, Kural>) => sinifSay(bulguSuz(s, { ...f, ...SINIFSIZ }, kural).map((b) => [bulguSinifi(b, kural), onayli(b) ? 0 : 1]), f);
+/** Kuralın sınıfları, kural ayarlarındaki değişikliklerle */
+export const kuralSinifi = (k: Kural, ayar: Pick<DenetimAyari, 'onem' | 'fayda' | 'kolaylik'>): Siniflar => {
+  const fayda = ayar.fayda[k.id] ?? k.fayda;
+  const kolaylik = ayar.kolaylik[k.id] ?? k.kolaylik;
+  return { onem: ayar.onem[k.id] ?? k.onem, tur: k.tur, fayda, kolaylik, oncelik: fayda && kolaylik && oncelikBul(fayda, kolaylik) };
+};
+/** Kural rehberinin süzgeçleri: uyan kurallar ve "onem:kritik" → kural sayısı */
+export function kuralSuz(l: Kural[], f: SinifSecimi, ayar: Parameters<typeof kuralSinifi>[1]) {
+  const x = l.map((k) => [k, kuralSinifi(k, ayar)] as const);
+  return { uyan: x.filter(([, s]) => !uymayan(s, f).length).map(([k]) => k), sayi: sinifSay(x.map(([, s]) => [s, 1]), f) };
+}
 /** Bulgunun bütün sınıfları: "Önem: Kritik", "Etki: Hız"... */
 export const sinifYazilari = (b: Bulgu, k?: Kural): [string, string][] => {
   const x: Siniflar = { ...bulguSinifi(b, new Map()), tur: k?.tur };

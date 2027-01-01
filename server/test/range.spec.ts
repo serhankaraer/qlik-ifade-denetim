@@ -39,7 +39,7 @@ it('koşula bağlı: Aggr varsa Kritik; koşul boyuta bakıyorsa öneri yerine n
   expect([b.oneriler, b.oneriYok]).toEqual([undefined, expect.stringContaining('satıra göre')]);
 });
 
-it('farklı hesaplar: sınırdan sonra; aynı tablodaki alanlar hazır kolon olur', () => {
+it('farklı hesaplamalar: sınırdan sonra; aynı tablodaki alanlar hazır kolon olur', () => {
   expect(a15('RangeSum(Sum(Tutar), Sum(Kar))')).toEqual([]);
   expect(a15('RangeSum(Sum(Tutar), Sum(Kar))', { rangeHesap: 2 })).toHaveLength(1);
   const c = bul("RangeSum(Sum({<Tip={1}>} Tutar), Sum({<Tip={1}>} Kar), Sum({<Tip={1}>} Ciro))");
@@ -79,7 +79,7 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
       ['SatirTanimi:\nLoad * Inline [\nKpiAdi, Durum\nAçık iş, A\nKapalı, B\nDiğer, C\nDiğer, D\n];', 'Sum(Tutar)'],
       [`If(Dimensionality()=0, Sum({<Durum={'A','B','C','D'}>} Tutar), ${secmeli})`],
     ]);
-    expect(l[0].oneriler!.map((o) => o.niyet)).toEqual(['Model değişebiliyorsa (en az hesap)', 'Model değişmeden']);
+    expect(l[0].oneriler!.map((o) => o.niyet)).toEqual(['Model değişebiliyorsa (en az hesaplama)', 'Model değişmeden']);
     expect(l[0].oneriler![0].uyari).toContain('Durum seçimini yok sayıyor');
     expect(boyutlu(['KpiAdi'], x).bulgular.filter((b) => b.kural === 'A7')).toHaveLength(1);
   });
@@ -93,7 +93,7 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
     expect(m(b)![0][1]).toBe('Sum({<Tip={1}>} Tutar)');
     expect(b.oneriler![0].uyari).not.toContain('yok sayıyor');
   });
-  it('detay düz toplamsa Dimensionality gerekmez; toplanamayan hesapta Aggr', () => {
+  it('detay düz toplamsa Dimensionality gerekmez; toplanamayan hesaplamada Aggr', () => {
     const f = (h: string, v: string) => h.replace('(', `({<Tip={${v}}>} `);
     const y = (h: string, boyut: string[]) => p(`If(Dimensionality()=0, RangeSum(${f(h, '1')}, ${f(h, '2')}), ${h})`, boyut)[0];
     expect(m(y('Sum(Tutar)', ['Tip']))).toEqual([['Sum(Tutar)']]);
@@ -101,7 +101,7 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
     expect(m(y('Avg(Tutar)', ['Tip', 'Grup']))).toEqual([['Sum(Aggr(Avg(Tutar), Tip, Grup))']]);
     expect(y('Avg(Tutar)', ['Tip', 'Grup']).oneriler![0].uyari).toContain('ara toplamları');
   });
-  it('farklı hesaplar: toplanabilirse özet tablo, değilse nedeni', () => {
+  it('farklı hesaplamalar: toplanabilirse özet tablo, değilse nedeni', () => {
     const x = (a: string, b: string) => `If(Dimensionality()=0, RangeSum(${a}, ${b}), Pick(Match(KpiAdi,'X','Y'), ${a}, ${b}))`;
     const s = boyutlu(['KpiAdi', 'Grup'], x('Sum(Tutar)', "Count({<Tip={1}>} No)"));
     expect(s.modelIsleri.find((z) => z.kural.includes('A15'))).toMatchObject({ tur: 'Özet tablo', not: expect.stringContaining('Satır adı, Grup, tarih') });
@@ -109,7 +109,7 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
   });
   it('detayla toplam tutmuyorsa ve yazım farklıysa söyler', () => {
     const x = (d: string) => p(`If(Dimensionality()=0, RangeSum(${A}, ${B}), Pick(Match(KpiAdi,'X','Y'), ${A}, ${d}))`)[0];
-    expect(x(C).aciklama).toContain('Detaydaki 1 hesap toplamda aynı şekilde yok');
+    expect(x(C).aciklama).toContain('Detaydaki 1 hesaplama toplamda aynı şekilde yok');
     expect(m(x(C))).toHaveLength(1);
     expect(x(B.replace('{<', '{ <')).aciklama).toContain('farklı yazılmış');
     expect(x(B).aciklama).not.toMatch(/farklı yazılmış|aynı şekilde yok/);
@@ -123,11 +123,11 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
     const D = `Pick(Match(KpiAdi,'X','Y'), ${A}, ${B})`;
     const iki = ['Grup', 'KpiAdi'];
     it.each([
-      ['her düzey ayrı dal', `If(Dimensionality()=0, ${R}, If(Dimensionality()=1, ${R}, ${D}))`, 'Genel toplam ve ara toplam satırları için 4 hesap'],
-      ['tek koşul', `If(Dimensionality()<2, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 2 hesap'],
-      ['detay önde', `If(Dimensionality()=2, ${D}, ${R})`, 'Genel toplam ve ara toplam satırları için 2 hesap'],
-      ['Pick', `Pick(Dimensionality()+1, ${R}, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 4 hesap'],
-      ['kolon toplamı', `If(Dimensionality()=0 or SecondaryDimensionality()=0, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 2 hesap'],
+      ['her düzey ayrı dal', `If(Dimensionality()=0, ${R}, If(Dimensionality()=1, ${R}, ${D}))`, 'Genel toplam ve ara toplam satırları için 4 hesaplama'],
+      ['tek koşul', `If(Dimensionality()<2, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 2 hesaplama'],
+      ['detay önde', `If(Dimensionality()=2, ${D}, ${R})`, 'Genel toplam ve ara toplam satırları için 2 hesaplama'],
+      ['Pick', `Pick(Dimensionality()+1, ${R}, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 4 hesaplama'],
+      ['kolon toplamı', `If(Dimensionality()=0 or SecondaryDimensionality()=0, ${R}, ${D})`, 'Genel toplam ve ara toplam satırları için 2 hesaplama'],
     ])('%s: detay tablosu bütün düzeylere yeter', (_, x, y) => {
       const l = p(x, iki);
       expect(l).toHaveLength(1);
@@ -142,12 +142,12 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
     });
     it('yalnız ara toplamda Range: genel toplam dalı korunur', () => {
       const b = p(`If(Dimensionality()=0, Sum(Ciro), If(Dimensionality()=1, ${R}, ${D}))`, iki)[0];
-      expect(b.aciklama).toMatch(/^Ara toplam satırları için 2 hesap/);
+      expect(b.aciklama).toMatch(/^Ara toplam satırları için 2 hesaplama/);
       expect(m(b)).toEqual([[`If(Dimensionality()=0, Sum(Ciro), If(Dimensionality()=1, Sum({<Durum={'A','B'}>} Tutar), ${D}))`]]);
     });
-    it('düzeylerden birinde eksik hesap varsa söyler, satır tablosu önermez', () => {
+    it('düzeylerden birinde eksik hesaplama varsa söyler, satır tablosu önermez', () => {
       const b = p(`If(Dimensionality()=0, ${R}, If(Dimensionality()=1, RangeSum(${A}, ${C}), ${D}))`, iki)[0];
-      expect(b.aciklama).toContain('Detaydaki 1 hesap toplamda aynı şekilde yok');
+      expect(b.aciklama).toContain('Detaydaki 1 hesaplama toplamda aynı şekilde yok');
       expect(b.oneriler!.map((o) => o.niyet)).toEqual(['Model değişmeden']);
     });
     it('detay düz toplamsa bütün düzeyler tek ifadeye iner', () => {
@@ -160,10 +160,10 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
       expect(p(`If(Dimensionality()=0 and vX=1, ${R}, ${D})`, iki)[0].oneriler!.map((o) => o.niyet)).toEqual(['Model değişmeden']);
     });
   });
-  it('Dimensionality olup Range olmayan ya da tek hesaplı ifade A15 değildir', () => {
+  it('Dimensionality olup Range olmayan ya da tek hesaplamalı ifade A15 değildir', () => {
     expect(p('If(Dimensionality()=0, Sum(Tutar), Avg(Tutar))')).toEqual([]);
     expect(p('If(Dimensionality()=0, RangeSum(Sum(Tutar), 0), Avg(Tutar))')).toEqual([]);
-    expect(p(`If(Dimensionality()=0, Sum(Tutar), RangeSum(Sum(Tutar), Sum(Kar), Sum(Ciro)))`)[0].aciklama).toContain('3 ayrı hesap');
+    expect(p(`If(Dimensionality()=0, Sum(Tutar), RangeSum(Sum(Tutar), Sum(Kar), Sum(Ciro)))`)[0].aciklama).toContain('3 ayrı hesaplama');
   });
 });
 
@@ -180,7 +180,7 @@ it.each([
   expect(b[0]).toMatchObject({ onem: 'uyari', aciklama: expect.stringContaining('çalış') });
   expect(oneri(x)!.parcalar[0].metin).toBe(y);
 });
-it('Alt, Coalesce, Match: yedek hesaplar; Aggr varsa Uyarı, öneri yerine nedeni', () => {
+it('Alt, Coalesce, Match: yedek hesaplamalar; Aggr varsa Uyarı, öneri yerine nedeni', () => {
   const agir = 'Max(Aggr(Sum(Tutar), No))';
   for (const x of [`Alt(Sum(Kar), ${agir})`, `Coalesce(Sum(Kar), ${agir}, 0)`, `Match(Sum(Kar), ${agir}, Sum(Ciro))`, 'Alt(Sum(Kar), Sum(Tutar), Sum(Ciro))']) {
     const b = a15(x);
@@ -195,7 +195,7 @@ it('and/or: seçime bakan koşul Aggr’lı koşulu atlatmaz', () => {
 });
 it('eski NumSum da Range sayılır', () => expect(a15('NumSum(Sum(Tutar), Sum(Kar), Count(No))')).toHaveLength(1));
 it.each(['Alt(Sum(Tutar), 0)', 'Coalesce(Sum(Tutar), Sum(Tutar), 0)', 'Alt(Sum(Tutar), Sum(Kar))', "Match(KpiAdi, 'a', 'b')", 'Sum(Alt(Tutar, Kar, Ciro))', '$(=Alt(Max(Tip), Max(No), Max(Kar)))', '(vS=1)*Sum(Tutar)+Sum(Kar)', 'Sum(Tutar)*2+Sum(Kar)*3', 'If(vS=1 and Sum(Tutar)>5, 1, 0)'])('benzerleri çıkmaz: %s', (x) => expect(a15(x)).toEqual([]));
-it('satıra göre hesap seçmede Aggr varsa Kritik (A7)', () => {
+it('satıra göre hesaplama seçmede Aggr varsa Kritik (A7)', () => {
   const a7 = (x: string) => bul(x).bulgular.filter((b) => b.kural === 'A7').map((b) => b.onem);
   expect(a7("Pick(Match(KpiAdi,'a','b'), Sum(Tutar), Count(No))")).toEqual(['uyari']);
   expect(a7("Pick(Match(KpiAdi,'a','b'), Sum(Tutar), Max(Aggr(Sum(Tutar), No)))")).toEqual(['kritik']);
@@ -210,7 +210,7 @@ it.each([
   ["Count({<Durum=>} distinct Hash128(No))", 'B4', 'kritik'],
   ["Count(distinct Hash128(No))+Sum({<Durum=>} Tutar)", 'B4', 'uyari'],
   ['{<Durum=>} Sum(Aggr(Sum(Tutar), No))', 'C4', 'uyari'],
-])('set seçimi kaldırıyorsa ağır hesap Kritik: %s', (x, kural, onem) => {
+])('set seçimi kaldırıyorsa ağır hesaplama Kritik: %s', (x, kural, onem) => {
   const b = bul(x).bulgular.find((y) => y.kural === kural);
   expect(b?.onem).toBe(onem);
   expect(!!b?.aciklama.includes('hızlandırmaz')).toBe(onem === 'kritik');

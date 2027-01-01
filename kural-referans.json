@@ -698,7 +698,7 @@
     }
    },
    "onbellek": {
-    "ilk hesap (yeni seçim durumu)": 5305,
+    "ilk hesaplama (yeni seçim durumu)": 5305,
     "aynı ifade, birebir": 3,
     "aynı ifade, farklı boşlukla": 5323,
     "aynı ifade, sonunda açıklama satırı": 143
@@ -1322,7 +1322,7 @@
      }
     },
     "P31": {
-     "Hesaplı arama": {
+     "Hesaplamalı arama": {
       "ms": 36,
       "enAz": 36,
       "enCok": 57,
@@ -1366,21 +1366,21 @@
    "dogruluk": {},
    "hiz": {
     "P40": {
-     "Yalnız 1. hesap": {
+     "Yalnız 1. hesaplama": {
       "ms": 422,
       "ilk": 401,
       "enAz": 401,
       "enCok": 429,
       "sonuc": 49999.5
      },
-     "Yalnız 2. hesap": {
+     "Yalnız 2. hesaplama": {
       "ms": 680,
       "ilk": 675,
       "enAz": 672,
       "enCok": 722,
       "sonuc": 2
      },
-     "Yalnız 3. hesap": {
+     "Yalnız 3. hesaplama": {
       "ms": 4,
       "ilk": 22,
       "enAz": 3,
@@ -1567,7 +1567,7 @@
   {
    "id": "k4",
    "test": 1,
-   "ad": "Dar seçim ve gereksiz hesap testi",
+   "ad": "Dar seçim ve gereksiz hesaplama testi",
    "tarih": "2027-01-01",
    "engine": "12.2386.21",
    "satir": 10000000,

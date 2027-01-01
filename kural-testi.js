@@ -62,7 +62,7 @@ async function anaOlcuKur(doc, l) {
 }
 
 async function kup(doc, { boyut = [], olcu, bosGizle, toplamTuru, renk }, satir = 200) {
-  // 'bicim:' ile başlayan ölçü aynı hesabı başka sayı biçimiyle ister
+  // 'bicim:' ile başlayan ölçü aynı hesaplamayı başka sayı biçimiyle ister
   const bicimli = olcu.map((m) => m.startsWith('bicim:'));
   olcu = olcu.map((m) => m.replace(/^bicim:/, ''));
   const o = await doc.createSessionObject({
@@ -200,7 +200,7 @@ async function yeniDurum(doc) {
 async function olc(doc, v, boyutlu, ek = '') {
   const l = Array.isArray(v) ? [...v] : [v];
   l[l.length - 1] += ek; // yalnız ölçünün metnine eklenir
-  // @n her ölçümde değişir: seçime bağlı olmayan hesaplı boyut da önbellekten gelmesin
+  // @n her ölçümde değişir: seçime bağlı olmayan hesaplamalı boyut da önbellekten gelmesin
   for (let i = 0; i < l.length; i++) l[i] = l[i].replace(/@n\b/g, String(sayac));
   const t = ms();
   const h = await kup(doc, { boyut: boyutlu ? l.slice(0, -1) : [], olcu: l[l.length - 1].split(' || ') }, 50) /* ' || ' aynı nesnedeki ölçüleri ayırır */;
@@ -268,7 +268,7 @@ async function onbellek(doc, t) {
     (yapi.onbellek ??= {})[ad] = Math.round(ortanca(l));
     yaz(`     ${ad.padEnd(42)} ${ortanca(l).toFixed(0).padStart(7)} ms`);
   };
-  await satir('ilk hesap (yeni seçim durumu)', false, t.ifade);
+  await satir('ilk hesaplama (yeni seçim durumu)', false, t.ifade);
   await satir('aynı ifade, birebir', true, t.ifade);
   await satir('aynı ifade, farklı boşlukla', true, t.bosluklu);
   await satir('aynı ifade, sonunda açıklama satırı', true, t.aciklamali);

@@ -31,7 +31,7 @@
   {"id": "P14", "kural": "A2", "ad": "İki alan karşılaştırması / hazır bayrak", "v": {"If": "Sum(If(B_Kapanis>B_Hedef,1))", "Hazır bayrak": "Sum(B_Gec)"}, "ayni": 1},
   {"id": "P15", "kural": "A4", "ad": "Boyutta iç içe If / hazır kolon", "v": {"İç içe If": ["=If(B_Yas<25+0*@n,'Genç',If(B_Yas<40,'Orta',If(B_Yas<60,'Olgun','İleri')))", "Sum(B_Tutar)"], "Hazır kolon": ["B_YasGrup", "Sum(B_Tutar)"]}, "boyutlu": 1, "ayni": 1},
   {"id": "P16", "kural": "A7", "ad": "KPI adına göre Pick / KPI değer tablosu", "v": {"Pick+Match": ["KpiAdi", "Pick(Match(KpiAdi,'Ciro','Adet'),Sum(B_Tutar),Sum(B_Adet))"], "Değer tablosu": ["K_Ad", "Sum(K_Deger)"]}, "boyutlu": 1},
-  {"id": "P17", "kural": "A10", "ad": "Aynı hesabın If içinde tekrarı", "v": {"If ile": "If(Sum(B_Tutar)>0,Sum(B_Tutar)/Sum(B_Adet))", "Düz": "Sum(B_Tutar)/Sum(B_Adet)"}, "ayni": 1},
+  {"id": "P17", "kural": "A10", "ad": "Aynı hesaplamanın If içinde tekrarı", "v": {"If ile": "If(Sum(B_Tutar)>0,Sum(B_Tutar)/Sum(B_Adet))", "Düz": "Sum(B_Tutar)/Sum(B_Adet)"}, "ayni": 1},
   {"id": "P18", "kural": "B1", "ad": "Boyutta birleştirme / hazır kolon", "v": {"Birleştirme": ["=B_Ad&' '&B_Soyad&Left('x',0*@n)", "Sum(B_Tutar)"], "Hazır kolon": ["B_AdSoyad", "Sum(B_Tutar)"]}, "boyutlu": 1, "ayni": 1},
   {"id": "P19", "kural": "B3", "ad": "Boyutta SubField / hazır kolon", "v": {"SubField": ["=SubField(B_Hesap,'-',2+0*@n)", "Sum(B_Tutar)"], "Hazır kolon": ["B_HesapSube", "Sum(B_Tutar)"]}, "boyutlu": 1, "ayni": 1},
   {"id": "P20", "kural": "B3", "ad": "Toplam içinde Left / hazır kolon seti", "v": {"Left": "Sum(If(Left(B_Hesap,2)='10',B_Tutar))", "Hazır kolon seti": "Sum({<B_HesapTip*={'10'}>} B_Tutar)"}, "ayni": 1},
@@ -45,7 +45,7 @@
   {"id": "P28", "kural": "D6", "ad": "Sum(A+B) / RangeSum / ayrı toplam", "v": {"A+B": "Sum(B_Tutar+B_Adet)", "RangeSum": "Sum(RangeSum(B_Tutar,B_Adet))", "Ayrı toplam": "Sum(B_Tutar)+Sum(B_Adet)"}, "ayni": 1},
   {"id": "P29", "kural": "D7", "ad": "Boyut büyük tablodan / küçük tablodan / aynı tablodan", "v": {"Büyük tablo": ["B_SiparisKanal", "Sum(B_Tutar)"], "Küçük tablo": ["B_UrunGrup", "Sum(B_Tutar)"], "Aynı tablo": ["B_Kanal", "Sum(B_Tutar)"]}, "boyutlu": 1, "ayni": 1},
   {"id": "P30", "kural": "E5", "ad": "Olası değerler: Concat / P() / filtresiz", "v": {"Concat": "Sum({<B_MusteriNo={$(=Concat(distinct chr(39)&B_MusteriNo&chr(39),','))}>} B_Tutar)", "P()": "Sum({<B_MusteriNo=P(B_MusteriNo)>} B_Tutar)", "Filtresiz": "Sum(B_Tutar)"}, "ayni": 1},
-  {"id": "P31", "kural": "E8", "ad": "Hesaplı arama / hazır sınıf", "v": {"Hesaplı arama": "Sum({<B_MusteriNo={\"=Sum(B_Tutar)>$(vEsik)\"}>} B_Tutar)", "Hazır sınıf": "Sum({<B_Sinif*={'Büyük'}>} B_Tutar)"}, "ayni": 1},
+  {"id": "P31", "kural": "E8", "ad": "Hesaplamalı arama / hazır sınıf", "v": {"Hesaplamalı arama": "Sum({<B_MusteriNo={\"=Sum(B_Tutar)>$(vEsik)\"}>} B_Tutar)", "Hazır sınıf": "Sum({<B_Sinif*={'Büyük'}>} B_Tutar)"}, "ayni": 1},
   {"id": "P32", "kural": "I2", "ad": "Koşulda Count(distinct) / GetPossibleCount", "v": {"Count(distinct)": "If(Count(distinct B_MusteriNo)<1000,1,0)", "GetPossibleCount": "If(GetPossibleCount(B_MusteriNo)<1000,1,0)"}, "ayni": 1}
  ],
  "bellek": []

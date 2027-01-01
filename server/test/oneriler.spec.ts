@@ -29,7 +29,7 @@ describe('öneriler', () => {
     ['A6', "Pick(Match(vS,'a','b'), Sum(Tutar), Sum(Kar))", [["$(=Pick(1+Match(vS,'a','b'), 'Null()', 'Sum(Tutar)', 'Sum(Kar)'))"]], { v: { vS: 'a' } }],
     ['A6', "Pick(1+Match(vS,'a'), Sum(Tutar), Sum(Kar))", [["$(=Pick(1+Match(vS,'a'), 'Sum(Tutar)', 'Sum(Kar)'))"]], { v: { vS: 'a' } }],
     ['A6', 'If(vS=1, $(vT), Sum(Kar))', [["$(=If(vS=1, 'Sum(Tutar)', 'Sum(Kar)'))"]], { v: { vS: '1', vT: 'Sum(Tutar)' } }],
-    ['A6', "If(vS=1, Sum({<Yil={$(=Date(Max(Yil),'YYYY'))}>} Tutar), Sum(Kar))", [["=If(vS=1, 'HESAP_1', 'HESAP_2')", "Sum({<Yil={$(=Date(Max(Yil),'YYYY'))}>} Tutar)", 'Sum(Kar)', '$(vOlcu_$(vSecim))']], { v: { vS: '1' } }],
+    ['A6', "If(vS=1, Sum({<Yil={$(=Date(Max(Yil),'YYYY'))}>} Tutar), Sum(Kar))", [["=If(vS=1, 'HESAPLAMA_1', 'HESAPLAMA_2')", "Sum({<Yil={$(=Date(Max(Yil),'YYYY'))}>} Tutar)", 'Sum(Kar)', '$(vOlcu_$(vSecim))']], { v: { vS: '1' } }],
     ['B5', "Num(Sum(Tutar),'#.##0') & ' TL'", [['Sum(Tutar)', '#.##0 TL']]],
     ['B5', "Sum(Tutar) & ' TL'", [['Sum(Tutar)', '#.##0,## TL']]],
     ['B5', "Num(Sum(Kar)/Sum(Ciro)*100,'0,0') & '%'", [["Dual(Num(Sum(Kar)/Sum(Ciro)*100,'0,0') & '%', Sum(Kar)/Sum(Ciro)*100)"]]],

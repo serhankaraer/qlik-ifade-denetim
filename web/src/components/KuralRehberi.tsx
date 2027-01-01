@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchKanit, type KuralBilgisi } from '../api';
-import { baytYaz, FAYDA_AD, kanitGrupla, katYaz, KOLAYLIK_AD, ONEM_AD, SINIF_AD, SINIF_BILGI, sayiYaz, sinifMi, TUR_AD } from '../suz';
-import type { KanitDosyasi, KanitSatiri, Kural } from '../tipler';
+import { BOS_SECIM, degerler, sinifSec, type Deger } from '../secim';
+import { baytYaz, BOS_SUZGEC, FAYDA_AD, kanitGrupla, katYaz, KOLAYLIK_AD, kuralSinifi, kuralSuz, ONEM_AD, secimYazisi, SINIF_AD, SINIF_ALANLARI, SINIF_BILGI, sinifAdi, SINIFSIZ, sayiYaz, sinifMi, TUR_AD, type SinifAlani } from '../suz';
+import type { KanitDosyasi, KanitSatiri, Kural, Onem } from '../tipler';
+import { DegerKutusu } from './DegerListesi';
 import { Onemli, Renkli } from './Parcalar';
 import { SinifRehberi } from './SinifAciklamasi';
 import { Ikon } from './Ikon';
@@ -17,7 +19,7 @@ export function KuralRehberi({ bilgi, ilk, onKapat }: { bilgi: KuralBilgisi; ilk
   const [d, setD] = useState<KanitDosyasi>();
   const [q, setQ] = useState('');
   const [yalniz, setYalniz] = useState(false);
-  const [tur, setTur] = useState<Kural['tur'][]>([]);
+  const [sec, setSec] = useState(SINIFSIZ);
   const kurallar = useMemo(() => bilgi.kurallar.filter((k) => !sinifMi(k.onem)), [bilgi]);
   const [id, setId] = useState(ilk || kurallar[0].id);
   const secili = useRef<HTMLButtonElement>(null);
@@ -35,8 +37,9 @@ export function KuralRehberi({ bilgi, ilk, onKapat }: { bilgi: KuralBilgisi; ilk
   }, []);
   const olculdu = (k: Kural) => !!d?.kurallar[k.id]?.kanit?.length;
   const ara = q.trim().toLocaleLowerCase('tr');
-  const uyan = kurallar.filter((k) => (!yalniz || olculdu(k)) && (!ara || [k.id, k.ad, k.ornek, k.etki, d?.kurallar[k.id]?.aciklama].join(' ').toLocaleLowerCase('tr').includes(ara)));
-  const l = uyan.filter((k) => !tur.length || tur.includes(k.tur));
+  const aranan = kurallar.filter((k) => (!yalniz || olculdu(k)) && (!ara || [k.id, k.ad, k.ornek, k.etki, d?.kurallar[k.id]?.aciklama].join(' ').toLocaleLowerCase('tr').includes(ara)));
+  const { uyan: l, sayi } = kuralSuz(aranan, sec, bilgi.ayar);
+  const kutular = Object.fromEntries(SINIF_ALANLARI.map((a) => [a, degerler(a, { ...BOS_SECIM, f: { ...BOS_SUZGEC, ...sec } }, sayi, sayi, (_, v) => sinifAdi(a, v)).filter((d) => a !== 'onem' || !sinifMi(d.deger as Onem))])) as Record<SinifAlani, Deger[]>;
   const sinif = id === SINIF_BOLUMU;
   const k = kurallar.find((x) => x.id === id) ?? kurallar[0];
   return (
@@ -50,14 +53,17 @@ export function KuralRehberi({ bilgi, ilk, onKapat }: { bilgi: KuralBilgisi; ilk
           <div className="rehber-liste">
             <button className={`sinif-bilgi ${sinif ? 'on' : ''}`} onClick={() => setId(SINIF_BOLUMU)}><Ikon ad="bilgi" />Sınıflandırma: önem, etki, fayda, kolaylık, öncelik</button>
             <input type="search" placeholder="Kural ara" aria-label="Kural ara" value={q} onChange={(e) => setQ(e.target.value)} />
-            <div className="onemler" role="group" aria-label="Kural türü">
-              {(Object.keys(TUR_AD) as Kural['tur'][]).map((t) => (
-                <button key={t} aria-pressed={tur.includes(t)} className={`chip tur-s ${tur.includes(t) ? 'on' : ''}`} onClick={() => setTur(tur.includes(t) ? tur.filter((x) => x !== t) : [...tur, t])}>
-                  {TUR_AD[t]} {uyan.filter((x) => x.tur === t).length}
-                </button>
+            <div className="rehber-suz" role="group" aria-label="Kural süzgeçleri">
+              {SINIF_ALANLARI.map((a) => (
+                <DegerKutusu
+                  key={a} ad={SINIF_AD[a]} onAcik={() => {}} l={kutular[a]} yazi={<><b>{SINIF_AD[a]}</b>{sec[a].length ? `: ${secimYazisi(sec[a].map((v) => sinifAdi(a, String(v))), kutular[a].length)}` : ''}</>} dolu={!!sec[a].length}
+                  sec={(v) => setSec(sinifSec(sec, a, v, kutular[a]))} temizle={() => setSec({ ...sec, [a]: [] })}
+                />
               ))}
+              {SINIF_ALANLARI.some((a) => sec[a].length) && <button className="temizle" onClick={() => setSec(SINIFSIZ)}><Ikon ad="temizle" boy={13} />Tümünü temizle</button>}
             </div>
             <label className="chk"><input type="checkbox" checked={yalniz} onChange={(e) => setYalniz(e.target.checked)} /> Yalnız test edilenler ({kurallar.filter(olculdu).length})</label>
+            <p className="muted small">{l.length === kurallar.length ? `${l.length} kural` : `${kurallar.length} kuralın ${l.length} tanesi`}</p>
             <div className="kaydir">
               {l.map((x, i) => (
                 <div key={x.id}>
@@ -81,8 +87,7 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
   const x = d?.kurallar[k.id];
   const testler = kanitGrupla(d, k.id);
   const onem = bilgi.ayar.onem[k.id];
-  const fayda = bilgi.ayar.fayda[k.id] ?? k.fayda;
-  const kolaylik = bilgi.ayar.kolaylik[k.id] ?? k.kolaylik;
+  const { fayda, kolaylik, oncelik } = kuralSinifi(k, bilgi.ayar);
   return (
     <div className="kaydir details">
       <h3>{k.id} · {k.ad}</h3>
@@ -90,7 +95,7 @@ function Bilgi({ k, d, bilgi }: { k: Kural; d?: KanitDosyasi; bilgi: KuralBilgis
         <Onemli o={onem ?? k.onem} /> <span className="muted">{TUR_AD[k.tur]} · {k.grup}{onem && onem !== k.onem ? ` · varsayılan önemi ${ONEM_AD[k.onem]}` : ''}</span>
         {bilgi.ayar.kapali.includes(k.id) && <span className="rozet">ayarlarda kapalı</span>}
       </p>
-      {fayda && kolaylik && <p className="muted">{SINIF_AD.fayda}: {FAYDA_AD[fayda]} ({SINIF_BILGI.fayda.degerler[fayda]}) · {SINIF_AD.kolaylik}: {KOLAYLIK_AD[kolaylik]} ({SINIF_BILGI.kolaylik.degerler[kolaylik]})</p>}
+      {fayda && kolaylik && <p className="muted">{SINIF_AD.fayda}: {FAYDA_AD[fayda]} ({SINIF_BILGI.fayda.degerler[fayda]}) · {SINIF_AD.kolaylik}: {KOLAYLIK_AD[kolaylik]} ({SINIF_BILGI.kolaylik.degerler[kolaylik]}) · {SINIF_AD.oncelik}: {sinifAdi('oncelik', String(oncelik))}</p>}
       {x?.aciklama && <><h4>Açıklama</h4>{x.aciklama.split(/\n{2,}/).map((p) => <p key={p}>{p}</p>)}</>}
       <h4>Örnek</h4>
       {x?.ornek?.yanlis || x?.ornek?.dogru ? (
