@@ -4,12 +4,13 @@ import { AppGorunum, type Duzen, type Sekme } from './components/AppGorunum';
 import { AppListe, TumAppler } from './components/AppListe';
 import { Ayarlar } from './components/Ayarlar';
 import { BulguDetay } from './components/BulguDetay';
-import { KuralRehberi } from './components/KuralRehberi';
+import { KuralRehberi, SINIF_BOLUMU } from './components/KuralRehberi';
 import { IfadeDene } from './components/IfadeDene';
 import { Login } from './components/Login';
 import { SecimCubugu, Suzgecler } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
-import { BOS_APP_SUZGECI, BOS_SUZGEC, appSuz, bulguSuz, suzgecSayilari, zaman } from './suz';
+import { BOS_SECIM, secimSayilari, type Kapsam, type Secim } from './secim';
+import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
 import { CollapsedStrip, PanelBtns, Splitter, useLayout } from './ui/Layout';
 
@@ -144,15 +145,10 @@ export default function App() {
   }, [ortam, app, secili, me]);
 
   const kural = useMemo(() => new Map(bilgi?.kurallar.map((k) => [k.id, k])), [bilgi]);
-  /** seçimler çubuğundaki nesne tipleri: açık app'in, yoksa bütün app'lerin */
-  const tipler = useMemo(() => {
-    const l = app ? sonuc?.nesneler : dizin?.ortam === ortam ? Object.values(dizin.d.appler).flat() : undefined;
-    return [...new Set(l?.map((x) => x.tip))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'tr'));
-  }, [app, sonuc, dizin, ortam]);
-  const sayilar = useMemo(() => {
-    if (app) return sonuc && suzgecSayilari({ sonuc }, f, kural);
-    return liste && dizin?.ortam === ortam ? suzgecSayilari({ dizin: dizin.d, appler: appSuz(liste.appler, suz) }, f, kural) : undefined;
-  }, [app, sonuc, liste, dizin, ortam, suz, f, kural]);
+  // seçim listeleri: değerler veriden, durumları ve sayıları o anki süzgeçlerden
+  const kapsam = useMemo((): Kapsam => ({ appler: liste?.appler ?? [], ...(app ? { sonuc } : { dizin: dizin?.ortam === ortam ? dizin.d : undefined }) }), [liste, app, sonuc, dizin, ortam]);
+  const evren = useMemo(() => secimSayilari(kapsam, BOS_SECIM, kural), [kapsam, kural]);
+  const sayilar = useMemo(() => (kapsam.sonuc || kapsam.dizin ? secimSayilari(kapsam, { suz, f }, kural) : undefined), [kapsam, suz, f, kural]);
   const appSec = (id: string) => {
     if (id === app) return;
     setApp(id);
@@ -181,7 +177,7 @@ export default function App() {
     setGit((x) => x + 1);
   };
 
-  const suzgecler = (l: AppListesi) => ({ appler: l.appler, suz, setSuz, f, setF, kural, tipler, sayilar, appAcik: !!app });
+  const suzgecler = { secim: { suz, f }, setSecim: (s: Secim) => (setSuz(s.suz), setF(s.f)), kapsam, kural, evren, sayilar };
 
   if (giris) return <Login mode={giris.mode} onDone={async () => location.reload()} />;
   if (!me || !bilgi) return <div className="empty">{hata ?? 'Yükleniyor…'}</div>;
@@ -206,7 +202,7 @@ export default function App() {
             <b>{me.ortamlar[0]?.ad}</b>
           )}
         </label>
-        {liste && !lay.max && <Suzgecler {...suzgecler(liste)} />}
+        {liste && !lay.max && <Suzgecler {...suzgecler} onRehber={() => setRehber(SINIF_BOLUMU)} />}
         <div className="spacer" />
         <div className="updated">
           {t && (
@@ -229,7 +225,7 @@ export default function App() {
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
-      {liste && <SecimCubugu {...suzgecler(liste)} dugme={lay.max && <Suzgecler {...suzgecler(liste)} />} />}
+      {liste && <SecimCubugu {...suzgecler} dugme={lay.max && <Suzgecler {...suzgecler} onRehber={() => setRehber(SINIF_BOLUMU)} />} />}
       <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />

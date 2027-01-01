@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { AppListesi, AppOzet, AramaDizini, Kural } from '../tipler';
-import { appSuz, appSuzgeciVar, dizinAppleri, dizinKurallari, dizinSuz, ONEM_AD, ONEMLER, sayiYaz, sifir, SINIF_AD, sirala, suzgecVar, topla, toplam, zaman, type AppSira, type AppSuzgeci, type AramaSatiri, type HataTuru, type OnemSayisi, type Suzgec } from '../suz';
+import { dizinAppleri, dizinKurallari, dizinSirala, dizinSuz, type AramaSatiri, type HataTuru } from '../indeks';
+import { appSuz, appSuzgeciVar, ONEM_AD, ONEMLER, sayiYaz, sifir, SINIF_AD, suzgecVar, topla, toplam, zaman, type AppSira, type AppSuzgeci, type OnemSayisi, type Suzgec } from '../suz';
 import { kisaAd } from './AppGorunum';
 import { Liste, Sayilar } from './Parcalar';
 
@@ -99,7 +100,7 @@ export function TumAppler({ liste, suz, dizin, f, setF, kural, onSec }: { liste:
   const sol = useMemo(() => appSuz(liste.appler, suz), [liste, suz]);
   const d = dizin ?? BOS_DIZIN;
   const uyan = useMemo(() => dizinSuz(d, sol, f, kural), [d, sol, f, kural]);
-  const nesneler = useMemo(() => [...uyan].sort(sirala('kritik')((x) => x.nesne.baslik)), [uyan]);
+  const nesneler = useMemo(() => (g === 'nesne' ? dizinSirala(uyan) : uyan), [uyan, g]);
   const kurallar = useMemo(() => dizinKurallari(uyan, f, kural), [uyan, f, kural]);
   const appSay = useMemo(() => dizinAppleri(uyan), [uyan]);
   const suzgecli = suzgecVar(f);

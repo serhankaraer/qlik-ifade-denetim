@@ -1,83 +1,58 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { appSecenek, APP_ALANLARI, BOS_APP_SUZGECI, BOS_SUZGEC, ALAN_AD, kucuk, sayiYaz, secimYazisi, SINIF_AD, SINIF_ALANLARI, sinifAdi, sinifDegerleri, sinifMi, type AppSuzgeci, type Suzgec } from '../suz';
-import type { AppOzet, Kural, Onem } from '../tipler';
+import { ALANLAR, alanSecimi, alanYaz, BOS_SECIM, degerler, degerSec, type AlanId, type Deger, type Kapsam, type Secim } from '../secim';
+import { kucuk, secimYazisi, SINIF_ALANLARI, SINIF_BILGI, sinifAdi, sinifMi, type SinifAlani } from '../suz';
+import type { Kural, Onem } from '../tipler';
 import { kisaAd } from './AppGorunum';
-import { asOptions, MultiSelect, Secenekler, useAcilir, type MultiGroup } from './MultiSelect';
+import { DegerKutusu, Degerler, DegerListesi, useAcilir } from './DegerListesi';
+import { SinifAciklamasi } from './SinifAciklamasi';
 
 interface Props {
-  appler: AppOzet[];
-  suz: AppSuzgeci;
-  setSuz: (s: AppSuzgeci) => void;
-  f: Suzgec;
-  setF: (f: Suzgec) => void;
+  secim: Secim;
+  setSecim: (s: Secim) => void;
+  kapsam: Kapsam;
   kural: Map<string, Kural>;
-  /** seçilebilecek nesne tipleri */
-  tipler: string[];
-  /** suzgecSayilari; veri gelmediyse yok */
+  /** secimSayilari: süzgeçsiz ve o anki süzgeçlerle; ikincisi veri gelmediyse yok */
+  evren: Map<string, number>;
   sayilar?: Map<string, number>;
-  appAcik: boolean;
 }
-/** Değerlerinden seçim yapılan alan */
 interface Alan {
-  id: string;
+  id: AlanId;
   ad: string;
   bolum: string;
   secili: string[];
-  gruplar: MultiGroup[];
-  /** öbür seçimlerden bağımsız değer sayısı */
-  toplam: number;
-  etiket: (v: string) => string;
-  /** çubukta ve listede: tek değerin adı ya da "3 / 101" */
+  degerler: Deger[];
+  /** tek değerin adı ya da "3 / 74" */
   yazi: string;
-  genislik?: number;
-  /** tek satıra sığar: listede değerleri hemen görünür */
-  satirli?: boolean;
-  degis: (v: string[]) => void;
+  sec: (v: string) => void;
+  temizle: () => void;
 }
 
-/** Çoktan seçmeli bütün süzgeçler; seçimler çubuğu ve Süzgeçler düğmesi bunları kullanır */
-function alanlar({ appler, suz, setSuz, f, setF, kural, tipler, sayilar }: Props): Alan[] {
-  const kur = (id: string, ad: string, bolum: string, secili: string[], gruplar: MultiGroup[], degis: Alan['degis'], ek: { toplam?: number; genislik?: number; satirli?: boolean } = {}): Alan => {
-    const o = new Map(gruplar.flatMap((g) => g.options).map((x) => [x.value, x.label]));
-    const etiket = (v: string) => o.get(v) ?? v;
-    const toplam = ek.toplam ?? o.size;
-    return { id, ad, bolum, secili, gruplar, degis, toplam, etiket, genislik: ek.genislik, satirli: ek.satirli, yazi: secimYazisi(secili.map(etiket), toplam) };
-  };
-  const sayili = (id: string, value: string, label: string) => ({ value, label, sayi: sayilar && sayiYaz(sayilar.get(`${id}:${value}`) ?? 0) });
-  /** bulgusu olmayanlar sona */
-  const ayir = (l: MultiGroup[]): MultiGroup[] => {
-    const yok = l.flatMap((g) => g.options).filter((o) => o.sayi === '0');
-    return [...l.map((g) => ({ ...g, options: g.options.filter((o) => o.sayi !== '0') })), { label: 'Bulgusu olmayanlar', options: yok }].filter((g) => g.options.length);
-  };
-  const kuralGrup = new Map<string, MultiGroup['options']>();
-  for (const k of kural.values()) kuralGrup.set(k.grup, [...(kuralGrup.get(k.grup) ?? []), sayili('kural', k.id, `${k.id} ${kisaAd(k)}`)]);
-  return [
-    ...APP_ALANLARI.map((k) => kur(k, ALAN_AD[k], "App'ler", suz[k], asOptions(appSecenek(appler, suz, k)), (v) => setSuz({ ...suz, [k]: v }), { toplam: appSecenek(appler, BOS_APP_SUZGECI, k).length })),
-    ...SINIF_ALANLARI.map((a) => {
-      const o = sinifDegerleri(a).map((v) => sayili(a, v, sinifAdi(a, v)));
-      const sinif = (x: { value: string }) => a === 'onem' && sinifMi(x.value as Onem);
-      const gruplar: MultiGroup[] = [{ options: o.filter((x) => !sinif(x)) }, { label: 'İfade sınıfı', options: o.filter(sinif) }];
-      return kur(a, SINIF_AD[a], 'Sınıflandırma', f[a].map(String), gruplar.filter((g) => g.options.length), (v) => setF({ ...f, [a]: a === 'oncelik' ? v.map(Number) : v }), { satirli: true });
-    }),
-    kur('kural', 'Hata türü', 'Bulgular', f.kural, ayir([...kuralGrup].map(([label, options]) => ({ label, options }))), (v) => setF({ ...f, kural: v }), { genislik: 440 }),
-    kur('tip', 'Nesne tipi', 'Bulgular', f.tip, ayir([{ options: tipler.map((t) => sayili('tip', t, t)) }]), (v) => setF({ ...f, tip: v })),
-  ];
+const sinifAlani = (id: AlanId): id is SinifAlani => (SINIF_ALANLARI as string[]).includes(id);
+/** Bütün alanlar değerleriyle; seçimler çubuğu ve Süzgeçler düğmesi bunları kullanır */
+function alanlar({ secim, setSecim, kapsam, kural, evren, sayilar }: Props): Alan[] {
+  const ad = (id: AlanId, v: string) => (sinifAlani(id) ? sinifAdi(id, v) : id === 'kural' && kural.has(v) ? `${v} ${kisaAd(kural.get(v))}` : v);
+  return ALANLAR.map((a) => {
+    const secili = alanSecimi(secim, a.id);
+    const l = degerler(a.id, secim, evren, sayilar, ad);
+    return { ...a, secili, degerler: l, yazi: secimYazisi(secili.map((v) => ad(a.id, v)), l.length), sec: (v) => setSecim(degerSec(kapsam, secim, a.id, v, kural)), temizle: () => setSecim(alanYaz(secim, a.id, [])) };
+  });
 }
 
 /** Üst çubuğun altında, uygulanmış bütün seçimler; seçim yokken yer tutmaz */
 export function SecimCubugu({ dugme, ...p }: Props & { /** tam ekranda üst çubuk yok: Süzgeçler düğmesi burada durur */ dugme?: React.ReactNode }) {
-  const { suz, setSuz, f, setF, appAcik } = p;
+  const { secim, setSecim, kapsam } = p;
+  const { suz, f } = secim;
   // son değer kaldırılınca açık liste kapanmasın, yerine başkası seçilebilsin
   const [acik, setAcik] = useState('');
   const gorunen = alanlar(p).filter((a) => a.secili.length || a.id === acik);
   // listesi olmayanlar: aramalar ve işaret kutuları
   const q = (x: string) => x.trim() && `"${x.trim()}"`;
   const yazili = [
-    { ad: 'App araması', yazi: q(suz.q), kaldir: () => setSuz({ ...suz, q: '' }) },
-    { ad: 'Arama', yazi: q(f.q), kaldir: () => setF({ ...f, q: '' }) },
-    { ad: 'Bilinçliler', yazi: f.bekleyen && 'yalnız onay bekleyenler', kaldir: () => setF({ ...f, bekleyen: false }) },
-    { ad: 'Bilinçliler', yazi: appAcik && f.onayliHaric && 'onaylılar hariç', kaldir: () => setF({ ...f, onayliHaric: false }) },
+    { ad: 'App araması', yazi: q(suz.q), kaldir: () => setSecim({ ...secim, suz: { ...suz, q: '' } }) },
+    { ad: 'Arama', yazi: q(f.q), kaldir: () => setSecim({ ...secim, f: { ...f, q: '' } }) },
+    { ad: 'Bilinçliler', yazi: f.bekleyen && 'yalnız onay bekleyenler', kaldir: () => setSecim({ ...secim, f: { ...f, bekleyen: false } }) },
+    { ad: 'Bilinçliler', yazi: kapsam.sonuc && f.onayliHaric && 'onaylılar hariç', kaldir: () => setSecim({ ...secim, f: { ...f, onayliHaric: false } }) },
   ].filter((x) => x.yazi);
   const secimVar = !!gorunen.length || !!yazili.length;
   if (!secimVar && !dugme) return null;
@@ -88,8 +63,8 @@ export function SecimCubugu({ dugme, ...p }: Props & { /** tam ekranda üst çub
       <div className="secim-liste">
         {gorunen.map((a) => (
           <span key={a.id} className="secim">
-            <MultiSelect ad={a.ad} groups={a.gruplar} value={a.secili} onChange={a.degis} genislik={a.genislik} etiket={a.etiket} yazi={<><b>{a.ad}:</b> {a.yazi}</>} onAcik={(x) => setAcik((y) => (x ? a.id : y === a.id ? '' : y))} />
-            {!!a.secili.length && carpi(a.ad, () => a.degis([]))}
+            <DegerKutusu ad={a.ad} l={a.degerler} sec={a.sec} temizle={a.temizle} genislik={a.id === 'kural' ? 440 : undefined} yazi={<><b>{a.ad}:</b> {a.yazi}</>} onAcik={(x) => setAcik((y) => (x ? a.id : y === a.id ? '' : y))} />
+            {!!a.secili.length && carpi(a.ad, a.temizle)}
           </span>
         ))}
         {yazili.map((x) => (
@@ -99,34 +74,43 @@ export function SecimCubugu({ dugme, ...p }: Props & { /** tam ekranda üst çub
           </span>
         ))}
       </div>
-      {secimVar && <button className="link" onClick={() => (setSuz({ ...BOS_APP_SUZGECI, sira: suz.sira }), setF(BOS_SUZGEC))}>Tümünü temizle</button>}
+      {secimVar && <button className="link" onClick={() => setSecim({ ...BOS_SECIM, suz: { ...BOS_SECIM.suz, sira: suz.sira } })}>Tümünü temizle</button>}
     </div>
   );
 }
 
 /** Üst çubukta hep duran düğme: süzülebilen bütün alanlar tek listede, alana tıklanınca değerleri */
-export function Suzgecler(p: Props) {
-  const { f, setF, appAcik } = p;
+export function Suzgecler({ onRehber, ...p }: Props & { /** kural rehberinin sınıflandırma bölümü */ onRehber: () => void }) {
+  const { secim, setSecim, kapsam } = p;
+  const { f } = secim;
   const { open, setOpen, pos, btn, pop } = useAcilir(470);
   const [secili, setSecili] = useState('');
   const [q, setQ] = useState('');
+  /** açıklaması görünen sınıflandırma */
+  const [bilgi, setBilgi] = useState('');
   const l = open ? alanlar(p) : [];
   const alan = l.find((a) => a.id === secili);
-  const uyan = l.filter((a) => [a.ad, a.bolum, ...(a.satirli ? a.gruplar.flatMap((g) => g.options.map((o) => o.label)) : [])].some((x) => kucuk(x).includes(kucuk(q.trim()))));
+  const ara = (x: string) => kucuk(x).includes(kucuk(q.trim()));
+  const uyan = l.filter((a) => [a.ad, a.bolum, ...(sinifAlani(a.id) ? a.degerler.map((d) => d.ad) : [])].some(ara));
   const isaretler = [
-    { ad: 'Yalnız onay bekleyenler', deger: f.bekleyen, degis: (v: boolean) => setF({ ...f, bekleyen: v }) },
-    ...(appAcik ? [{ ad: 'Onaylı bilinçliler hariç', deger: f.onayliHaric, degis: (v: boolean) => setF({ ...f, onayliHaric: v }) }] : []),
-  ].filter((x) => kucuk(x.ad).includes(kucuk(q.trim())));
+    { ad: 'Yalnız onay bekleyenler', deger: f.bekleyen, degis: (v: boolean) => setSecim({ ...secim, f: { ...f, bekleyen: v } }) },
+    ...(kapsam.sonuc ? [{ ad: 'Onaylı bilinçliler hariç', deger: f.onayliHaric, degis: (v: boolean) => setSecim({ ...secim, f: { ...f, onayliHaric: v } }) }] : []),
+  ].filter((x) => ara(x.ad));
+  /** sınıflandırma değerleri tek satırda; ayrıştırılamadı ve dinamik ifade önem değildir, ayrı satırdadır */
+  const satirlar = (a: Alan) => {
+    const sinif = (d: Deger) => a.id === 'onem' && sinifMi(d.deger as Onem);
+    return [{ ad: a.ad, l: a.degerler.filter((d) => !sinif(d)) }, { ad: 'İfade sınıfı', l: a.degerler.filter(sinif) }].filter((x) => x.l.length);
+  };
   return (
     <>
-      <button ref={btn} aria-haspopup="true" aria-expanded={open} title="Süzülebilen bütün alanlar" onClick={() => (setSecili(''), setQ(''), setOpen(!open))}>Süzgeçler ▾</button>
+      <button ref={btn} aria-haspopup="true" aria-expanded={open} title="Süzülebilen bütün alanlar" onClick={() => (setSecili(''), setQ(''), setBilgi(''), setOpen(!open))}>Süzgeçler ▾</button>
       {open &&
         createPortal(
           <div ref={pop} className="msel-pop suzgecler" style={pos} role="group" aria-label="Süzgeçler">
             {alan ? (
               <>
                 <button className="geri" onClick={() => setSecili('')}>‹ Alanlar <b>{alan.ad}</b></button>
-                <Secenekler key={alan.id} groups={alan.gruplar} value={alan.secili} onChange={alan.degis} etiket={alan.etiket} />
+                <DegerListesi key={alan.id} l={alan.degerler} sec={alan.sec} temizle={alan.temizle} />
               </>
             ) : (
               <>
@@ -135,20 +119,18 @@ export function Suzgecler(p: Props) {
                   {[...new Set(uyan.map((a) => a.bolum))].map((b) => (
                     <div key={b}>
                       <div className="msel-group">{b}</div>
-                      {uyan.filter((a) => a.bolum === b).map((a) => a.satirli ? a.gruplar.map((g) => (
-                        <div key={`${a.id}|${g.label}`} className="satir">
-                          <span>{g.label ?? a.ad}</span>
-                          {g.options.map((o) => (
-                            <label key={o.value}>
-                              <input type="checkbox" checked={a.secili.includes(o.value)} onChange={() => a.degis(a.secili.includes(o.value) ? a.secili.filter((x) => x !== o.value) : [...a.secili, o.value])} />
-                              {o.label}<i>{o.sayi}</i>
-                            </label>
-                          ))}
-                        </div>
+                      {uyan.filter((a) => a.bolum === b).map((a) => sinifAlani(a.id) ? satirlar(a).map((x) => (
+                        <Fragment key={x.ad}>
+                          <div className="satir">
+                            <span>{x.ad}{x.ad === a.ad && <button className="bilgi" aria-expanded={bilgi === a.id} aria-label={`${a.ad} ne demek?`} title={SINIF_BILGI[a.id as SinifAlani].soru} onClick={() => setBilgi(bilgi === a.id ? '' : a.id)}>ⓘ</button>}</span>
+                            <Degerler l={x.l} sec={a.sec} />
+                          </div>
+                          {bilgi === a.id && x.ad === a.ad && <div className="sinif-aciklama small"><SinifAciklamasi a={a.id as SinifAlani} /><button className="link" onClick={() => (setOpen(false), onRehber())}>Hepsi kural rehberinde</button></div>}
+                        </Fragment>
                       )) : (
                         <button key={a.id} className={`alan ${a.secili.length ? 'on' : ''}`} onClick={() => setSecili(a.id)}>
                           <span>{a.ad}</span>
-                          <i>{a.secili.length ? a.yazi : a.toplam}</i>›
+                          <i>{a.secili.length ? a.yazi : a.degerler.length}</i>›
                         </button>
                       ))}
                     </div>
