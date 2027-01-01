@@ -7,6 +7,7 @@ import { BulguDetay } from './components/BulguDetay';
 import { KuralRehberi } from './components/KuralRehberi';
 import { IfadeDene } from './components/IfadeDene';
 import { Login } from './components/Login';
+import { SecimCubugu } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
@@ -143,6 +144,11 @@ export default function App() {
   }, [ortam, app, secili, me]);
 
   const kural = useMemo(() => new Map(bilgi?.kurallar.map((k) => [k.id, k])), [bilgi]);
+  /** seçimler çubuğundaki nesne tipleri: açık app'in, yoksa bütün app'lerin */
+  const tipler = useMemo(() => {
+    const l = app ? sonuc?.nesneler : dizin?.ortam === ortam ? Object.values(dizin.d.appler).flat() : undefined;
+    return [...new Set(l?.map((x) => x.tip))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'tr'));
+  }, [app, sonuc, dizin, ortam]);
   const appSec = (id: string) => {
     if (id === app) return;
     setApp(id);
@@ -216,6 +222,7 @@ export default function App() {
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
+      {liste && <SecimCubugu appler={liste.appler} suz={suz} setSuz={setSuz} f={f} setF={setF} kural={kural} tipler={tipler} appAcik={!!app} />}
       <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />

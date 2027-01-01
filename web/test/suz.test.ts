@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, dizinAppleri, dizinKurallari, dizinSinifSay, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
+import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, dizinAppleri, dizinKurallari, dizinSinifSay, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, secimYazisi, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -45,6 +45,9 @@ describe('süzgeç ve gruplama', () => {
     ];
     expect(oncelikBazinda(l).map((g) => [g.oncelik, g.bulgu, g.l.map((d) => [d.anahtar, d.nesne])])).toEqual([[1, 3, [['d|v', 2], ['1', 1]]], [3, 1, [['6', 3]]]]);
     expect(bulguSuz({ ...s, bulgular: l }, { ...BOS_SUZGEC, oncelik: [3] }, kural).map((x) => x.id)).toEqual(['6']);
+  });
+  it('seçimler çubuğu: iki değere kadar adı, çoğunda sayısı', () => {
+    expect([[], ['a'], ['a', 'b'], ['a', 'b', 'c']].map((x) => secimYazisi(x, 101))).toEqual(['seçim yok', 'a', 'a, b', '3 / 101']);
   });
   it('bütün app’lerde arama: kaç app, kaç nesne', () => {
     const appler = [{ id: 'a', ad: 'A' }, { id: 'c', ad: 'C' }] as AppOzet[];

@@ -308,3 +308,13 @@ pre.ifade.yeni mark { background: #c4ebcf; box-shadow: 0 0 0 1px #8fcfa2; }
 .modal-ic.ayarlar { width: min(1060px, 96vw); }
 .ayarlar td select { width: 160px; }
 .ayarlar thead th { z-index: 2; }
+
+.secimler { display: flex; align-items: center; gap: 12px; padding: 5px 14px; background: #fff; border-bottom: 1px solid #d5dce5; }
+.secim-liste { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.secimler > .link { flex: none; }
+.secim { display: inline-flex; align-items: stretch; max-width: 320px; border: 1px solid #9db9d9; border-radius: 6px; background: #eef4fb; overflow: hidden; }
+.secim .msel, .secim .msel.on { border: none; border-radius: 0; background: none; padding: 3px 4px 3px 8px; font-weight: 400; }
+.secim .msel:hover { background: #d5e4f7; }
+.secim-yazi { padding: 3px 4px 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secim-x { flex: none; border: none; border-radius: 0; background: none; padding: 0 8px; color: #52606d; font-size: 15px; line-height: 1; }
+.secim-x:hover { background: #d5e4f7; color: #1f2933; }

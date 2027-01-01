@@ -353,6 +353,9 @@ export interface AppSuzgeci extends Record<AppAlani, string[]> {
 }
 export const BOS_APP_SUZGECI: AppSuzgeci = { q: '', stream: [], app: [], sahip: [], degistiren: [], sira: 'kritik' };
 export const APP_ALANLARI: AppAlani[] = ['stream', 'app', 'sahip', 'degistiren'];
+export const ALAN_AD: Record<AppAlani, string> = { stream: 'Stream', app: 'App', sahip: 'Sahip', degistiren: 'Son değiştiren' };
+/** Seçimler çubuğundaki kutucuk: iki değere kadar adları, çoğunda "3 / 101" */
+export const secimYazisi = (adlar: string[], toplam: number) => (!adlar.length ? 'seçim yok' : adlar.length <= 2 ? adlar.join(', ') : `${sayiYaz(adlar.length)} / ${sayiYaz(Math.max(toplam, adlar.length))}`);
 const deger = (a: AppOzet, k: AppAlani) => (k === 'app' ? a.ad : a[k]);
 
 function uyar(a: AppOzet, f: AppSuzgeci, kelimeler: string[], haric?: AppAlani): boolean {

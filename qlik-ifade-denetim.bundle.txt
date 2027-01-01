@@ -1,7 +1,7 @@
 # qlik-ifade-denetim bundle
 #
 # Geri açmak için: node unbundle.js qlik-ifade-denetim.bundle.txt [hedef-klasör]
-# 106 dosya
+# 107 dosya
 
 <<<<<<<<<< BUNDLE FILE: .gitignore >>>>>>>>>>
 node_modules
@@ -17696,6 +17696,7 @@ Tablo, alan ve satır sayıları app açılmadan `/v1/apps/<id>/data/metadata` a
 - **İşaretli ifade değişince** işaret yeniden onaya düşer, bulgu onaylanana kadar hata sayılır ve onaylayan eski ile yeni hali birlikte görür. Bakılanlar: ifadenin tamamı ve ona giren bütün değişkenlerin tanımı (iç içe olanlar dahil); ifadesi olmayan bulguda nesnenin boyutları ve ölçü sayısı, alanda tabloları ve türü. Yalnız boşluk ya da açıklama farkı düşürmez. App geneli işaretten sonra aynı parçayla eklenen yeni ifade de onaya düşer. İfade eski haline dönerse onay geri gelir. **Düşürmeyenler:** verinin büyümesi ve ifade aynı kalırken yalnız veri modelinin değişmesi. 1.10 öncesi işaretlerde metin saklı değildi; yeni sürümün ilk okuduğu hali başlangıç sayılır.
 - **İfade dene:** app'in başlığındaki düğme. Yapıştırılan ifade, app'in değişkenleri, veri modeli ve öteki ifadeleriyle denetlenir; grafiğin boyutları yazılırsa ölçü ile boyutun ilişkisine bakan kurallar da çalışır. Qlik'e gidilmez, ifade hesaplanmaz ve saklanmaz. Qlik'in kendi sözdizimi kontrolü burada çalışmaz.
 - **Kural rehberi:** her kuralın açıklaması, örneği, etkisi, aksiyonu ve gerçek Qlik'te ölçülen sonucu (hatalı ve önerilen yazımın rakamı, kaç kat hızlı olduğu, Engine sürümü). Bulgunun ayrıntısındaki **Kural bilgisi ve test sonucu** bağlantısıyla da açılır. Ölçülmeyen kuralda bu yazar. Sonuçlar kök klasördeki `kural-kanit.json` dosyasından okunur; dosya değişince yeniden başlatmak gerekmez. Hız, Doğruluk ve Bakım düğmeleriyle süzülür.
+- **Seçimler çubuğu** (1.15): üst çubuğun altında, yalnız süzgeç seçiliyken görünür. Soldaki ve ortadaki bütün süzgeçlerin seçili olanlarını kutucuk olarak gösterir; kutucuğa tıklanınca o süzgecin listesi açılır, çarpı kaldırır, "Tümünü temizle" hepsini siler (sol listenin sıralaması kalır). Süzgeçler panellerde de durur.
 - **Kural ayarları:** kuralı kapatma, önemini, faydasını ve kolaylığını değiştirme, sınırlar (kolon sayısı, satır sayısı, If kademesi gibi). Kaydedince app'ler Qlik'e gidilmeden yeniden denetlenir.
 
 ![Modele taşınacaklar](docs/02-model.png)
@@ -29793,6 +29794,7 @@ import { BulguDetay } from './components/BulguDetay';
 import { KuralRehberi } from './components/KuralRehberi';
 import { IfadeDene } from './components/IfadeDene';
 import { Login } from './components/Login';
+import { SecimCubugu } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
 import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
@@ -29929,6 +29931,11 @@ export default function App() {
   }, [ortam, app, secili, me]);
 
   const kural = useMemo(() => new Map(bilgi?.kurallar.map((k) => [k.id, k])), [bilgi]);
+  /** seçimler çubuğundaki nesne tipleri: açık app'in, yoksa bütün app'lerin */
+  const tipler = useMemo(() => {
+    const l = app ? sonuc?.nesneler : dizin?.ortam === ortam ? Object.values(dizin.d.appler).flat() : undefined;
+    return [...new Set(l?.map((x) => x.tip))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'tr'));
+  }, [app, sonuc, dizin, ortam]);
   const appSec = (id: string) => {
     if (id === app) return;
     setApp(id);
@@ -30002,6 +30009,7 @@ export default function App() {
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
+      {liste && <SecimCubugu appler={liste.appler} suz={suz} setSuz={setSuz} f={f} setF={setF} kural={kural} tipler={tipler} appAcik={!!app} />}
       <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />
@@ -31521,6 +31529,9 @@ interface Props {
   genislik?: number;
   /** küçük menü: her grup bir satır, seçenekleri yan yana; düğmede seçilenlerin hepsi yazar, arama yok */
   satirli?: boolean;
+  /** düğmede seçilenlerin özeti yerine yazılır */
+  yazi?: React.ReactNode;
+  onAcik?: (acik: boolean) => void;
 }
 
 /** Bu kadar seçenekten sonra listenin üstünde arama kutusu çıkar */
@@ -31528,7 +31539,7 @@ const ARAMA_ESIGI = 8;
 const EN_AZ = 220;
 
 /** Birden çok seçime izin veren açılır süzgeç; seçilenlerden herhangi birine uyanlar listelenir */
-export function MultiSelect({ all, groups, value, onChange, title, etiket, genislik = EN_AZ, satirli }: Props) {
+export function MultiSelect({ all, groups, value, onChange, title, etiket, genislik = EN_AZ, satirli, yazi, onAcik }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [pos, setPos] = useState<React.CSSProperties>();
@@ -31553,7 +31564,9 @@ export function MultiSelect({ all, groups, value, onChange, title, etiket, genis
     const yukari = alt < 260 && ust > alt;
     const width = Math.min(Math.max(genislik, r.width), window.innerWidth - 8);
     setPos({ width, left: Math.max(4, Math.min(r.left, window.innerWidth - width - 8)), maxHeight: Math.min(340, yukari ? ust : alt), ...(yukari ? { bottom: window.innerHeight - r.top + 2 } : { top: r.bottom + 2 }) });
-  }, [open, genislik]);
+    // ilk seçimde üstte seçimler çubuğu açılır, düğme aşağı kayar
+  }, [open, genislik, value]);
+  useEffect(() => onAcik?.(open), [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const down = (e: MouseEvent) => {
@@ -31581,7 +31594,7 @@ export function MultiSelect({ all, groups, value, onChange, title, etiket, genis
   return (
     <>
       <button ref={btn} type="button" className={`msel ${value.length ? 'on' : ''}`} aria-haspopup="true" aria-expanded={open} title={value.length ? value.map(labelOf).join('\n') : title} onClick={() => (open ? close() : setOpen(true))}>
-        <span>{text}</span>
+        <span>{yazi ?? text}</span>
         <i>▾</i>
       </button>
       {open &&
@@ -31703,6 +31716,84 @@ export function Liste<T>({ l, cizim, adim = 200, gor = -1 }: { l: T[]; cizim: (x
 }
 
 <<<<<<<<<< BUNDLE END: web/src/components/Parcalar.tsx >>>>>>>>>>
+
+<<<<<<<<<< BUNDLE FILE: web/src/components/SecimCubugu.tsx >>>>>>>>>>
+import { useState } from 'react';
+import { appSecenek, APP_ALANLARI, BOS_APP_SUZGECI, BOS_SUZGEC, ALAN_AD, secimYazisi, SINIF_AD, SINIF_ALANLARI, sinifAdi, sinifDegerleri, type AppSuzgeci, type Suzgec } from '../suz';
+import type { AppOzet, Kural } from '../tipler';
+import { kisaAd } from './AppGorunum';
+import { asOptions, MultiSelect, type MultiGroup } from './MultiSelect';
+
+interface Kutu {
+  id: string;
+  ad: string;
+  /** listesi olmayan seçimde (arama, işaret kutusu) yazı */
+  yazi?: string;
+  secili?: string[];
+  gruplar?: MultiGroup[];
+  etiket?: (v: string) => string;
+  genislik?: number;
+  degis?: (v: string[]) => void;
+  kaldir: () => void;
+}
+interface Props {
+  appler: AppOzet[];
+  suz: AppSuzgeci;
+  setSuz: (s: AppSuzgeci) => void;
+  f: Suzgec;
+  setF: (f: Suzgec) => void;
+  kural: Map<string, Kural>;
+  /** seçilebilecek nesne tipleri */
+  tipler: string[];
+  appAcik: boolean;
+}
+
+/** Üst çubuğun altında, panellerdeki bütün süzgeçlerin seçili olanları; seçim yokken yer tutmaz */
+export function SecimCubugu({ appler, suz, setSuz, f, setF, kural, tipler, appAcik }: Props) {
+  // son değer kaldırılınca açık liste kapanmasın, yerine başkası seçilebilsin
+  const [acik, setAcik] = useState('');
+  const kuralGrup = new Map<string, MultiGroup['options']>();
+  for (const k of kural.values()) kuralGrup.set(k.grup, [...(kuralGrup.get(k.grup) ?? []), { value: k.id, label: `${k.id} ${kisaAd(k)}` }]);
+  const liste = (id: string, ad: string, secili: string[], gruplar: MultiGroup[], degis: (v: string[]) => void, ek: Partial<Kutu> = {}): Kutu => ({ id, ad, secili, gruplar, degis, kaldir: () => degis([]), ...ek });
+  const q = (x: string) => (x.trim() ? `"${x.trim()}"` : undefined);
+  const kutular: Kutu[] = [
+    { id: 'suzq', ad: 'App araması', yazi: q(suz.q), kaldir: () => setSuz({ ...suz, q: '' }) },
+    ...APP_ALANLARI.map((k) => liste(k, ALAN_AD[k], suz[k], asOptions(appSecenek(appler, suz, k)), (v) => setSuz({ ...suz, [k]: v }))),
+    ...SINIF_ALANLARI.map((a) =>
+      liste(a, SINIF_AD[a], f[a].map(String), [{ options: sinifDegerleri(a).map((v) => ({ value: v, label: sinifAdi(a, v) })) }], (v) => setF({ ...f, [a]: a === 'oncelik' ? v.map(Number) : v })),
+    ),
+    liste('kural', 'Hata türü', f.kural, [...kuralGrup].map(([label, options]) => ({ label, options })), (v) => setF({ ...f, kural: v }), { genislik: 440 }),
+    liste('tip', 'Nesne tipi', f.tip, asOptions(tipler), (v) => setF({ ...f, tip: v })),
+    { id: 'q', ad: 'Arama', yazi: q(f.q), kaldir: () => setF({ ...f, q: '' }) },
+    { id: 'bekleyen', ad: 'Bilinçliler', yazi: f.bekleyen ? 'yalnız onay bekleyenler' : undefined, kaldir: () => setF({ ...f, bekleyen: false }) },
+    { id: 'haric', ad: 'Bilinçliler', yazi: appAcik && f.onayliHaric ? 'onaylılar hariç' : undefined, kaldir: () => setF({ ...f, onayliHaric: false }) },
+  ];
+  const gorunen = kutular.filter((k) => k.yazi || k.secili?.length || k.id === acik);
+  if (!gorunen.length) return null;
+  return (
+    <div className="secimler" role="group" aria-label="Seçimler">
+      <div className="secim-liste">
+        {gorunen.map((k) => {
+          const toplam = k.gruplar?.reduce((t, g) => t + g.options.length, 0) ?? 0;
+          const adlar = k.secili?.map((v) => k.gruplar!.flatMap((g) => g.options).find((o) => o.value === v)?.label ?? v) ?? [];
+          return (
+            <span key={k.id} className="secim">
+              {k.gruplar ? (
+                <MultiSelect all={k.ad} groups={k.gruplar} value={k.secili!} onChange={k.degis!} genislik={k.genislik} etiket={(v) => adlar[k.secili!.indexOf(v)] ?? v} yazi={<><b>{k.ad}:</b> {secimYazisi(adlar, toplam)}</>} onAcik={(a) => setAcik((x) => (a ? k.id : x === k.id ? '' : x))} />
+              ) : (
+                <span className="secim-yazi" title={`${k.ad}: ${k.yazi}`}><b>{k.ad}:</b> {k.yazi}</span>
+              )}
+              <button className="secim-x" title={`${k.ad} seçimini kaldır`} aria-label={`${k.ad} seçimini kaldır`} onClick={k.kaldir}>×</button>
+            </span>
+          );
+        })}
+      </div>
+      <button className="link" onClick={() => (setSuz({ ...BOS_APP_SUZGECI, sira: suz.sira }), setF(BOS_SUZGEC))}>Tümünü temizle</button>
+    </div>
+  );
+}
+
+<<<<<<<<<< BUNDLE END: web/src/components/SecimCubugu.tsx >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: web/src/components/SuzgecCubugu.tsx >>>>>>>>>>
 import { BOS_SUZGEC, FAYDA_AD, SINIF_AD, SINIF_ALANLARI, sayiYaz, sinifAdi, sinifDegerleri, sinifMi, suzgecVar, type SinifAlani, type SinifSayisi, type Suzgec } from '../suz';
@@ -32227,6 +32318,16 @@ pre.ifade.yeni mark { background: #c4ebcf; box-shadow: 0 0 0 1px #8fcfa2; }
 .ayarlar td select { width: 160px; }
 .ayarlar thead th { z-index: 2; }
 
+.secimler { display: flex; align-items: center; gap: 12px; padding: 5px 14px; background: #fff; border-bottom: 1px solid #d5dce5; }
+.secim-liste { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.secimler > .link { flex: none; }
+.secim { display: inline-flex; align-items: stretch; max-width: 320px; border: 1px solid #9db9d9; border-radius: 6px; background: #eef4fb; overflow: hidden; }
+.secim .msel, .secim .msel.on { border: none; border-radius: 0; background: none; padding: 3px 4px 3px 8px; font-weight: 400; }
+.secim .msel:hover { background: #d5e4f7; }
+.secim-yazi { padding: 3px 4px 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secim-x { flex: none; border: none; border-radius: 0; background: none; padding: 0 8px; color: #52606d; font-size: 15px; line-height: 1; }
+.secim-x:hover { background: #d5e4f7; color: #1f2933; }
+
 <<<<<<<<<< BUNDLE END: web/src/styles.css >>>>>>>>>>
 
 <<<<<<<<<< BUNDLE FILE: web/src/suz.ts >>>>>>>>>>
@@ -32585,6 +32686,9 @@ export interface AppSuzgeci extends Record<AppAlani, string[]> {
 }
 export const BOS_APP_SUZGECI: AppSuzgeci = { q: '', stream: [], app: [], sahip: [], degistiren: [], sira: 'kritik' };
 export const APP_ALANLARI: AppAlani[] = ['stream', 'app', 'sahip', 'degistiren'];
+export const ALAN_AD: Record<AppAlani, string> = { stream: 'Stream', app: 'App', sahip: 'Sahip', degistiren: 'Son değiştiren' };
+/** Seçimler çubuğundaki kutucuk: iki değere kadar adları, çoğunda "3 / 101" */
+export const secimYazisi = (adlar: string[], toplam: number) => (!adlar.length ? 'seçim yok' : adlar.length <= 2 ? adlar.join(', ') : `${sayiYaz(adlar.length)} / ${sayiYaz(Math.max(toplam, adlar.length))}`);
 const deger = (a: AppOzet, k: AppAlani) => (k === 'app' ? a.ad : a[k]);
 
 function uyar(a: AppOzet, f: AppSuzgeci, kelimeler: string[], haric?: AppAlani): boolean {
@@ -32911,7 +33015,7 @@ describe('renklendirme', () => {
 
 <<<<<<<<<< BUNDLE FILE: web/test/suz.test.ts >>>>>>>>>>
 import { describe, expect, it } from 'vitest';
-import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, dizinAppleri, dizinKurallari, dizinSinifSay, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
+import { alanBazinda, appSecenek, appSuz, baytYaz, BOS_APP_SUZGECI, BOS_SUZGEC, boyutListesi, bulguSuz, degisimSatirlari, dizinAppleri, dizinKurallari, dizinSinifSay, dizinSuz, ifadeBazinda, isaretBazinda, kanitGrupla, kuralBazinda, modelBazinda, nesneAdresi, nesneBazinda, ogeBazinda, oncelikBazinda, say, secimYazisi, sayfaBazinda, katYaz, toplam, type Suzgec } from '../src/suz';
 import type { AppOzet, AramaDizini, Bulgu, Kural, Sonuc } from '../src/tipler';
 
 const b = (id: string, kural: string, onem: Bulgu['onem'], nesneId: string, ek: Partial<Bulgu> = {}): Bulgu => ({ id, kural, onem, nesneId, ifade: 0, parca: 'Sum(X)', aciklama: '', anahtar: id, ...ek });
@@ -32957,6 +33061,9 @@ describe('süzgeç ve gruplama', () => {
     ];
     expect(oncelikBazinda(l).map((g) => [g.oncelik, g.bulgu, g.l.map((d) => [d.anahtar, d.nesne])])).toEqual([[1, 3, [['d|v', 2], ['1', 1]]], [3, 1, [['6', 3]]]]);
     expect(bulguSuz({ ...s, bulgular: l }, { ...BOS_SUZGEC, oncelik: [3] }, kural).map((x) => x.id)).toEqual(['6']);
+  });
+  it('seçimler çubuğu: iki değere kadar adı, çoğunda sayısı', () => {
+    expect([[], ['a'], ['a', 'b'], ['a', 'b', 'c']].map((x) => secimYazisi(x, 101))).toEqual(['seçim yok', 'a', 'a, b', '3 / 101']);
   });
   it('bütün app’lerde arama: kaç app, kaç nesne', () => {
     const appler = [{ id: 'a', ad: 'A' }, { id: 'c', ad: 'C' }] as AppOzet[];

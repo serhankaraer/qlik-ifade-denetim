@@ -20,6 +20,9 @@ interface Props {
   genislik?: number;
   /** küçük menü: her grup bir satır, seçenekleri yan yana; düğmede seçilenlerin hepsi yazar, arama yok */
   satirli?: boolean;
+  /** düğmede seçilenlerin özeti yerine yazılır */
+  yazi?: React.ReactNode;
+  onAcik?: (acik: boolean) => void;
 }
 
 /** Bu kadar seçenekten sonra listenin üstünde arama kutusu çıkar */
@@ -27,7 +30,7 @@ const ARAMA_ESIGI = 8;
 const EN_AZ = 220;
 
 /** Birden çok seçime izin veren açılır süzgeç; seçilenlerden herhangi birine uyanlar listelenir */
-export function MultiSelect({ all, groups, value, onChange, title, etiket, genislik = EN_AZ, satirli }: Props) {
+export function MultiSelect({ all, groups, value, onChange, title, etiket, genislik = EN_AZ, satirli, yazi, onAcik }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [pos, setPos] = useState<React.CSSProperties>();
@@ -52,7 +55,9 @@ export function MultiSelect({ all, groups, value, onChange, title, etiket, genis
     const yukari = alt < 260 && ust > alt;
     const width = Math.min(Math.max(genislik, r.width), window.innerWidth - 8);
     setPos({ width, left: Math.max(4, Math.min(r.left, window.innerWidth - width - 8)), maxHeight: Math.min(340, yukari ? ust : alt), ...(yukari ? { bottom: window.innerHeight - r.top + 2 } : { top: r.bottom + 2 }) });
-  }, [open, genislik]);
+    // ilk seçimde üstte seçimler çubuğu açılır, düğme aşağı kayar
+  }, [open, genislik, value]);
+  useEffect(() => onAcik?.(open), [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const down = (e: MouseEvent) => {
@@ -80,7 +85,7 @@ export function MultiSelect({ all, groups, value, onChange, title, etiket, genis
   return (
     <>
       <button ref={btn} type="button" className={`msel ${value.length ? 'on' : ''}`} aria-haspopup="true" aria-expanded={open} title={value.length ? value.map(labelOf).join('\n') : title} onClick={() => (open ? close() : setOpen(true))}>
-        <span>{text}</span>
+        <span>{yazi ?? text}</span>
         <i>▾</i>
       </button>
       {open &&
