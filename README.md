@@ -73,7 +73,7 @@ Her adımı (QRS, veri modeli, app'i verisiz açma, denetim) ayrı ayrı TAMAM y
 npm run build
 node kural-testi.js test            # ortam id'si
 node kural-testi.js test 0          # yalnız doğruluk testleri, hız testi yok
-node kural-testi.js test 10000000 --yalniz P46-P48   # yalnız seçilen hız testleri
+node kural-testi.js test 10000000 --yalniz P46-P50   # yalnız seçilen hız testleri
 node kural-testi.js test 5000000 --test 2   # ikinci test: ilkinde ölçülmeyen kurallar (testler2.json, test-veri2.qvs)
 ```
 
@@ -266,7 +266,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - Seçimden sonra kayıtları bulmak (P45): aynı tabloda yaklaşık 20 ms, 2,5 milyon satırlık bağlı tablodan 115 ms, üç küçük tablo öteden 20 ms. Belirleyici olan tablo sayısı değil, aradaki tablonun büyüklüğü.
 - Bu süreler geniş seçim içindir. Seçim kayıtları binlere indirdiğinde ne olduğunu P46 (ağır hesaplar ve seçimi kaldıran set'ler), P47 (pivotta `Pick`) ve P48 (kayıt bulma) ölçer; henüz çalıştırılmadı.
 
-**Range fonksiyonları, A15 (1.11):**
+**Range, Alt, Coalesce ve benzerleri, A15 (1.11, 1.13):**
 
 - `RangeSum`, `RangeMax`, `RangeOnly` ve öteki Range fonksiyonlarının içindeki hesaplar. Bu fonksiyonlar bütün değerlerini istediği için her hesap çalışır. RangeOnly'de seçilmeyen ağır hesabın da çalıştığı ölçüldü (P34); yalnız filtresi farklı düz toplamlarda belirgin fark görülmedi (P33). Tamamen farklı hesaplarda `RangeSum` ile `+` aynı sürdü (P40). Pivot testleri genel toplam satırını ölçer, ara toplamı ölçmez.
 - **Yalnız filtre değeri farklı** hesaplar (en az 2) tek hesapta birleştirilir. Aynı değer iki toplamda da geçiyorsa birleştirilmez: bugünkü ifade o değeri iki kez sayar.
@@ -278,6 +278,13 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
   - Hesaplar farklı ama toplanabiliyorsa özet tablo taslağı, toplanamıyorsa nedeni.
   - Detaydaki bir hesap toplamda aynı şekilde yoksa ya da yazımı farklıysa bulgu bunu da söyler.
   - Ölçüldü: detaydaki formülleri toplamda birebir yeniden yazmanın ek yükü %4 (P41); yalnız filtreyle ayrılan satırlarda düz toplam 2 kat hızlı (P42). Asıl kazanç, detaydaki `Pick`'i kaldıran model önerisindedir; o kazanç ölçülmedi.
+- **Range'e benzeyenler** (1.13): hepsinin gereksiz hesabı da çalıştırdığı düşünülüyor ama ölçülmedi, bulgu bunu yazar. Ölçecek testler P49 ve P50. Ölçülene kadar önemleri Bilgi, içlerinde Aggr varsa Uyarı.
+  - `Alt`, `Coalesce`: yedek değerleri de hesap olanlar. Aggr yoksa ayardaki sınırdan, Aggr varsa ya da her değer kendi koşuluna bağlıysa 2 hesaptan sonra yazılır. `Alt(Sum(X), 0)` yazılmaz.
+  - `Match`, `MixMatch`, `WildMatch`: karşılaştırılan değerleri hesap olanlar.
+  - Koşulla çarparak seçme: `(v=1)*Sum(A)+(v=2)*Sum(B)`. Qlik'te doğru -1 olduğu için `$(=If(…))` önerisi işareti korur.
+  - `and`/`or`: seçime bakan koşulun yanında Aggr'lı koşul.
+- **Eski `NumSum`, `NumAvg`, `NumCount`, `NumMax`, `NumMin`** Range gibi incelenir (1.13).
+- **Satıra göre hesap seçme** (A7, A14): hesaplardan birinde Aggr varsa Kritik (1.13), çünkü seçilmeyen ağır hesabın da çalıştığı ölçüldü (P04).
 - Yazılmaz: `RangeSum(Above(…))`, toplamın içindeki `Sum(RangeSum(A,B))`, `$(=…)` içinde bir kez hesaplananlar.
 
 ### Seçime bağlı ifadeler modele taşınmaz

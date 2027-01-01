@@ -346,7 +346,7 @@ export interface Limitler {
   ifKademe: number;
   /** A14: kaç kademeden sonra derin sayılır */
   derinIf: number;
-  /** A15: Range içinde kaç hesaptan sonra (birleşebilen ya da koşula bağlı olanlarda 2) */
+  /** A15: Range, Alt, Coalesce, Match içinde kaç hesaptan sonra (birleşebilen ya da koşula bağlı olanlarda 2) */
   rangeHesap: number;
   /** C3: aynı Aggr kaç nesnede olunca bulgu */
   aggrNesne: number;
