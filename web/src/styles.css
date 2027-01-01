@@ -410,3 +410,41 @@ input[type=search] { padding-left: 28px; background: #fff url("data:image/svg+xm
 .arama-not { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: #52606d; }
 .kutu-ad .daralt { min-width: 0; } .kutu-ad .daralt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kutu-ad > .muted { flex: none; }
 .liste-kutusu .msel-head { min-height: 38px; } .liste-kutusu .msel-head > .kucuk:disabled { display: none; }
+
+/* yapı sorgusu */
+.yapi { padding: 8px 14px; border-bottom: 1px solid #dde3ea; background: #fafbfd; }
+.yapi .yk-alan, .yapi .yapi-yardim { max-height: 40vh; overflow: auto; }
+.yapi-ust > button.on { background: #e6eef8; border-color: #2f6db5; color: #1d4f91; }
+.yk-menu .pad { padding: 6px 10px; }
+.yapi-ust { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+.yapi-ust > label { display: flex; align-items: center; gap: 6px; font-weight: 600; padding-top: 5px; }
+.yapi-yaz { position: relative; flex: 1 1 360px; min-width: 0; }
+.yapi-yaz textarea { width: 100%; box-sizing: border-box; display: block; resize: vertical; font: 13px/1.5 Consolas, 'Cascadia Mono', Menlo, monospace; padding: 4px 8px; }
+.yapi-yaz textarea[aria-invalid=true] { border-color: var(--kritik-cizgi); }
+.yapi-oneri { position: absolute; z-index: 20; top: 100%; left: 0; min-width: 300px; max-width: 100%; max-height: 300px; overflow: auto; background: #fff; border: 1px solid #c5ced8; border-radius: 4px; box-shadow: 0 6px 18px rgb(30 45 60 / .18); }
+.yapi-oneri button { display: flex; justify-content: space-between; gap: 16px; width: 100%; border: none; border-radius: 0; background: none; text-align: left; padding: 4px 10px; }
+.yapi-oneri button.on, .yapi-oneri button:hover { background: #e6eef8; }
+.yapi-oneri i { font-style: normal; color: #66727f; font-size: 12px; }
+.yapi-hata { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 6px; color: var(--kritik); }
+.yapi-hata code { color: #1f2933; white-space: pre-wrap; } .yapi-hata mark { background: var(--kritik-bg); outline: 1px solid var(--kritik-cizgi); }
+.yapi-hata.yarim { color: #66727f; }
+.yapi-ornek .deger span { white-space: normal; } .yapi-ornek code { display: block; color: #52606d; }
+.yapi-yardim { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 4px 28px; margin-top: 10px; }
+.yapi-yardim h4 { margin: 0 0 4px; }
+.yapi-yardim dl { margin: 0; } .yapi-yardim dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 10px; padding: 2px 0; } .yapi-yardim dd { margin: 0; } .yapi-yardim dt { overflow-wrap: anywhere; }
+.yk-alan { margin-top: 10px; line-height: 2.3; }
+.yk-ekle { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; line-height: 1.5; }
+.yk-satir { padding: 2px 0; } .yk-satir + .yk-satir { border-top: 1px dashed #dde3ea; }
+.yk-fn, .yk-set, .yk-kosul { font-family: Consolas, 'Cascadia Mono', Menlo, monospace; font-size: 13px; }
+.yk { font-size: 12.5px; line-height: 1.5; font-family: inherit; display: inline-block; padding: 2px 8px; margin: 0 3px; border: 1px solid #9fb3c8; border-radius: 4px; background: #fff; vertical-align: middle; max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yk.fn { font-weight: 600; color: #1d4f91; border-color: #7fa3cf; background: #eef4fb; }
+.yk.her { color: #66727f; border-style: dashed; } .yk.yk-tur { color: #5f3593; }
+.yk.arti { color: #52606d; border-color: transparent; background: none; padding: 2px 5px; } .yk.arti:hover, .yk.arti.on { border-color: #9fb3c8; background: #fff; }
+.yk.sabit { border-style: none; background: #eef1f5; }
+.yk-on, .yk-ek { font: 12px system-ui, sans-serif; color: #52606d; margin: 0 3px; } .yk-ek { background: #eef1f5; border-radius: 3px; padding: 1px 6px; }
+.yk-bag { font: 600 12px system-ui, sans-serif; color: #7d4a00; margin-right: 6px; padding: 2px 8px; }
+.yk-menu .yk-eylem { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-bottom: 1px solid #eef1f5; } .yk-eylem:empty { display: none !important; }
+.yk-menu .deger span.yk-tur { color: #5f3593; }
+.yk-ekler { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 8px; border-bottom: 1px solid #eef1f5; } .yk-ekler input { width: 48px; }
+.arama-satir pre.ifade { cursor: pointer; }
+.yk.ek { font-family: inherit; margin: 0; } .yk.ek svg { margin-right: 5px; vertical-align: -2px; }

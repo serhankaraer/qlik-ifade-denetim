@@ -8,6 +8,8 @@ export { ARAMA_ALANI, ARAMA_ALANLARI, ARAMA_BOLUMLERI } from '../../server/src/i
 export interface IfadeSecimi {
   secim: Record<string, string[]>;
   q: string;
+  /** yapı sorgusu */
+  yapi: string;
 }
 export interface AramaDurumu {
   simdi: IfadeSecimi;
@@ -19,10 +21,10 @@ export interface AramaDurumu {
   son?: { alan: string; deger: string };
   gorunum: AramaGorunumu;
 }
-export const BOS_ARAMA: AramaDurumu = { simdi: { secim: {}, q: '' }, geri: [], ileri: [], gorunum: 'fn' };
+export const BOS_ARAMA: AramaDurumu = { simdi: { secim: {}, q: '', yapi: '' }, geri: [], ileri: [], gorunum: 'fn' };
 const EN_COK = 100;
 
-const duz = (x: IfadeSecimi) => JSON.stringify([Object.entries(x.secim).filter(([, v]) => v.length).sort(([a], [b]) => (a < b ? -1 : 1)), x.q]);
+const duz = (x: IfadeSecimi) => JSON.stringify([Object.entries(x.secim).filter(([, v]) => v.length).sort(([a], [b]) => (a < b ? -1 : 1)), x.q, x.yapi]);
 function adim(d: AramaDurumu, simdi: IfadeSecimi, ek: Partial<AramaDurumu> = {}): AramaDurumu {
   if (duz(simdi) === duz(d.simdi)) return d;
   return { ...d, simdi, geri: [...d.geri, d.simdi].slice(-EN_COK), ileri: [], metin: undefined, son: undefined, ...ek };
@@ -37,6 +39,7 @@ export function degerCevir(d: AramaDurumu, alan: string, deger: string, dislanmi
 }
 /** Art arda yazılanlar tek adımdır */
 export const metinYaz = (d: AramaDurumu, q: string): AramaDurumu => (d.metin ? { ...d, simdi: { ...d.simdi, q }, ileri: [] } : adim(d, { ...d.simdi, q }, { metin: true }));
+export const yapiYaz = (d: AramaDurumu, yapi: string): AramaDurumu => adim(d, { ...d.simdi, yapi });
 export const temizle = (d: AramaDurumu): AramaDurumu => adim(d, BOS_ARAMA.simdi);
 /** Sunucunun kaldırdığı çelişen seçimler ayrı adım sayılmaz */
 export const duzeltildi = (d: AramaDurumu, secim: IfadeSecimi['secim']): AramaDurumu => ({ ...d, simdi: { ...d.simdi, secim }, son: undefined });

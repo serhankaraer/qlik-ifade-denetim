@@ -477,6 +477,8 @@ export interface IfadeAramaIstegi {
   secim: Record<string, string[]>;
   /** ifade metninde geçen yazı */
   q?: string;
+  /** yapı sorgusu; içinde ?? varsa oraya gelen değerler sıklıklarıyla döner */
+  yapi?: string;
   /** değerleri istenen alanlar; ara: listesi kırpılan alanda sunucuda arama */
   alanlar?: string[];
   ara?: Record<string, string>;
@@ -529,4 +531,8 @@ export interface IfadeAramaSonucu {
   eksik: { deger: string; sayi: number }[];
   /** dizini henüz hazır olmayan app sayısı */
   hazirlanan: number;
+  /** yapı sorgusunun süre yetmediği için henüz bakamadığı app sayısı; aynı istek yinelenince sürer */
+  kalan?: number;
+  /** ?? yerine gelen değerler, kalıp olarak yazılmış */
+  delik?: AramaDegeri[];
 }

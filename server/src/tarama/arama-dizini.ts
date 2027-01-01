@@ -1,8 +1,10 @@
 import * as fs from 'fs';
 import { ARAMA_ALANI, ARAMA_ALANLARI, type AramaSeviyesi } from '../ifade/arama-alanlari';
+import { YapiSorgusu, yerUyar } from '../ifade/yapi';
 import { EKSIK_DURUMLAR, type AppKullanimi, type FnSatiri, type IfadeKullanimi, type KosulSatiri } from '../ifade/kullanim';
 import { KURAL } from '../kural/katalog';
 import type { AramaDegeri, AramaSatiri, AramaSayilari, DenetimAyari, IfadeAramaIstegi, IfadeAramaSonucu } from '../tipler';
+import { sadeAd } from '../ifade/kalip';
 import { sonucAnahtari } from './denetim-isi';
 import { kullanimYolu } from './depo';
 
@@ -25,6 +27,10 @@ export interface AramaIsi {
 /** Değer listesinde en çok bu kadar değer gönderilir, gerisi aranarak bulunur */
 const LISTE = 200;
 const SATIR = 100;
+const DELIK = 1000;
+/** Bir istekte yapı sorgusuna ayrılan süre ve saklanan sorgu sayısı */
+const SURE_MS = 1500;
+const SORGU = 8;
 const YOK = '(yok)';
 const SIRA = new Intl.Collator('tr', { numeric: true });
 type Deger = string | number | (string | number)[] | undefined;
@@ -86,7 +92,7 @@ interface Sutun {
 }
 interface Parca {
   anahtar: string;
-  k: Pick<AppKullanimi, 'nesneler'>;
+  k: Pick<AppKullanimi, 'nesneler' | 'baglam'>;
   ifadeler: Omit<IfadeKullanimi, 'f'>[];
   kucukMetin?: string[];
   /** ifade → ilk fonksiyon satırı, fonksiyon → ilk koşul; son eleman toplam */
@@ -99,6 +105,15 @@ interface Parca {
   yerler: Int32Array;
   kyerler: Int32Array;
   s: Record<string, Sutun>;
+  /** yapı sorgusu → uyan satırlar; son sorgular */
+  yapi: Map<string, Yapi>;
+}
+/** uyan: fonksiyon satırı başına 1/0 */
+interface Yapi {
+  uyan: Uint8Array;
+  /** kalıbın ifadedeki yeri, satır başına baş ve son; sonu 0 olan satırda fonksiyonun kendi yeri geçerli */
+  yer: Int32Array;
+  delik: Map<number, string[]>;
 }
 /** Metin → küçük sayı */
 class Sozluk {
@@ -125,6 +140,7 @@ export class AramaDizini {
   private readonly sozluk = new Sozlukler();
   private readonly yazimlar = new Map<number | string, number>();
   private readonly parcalar = new Map<string, Parca>();
+  private readonly sorgular = new Map<string, YapiSorgusu>();
 
   sorgula(is: AramaIsi): IfadeAramaSonucu {
     const gorunen: { a: AramaAppi; p: Parca }[] = [];
@@ -134,7 +150,61 @@ export class AramaDizini {
       if (p) gorunen.push({ a, p });
       else if (a.okundu) hazirlanan++;
     }
-    return { ...new Sorgu(gorunen, this.sozluk, is.istek).sonuc(), hazirlanan };
+    const q = is.istek.yapi?.trim();
+    if (!q) return { ...new Sorgu(gorunen, this.sozluk, is.istek).sonuc(), hazirlanan };
+    const y = this.yapilar(gorunen, q);
+    return { ...new Sorgu(gorunen, this.sozluk, is.istek, y.l).sonuc(), hazirlanan, kalan: y.kalan };
+  }
+
+  /** Yapı sorgusu app app yürür, sonucu saklanır. Süre dolarsa kalan app'ler sonraki istekte tamamlanır */
+  private yapilar(l: { a: AramaAppi; p: Parca }[], q: string): { l: (Yapi | undefined)[]; kalan: number } {
+    const s = sakla(this.sorgular, q, SORGU, () => new YapiSorgusu(q));
+    // gruptaki fonksiyonların sözlükteki sıraları
+    const gruplar = new Map<string[], Set<number>>();
+    const { ad } = this.sozluk.al('birlikte');
+    const sadeler: string[] = [];
+    const grup = (g: string[]) => {
+      let x = gruplar.get(g);
+      if (!x) gruplar.set(g, (x = new Set(ad.flatMap((y, i) => (g.includes((sadeler[i] ??= sadeAd(y))) ? [i] : [])))));
+      return x;
+    };
+    const bitis = Date.now() + SURE_MS;
+    let kalan = 0;
+    const sonuc = l.map(({ a, p }) => {
+      const k = JSON.stringify([q, a.ad, a.stream, a.sahip, a.degistiren]);
+      if (!p.yapi.has(k) && Date.now() > bitis) return kalan++, undefined;
+      return sakla(p.yapi, k, SORGU, () => this.yapiBul(s, a, p, grup));
+    });
+    return { l: sonuc, kalan };
+  }
+  private yapiBul(s: YapiSorgusu, a: AramaAppi, p: Parca, grup: (g: string[]) => Set<number>): Yapi {
+    const delik: Yapi['delik'] = new Map();
+    const boy = p.fnBas[p.ifadeler.length];
+    let [uyan, yerler] = [BOS, BOS_YER];
+    const fn = p.s.birlikte;
+    let app: ReturnType<YapiSorgusu['app']> | undefined;
+    p.ifadeler.forEach((o, i) => {
+      const yer = (alan: string, v: string) => yerUyar(v, alan === 'app' ? [a.ad, a.id] : degerListesi(alan === 'stream' || alan === 'sahip' || alan === 'degistiren' ? APP[alan](a) : IFADE[alan](o as IfadeKullanimi, p.k as AppKullanimi)));
+      const [bas, son] = fn.o ? [fn.o[i], fn.o[i + 1]] : [i, i + 1];
+      const fnVar = (g: string[]) => {
+        const x = grup(g);
+        for (let n = bas; n < son; n++) if (x.has(fn.v[n])) return true;
+        return false;
+      };
+      if (!s.olabilir(yer, fnVar)) return;
+      app ??= s.app(p.k.baglam);
+      const r = app.bul(o, yer);
+      if (!r) return;
+      if (!uyan.length) [uyan, yerler] = [new Uint8Array(boy), new Int32Array(2 * boy)];
+      if (r === 'hepsi') uyan.fill(1, p.fnBas[i], p.fnBas[i + 1]);
+      else for (const [n, y] of r) {
+        const f = p.fnBas[i] + n;
+        uyan[f] = 1;
+        yerler.set([y.bas, y.son], 2 * f);
+        if (y.delik) delik.set(f, y.delik);
+      }
+    });
+    return { uyan, yer: yerler, delik };
   }
 
   /** App yeniden okunana kadar eski hali kullanılır */
@@ -169,11 +239,22 @@ export class AramaDizini {
       return n;
     };
     return {
-      anahtar, k: { nesneler: k.nesneler }, ifadeler: k.ifadeler.map(({ f: _, ...i }) => i), s, fnBas: bas(k.ifadeler, (i) => i.f.length), kBas: bas(f, (x) => say(x.k?.length)),
+      anahtar, yapi: new Map(), k: { nesneler: k.nesneler, baglam: k.baglam }, ifadeler: k.ifadeler.map(({ f: _, ...i }) => i), s, fnBas: bas(k.ifadeler, (i) => i.f.length), kBas: bas(f, (x) => say(x.k?.length)),
       yazim: Int32Array.from(f, (x) => yazim(x.yazim)), kyazim: Int32Array.from(kosul, (x) => yazim(`${x.alan}|${x.op}|${x.deger.join('|')}`)), kDegisken: Uint8Array.from(kosul, (x) => (x.degisken === undefined ? 0 : 1)),
       yerler: Int32Array.from(f.flatMap((x) => [x.bas, x.son])), kyerler: Int32Array.from(kosul.flatMap((x) => [x.bas, x.son])),
     };
   }
+}
+const BOS = new Uint8Array(0);
+const BOS_YER = new Int32Array(0);
+const degerListesi = (d: Deger): string[] => (d === undefined ? [] : (Array.isArray(d) ? d : [d]).map(String));
+/** En çok n sonuç saklanır, en eski kullanılan atılır */
+function sakla<T>(m: Map<string, T>, k: string, n: number, yap: () => T): T {
+  const x = m.get(k) ?? yap();
+  m.delete(k);
+  m.set(k, x);
+  if (m.size > n) m.delete(m.keys().next().value!);
+  return x;
 }
 function sutun<T>(l: T[], al: (x: T) => Deger, soz: Sozluk): Sutun {
   const v: number[] = [];
@@ -258,7 +339,7 @@ class Sorgu {
   private readonly q: string;
   private secim: Record<string, string[]>;
 
-  constructor(private readonly l: { a: AramaAppi; p: Parca }[], private readonly soz: Sozlukler, private readonly x: IfadeAramaIstegi) {
+  constructor(private readonly l: { a: AramaAppi; p: Parca }[], private readonly soz: Sozlukler, private readonly x: IfadeAramaIstegi, private readonly yapi?: (Yapi | undefined)[]) {
     this.alanlar = ARAMA_ALANLARI.map((a, no) => ({ id: a.id, no, seviye: a.seviye, kip: a.kip }));
     this.appDeger = l.map(({ a }) => Int32Array.from(this.alanlar, (y) => (y.seviye === 'app' ? soz.al(y.id).al(APP[y.id](a)) : -1)));
     this.q = (x.q ?? '').trim().toLocaleLowerCase('tr');
@@ -266,7 +347,7 @@ class Sorgu {
     for (const [id, v] of Object.entries(x.secim ?? {})) if (ARAMA_ALANI.has(id) && Array.isArray(v) && v.length) this.secim[id] = v.map(String);
   }
 
-  sonuc(): Omit<IfadeAramaSonucu, 'hazirlanan'> {
+  sonuc(): Omit<IfadeAramaSonucu, 'hazirlanan' | 'kalan'> {
     this.celiskiyiGider();
     const boy = (id: string) => this.soz.al(id).ad.length;
     const { gorunum } = this.x;
@@ -281,10 +362,18 @@ class Sorgu {
     const bas = Math.max(0, Math.floor(Number(this.x.bas) || 0));
     const son = bas + Math.min(1000, Math.max(0, Math.floor(Number(this.x.enCok ?? SATIR) || 0)));
     let n = 0;
-    this.gez({ say, ozet, satir: (p, i, f, k) => (n >= bas && n < son && satirlar.push(this.satir(p, i, f, k)), n++, false) });
+    const delik = new Map<string, number>();
+    this.gez({
+      say, ozet, satir: (p, i, f, k) => {
+        if (n >= bas && n < son) satirlar.push(this.satir(p, i, f, k));
+        n++;
+        for (const x of this.yapi?.[p]?.delik.get(f) ?? []) delik.set(x, (delik.get(x) ?? 0) + 1);
+        return false;
+      },
+    });
     const alanlar: IfadeAramaSonucu['alanlar'] = {};
     for (const [no, s] of say) alanlar[this.alanlar[no].id] = this.liste(this.alanlar[no], s.sayi);
-    return { secim: this.secim, sayilar: ozet.sonuc(), alanlar, satirlar, eksik: this.eksik() };
+    return { secim: this.secim, sayilar: ozet.sonuc(), alanlar, satirlar, eksik: this.eksik(), delik: delik.size ? [...delik].map(([deger, sayi]) => ({ deger, sayi })).sort((a, b) => b.sayi - a.sayi || SIRA.compare(a.deger, b.deger)).slice(0, DELIK) : undefined };
   }
 
   private uygula(secim: Record<string, string[]>) {
@@ -391,6 +480,8 @@ class Sorgu {
         kApp = a.no;
       }
       if (hApp > 1) continue;
+      const yapi = this.yapi && (this.yapi[n]?.uyan ?? BOS);
+      if (yapi && !yapi.length) continue;
       g.ozet?.yeniApp();
       if (this.q) p.kucukMetin ??= p.ifadeler.map((i) => i.metin.toLocaleLowerCase('tr'));
       const uydu = (i: number, f: number, k: number): boolean => {
@@ -415,6 +506,7 @@ class Sorgu {
         if (hata > 1) continue;
         const [hI, kI] = [hata, kim];
         for (let f = p.fnBas[i]; f < p.fnBas[i + 1]; f++) {
+          if (yapi && !yapi[f]) continue;
           let hF = hI;
           let kF = kI;
           for (const a of sFn) if (!uyar(a, p.s[a.id], f)) {
@@ -478,8 +570,11 @@ class Sorgu {
       return s.o ? [...s.v.subarray(s.o[r], s.o[r + 1])].map((v) => this.soz.al(id).ad[v]) : s.v[r] >= 0 ? [tek(id, r)] : [];
     };
     const [y, r] = k >= 0 ? [p.kyerler, k] : [p.yerler, f];
+    const [bas, son] = [y[2 * r], y[2 * r + 1]];
+    const es = k < 0 ? this.yapi?.[n]?.yer : undefined;
+    const kalip = !!es?.[2 * f + 1];
     return {
-      app: { id: a.id, ad: a.ad }, nesne: ns, yer: o.yer, konum: o.konum, metin: o.metin, bas: y[2 * r], son: y[2 * r + 1], durum: o.durum, kural: o.kural, kaynak: tek('kaynak', f), cagiran: o.cagiran, cagiranNesne: o.nesneler?.length, fn: tek('fn', f),
+      app: { id: a.id, ad: a.ad }, nesne: ns, yer: o.yer, konum: o.konum, metin: o.metin, bas: kalip ? es![2 * f] : bas, son: kalip ? es![2 * f + 1] : son, durum: o.durum, kural: o.kural, kaynak: tek('kaynak', f), cagiran: o.cagiran, cagiranNesne: o.nesneler?.length, fn: tek('fn', f),
       nit: cok('nit', f).filter((x) => x !== YOK),
       kosul: k < 0 ? undefined : { alan: tek('kalan', k), op: tek('kop', k), tur: tek('ktur', k), dtur: cok('kdtur', k), deger: cok('kdeger', k) },
     };

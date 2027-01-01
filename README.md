@@ -211,7 +211,36 @@ Neyin nasıl sayıldığı:
 
 Dizin denetimle birlikte diske yazılır (`kullanim/<app>.json`), ilk aramada belleğe alınır ve 30 dakika aranmayınca bırakılır. Üretilmiş 300 app, 52 bin ifade ve 315 bin kullanımda ilk açılış yaklaşık 3 sn, sonraki aramalar 0,1-0,4 sn, açık süzgeç kutularının tamamı 0,7 sn sürdü; bellek yaklaşık 400 MB. Süre kullanım sayısıyla orantılı artar. 1.19'a geçince bütün app'ler diskteki kayıttan bir kez yeniden denetlenir, Qlik'e gidilmez.
 
-`Sum(If(*, *))` gibi kalıpla arama henüz yoktur.
+## Yapı sorgusu (1.20)
+
+Arama ekranındaki **Yapı sorgusu**, iç içe kuruluşları Qlik ifadesi gibi yazılan bir kalıpla bulur: "set içinde `$(=…)`, onun set'inde yine `$(=…)`", "Aggr içinde Aggr", "en az üç kat iç içe If". Süzgeçlerle ve yazı aramasıyla birlikte çalışır, seçimler çubuğunda görünür, geri alınabilir.
+
+![Yapı sorgusu](docs/18-yapi-sorgusu.png)
+
+Aynı sorgu üç yoldan kurulur:
+
+- **Yazarak:** fonksiyon, alan, değişken, tür ve yer adları sıklıklarıyla önerilir (Tab ya da ok tuşları), hatanın yeri gösterilir. *Örnekler* hazır sorguları, *Nasıl yazılır* bütün işleçleri açar.
+- **Kutularla:** her kutu, sorgunun o yerinde gerçekten bulunan seçenekleri kaç kez geçtikleriyle listeler.
+- **Örnekten:** sonuçta bir fonksiyona tıklanınca o parça seçilir, yeniden tıklanınca onu saran fonksiyon. *Benzerini bul* parçanın kuruluşunu sorguya çevirir: alanlar "ne olursa olsun", sabitler türüyle aranır; kutusundan örnekteki haline döndürülebilir.
+
+| Yazım | Anlamı |
+| --- | --- |
+| `*` · `...` | herhangi bir değer · kalan parametreler. `Max(*, *)` tam iki parametrelidir |
+| `>> If(...)` · `>>{2,}` · `>>{1,3}` | burada ya da içinde herhangi bir derinlikte · en az iki, bir ile üç fonksiyon düzeyi içeride |
+| `(Sum\|Avg)(...)` · `[Range*](...)` · `*(...)` · `#toplam(...)` | fonksiyon seçenekleri, yıldızlı ad, herhangi biri, türüne göre |
+| `Match(...){parametre>4}` · `If(...){kat>=3}` | parametre sayısı · aynı fonksiyonun iç içe kaç kat olduğu |
+| `!If(...)` · `(A \| B)` | bu değil · biri ya da öteki |
+| `#sayı` `#metin` `#alan` `#değişken` `#dse` `#koşul` `#işlem` · `#sayı{>5}` | değerin türü · sabitin aralığı |
+| `?x:Sum(...)` … `?x` | iki yerde aynı parça: `If(?x:Sum(...) ~ *, ?x, ...)`; `~` herhangi bir karşılaştırma |
+| `$(=Max(...))` · `$(vKur*)` | açılımın içi · değişken adı |
+| `{<Yil=...>}` · `{<Yil=#kaldır>}` · `{<Yil={#arama}>}` · `{1<...>}` · `!{...}` · `{>> Max(...)}` | set koşulu, seçimi kaldıran, araması olan, bütün veride, set yok, set'in içinde herhangi bir yerde |
+| `VE` `VEYA` `DEĞİL` · `yer:Ölçü app:Satış* kural:B3` | aynı ifade için birleştirme, büyük harfle · yerine göre |
+
+Kurallar: yazılmayan set, `distinct` ve `total` fark etmez. Set'te yazılan koşullar aranır, başkaları da olabilir. Parametre sayısı `...` yoksa tamdır. Büyük küçük harf fark etmez. `*` değer yerinde joker, iki değer arasında çarpmadır. `>>` önde "içinde" demektir; Qlik'in aynı yazımlı bit kaydırma işleci aranamaz.
+
+Sayılan, kalıbın bulunduğu fonksiyondur. Bütünüyle bir değişkenden gelen parça değişkenin tanımında bir kez sayılır. Ayrıştırılamayan ifadede yalnız okunabilen kısma bakılır; `DEĞİL` bu ifadelerde yanılabilir.
+
+Sunucu önce gereken fonksiyonlar geçmeyen ifadeleri eler, kalanı yeniden ayrıştırıp karşılaştırır ve son 8 sorgunun sonucunu saklar. 1,5 saniyede bitmeyen sorguda bulunanlar hemen gösterilir, kalan app'ler arkadan eklenir. Üretilmiş veride ölçülen, sorgu ilk kez sorulduğunda: 300 app ve 63 bin ifadede 1-2 sn (en geniş sorgu 3,5 sn), 800 app ve 167 bin ifadede 2-3,5 sn (en geniş 8 sn); bellek 410 ve 710 MB. Kod: `server/src/ifade/kalip.ts` (yazım), `kalip-esle.ts` (karşılaştırma), `yapi.ts`.
 
 ## Kuralların çalışma biçimi
 

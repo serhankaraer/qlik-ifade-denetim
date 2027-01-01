@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { ifadeAra } from '../api';
-import { alanYaz, ARAMA_ALANI, ARAMA_ALANLARI, ARAMA_BOLUMLERI, aramaDegerleri, degerCevir, duzeltildi, geriAl, ileriAl, kesit, metinYaz, temizle, type AramaDurumu } from '../ifade-arama';
+import { alanYaz, ARAMA_ALANI, ARAMA_ALANLARI, ARAMA_BOLUMLERI, aramaDegerleri, degerCevir, duzeltildi, geriAl, ileriAl, kesit, metinYaz, temizle, yapiYaz, type AramaDurumu } from '../ifade-arama';
 import { nesneAdresi, sayiYaz, secimYazisi } from '../suz';
 import type { AramaSatiri, IfadeAramaSonucu } from '../tipler';
+import { ornekten, saranlar, sorguYaz } from '../yapi';
 import { Ikon } from './Ikon';
 import { Kopyala, Renkli } from './Parcalar';
 import { AlanKutulari, Cubuk, darOku, tirnakli, type Alan } from './SecimCubugu';
+import { YapiSorgusu, type YapiAgaci } from './YapiSorgusu';
 
 const SATIR = 100;
 const DAR = 'qid.aramaDar';
+const KUTULAR = 'qid.yapiKutulari';
 const ACIK = ['fn', 'tur', 'psay', 'nit', 'dis', 'ic', 'alan', 'set', 'kosulsay', 'kalan', 'kop', 'ktur', 'kdtur', 'birlikte', 'haric', 'yer', 'stream', 'app'];
 const ILK_DAR = ARAMA_ALANLARI.map((a) => a.id).filter((x) => !ACIK.includes(x));
 interface Props {
@@ -40,6 +43,9 @@ export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: P
   const hazir = useRef('');
   const anahtar = JSON.stringify([ortam, surum, simdi, gorunum]);
   const [kutuAni, setKutuAni] = useState('');
+  const [agac, setAgac] = useState<YapiAgaci>();
+  const [kutular, setKutularHam] = useState(() => localStorage.getItem(KUTULAR) === '1');
+  const setKutular = (v: boolean) => (setKutularHam(v), localStorage.setItem(KUTULAR, v ? '1' : ''));
 
   useEffect(() => {
     if (hazir.current === anahtar) return;
@@ -56,7 +62,8 @@ export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: P
         setS(r);
         setSatirlar(r.satirlar);
         setDegerler((x) => ({ ...x, ...r.alanlar }));
-        setKutuAni(hazir.current);
+        // kutuların sayıları bütün app'lere bakılınca istenir
+        if (!r.kalan) setKutuAni(hazir.current);
         setBekliyor(false);
       } catch (e) {
         if (n !== no.current) return;
@@ -70,22 +77,23 @@ export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: P
 
   // hazırlanan app'ler bitince sonuç kendiliğinden tamamlanır
   const hazirlanan = s?.hazirlanan ?? 0;
+  const kalan = s?.kalan ?? 0;
   const [sayac, setSayac] = useState(0);
   useEffect(() => {
-    if (!hazirlanan) return;
+    if ((!hazirlanan && !kalan) || hazir.current !== anahtar) return;
     const t = setTimeout(async () => {
       const n = no.current;
       try {
         const r = await ifadeAra({ ortam, gorunum, ...simdi, enCok: SATIR });
-        if (n === no.current) (setS(r), setSatirlar(r.satirlar), setKutuAni((x) => `${x} `));
+        if (n === no.current) (setS(r), setSatirlar(r.satirlar), !r.kalan && setKutuAni((x) => `${kalan ? hazir.current : x} `));
       } catch {
         /* sonraki denemede */
       }
       setSayac((x) => x + 1);
-    }, 5000);
+    }, kalan ? 0 : 5000);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hazirlanan, sayac, anahtar]);
+  }, [hazirlanan, kalan, sayac, s, anahtar]);
 
   // açık kutuların değerleri
   const istenen = [...new Set([...(pencere ? ARAMA_ALANLARI.map((a) => a.id).filter((x) => !dar.includes(x)) : []), ...(acikAlan ? [acikAlan] : [])])].join(',');
@@ -128,13 +136,21 @@ export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: P
       onHata(e);
     }
   };
+  const benzer = (x: AramaSatiri) => {
+    const sorgu = ornekten(x.metin.slice(x.bas, x.son));
+    if (!sorgu) return onHata(new Error('Bu parça tek başına okunamadı, benzeri aranamıyor.'));
+    const metin = sorguYaz(sorgu);
+    setAgac({ metin, sorgu });
+    setKutular(true);
+    setD((y) => yapiYaz(y, metin));
+  };
   const t = s?.sayilar;
   const eksikler = s?.eksik.filter((x) => x.sayi) ?? [];
   const secilenDurum = simdi.secim.durum ?? [];
   return (
     <>
       <Cubuk
-        l={l} yazili={[{ ad: 'İfadede', yazi: tirnakli(simdi.q), kaldir: () => setD((x) => metinYaz({ ...x, metin: undefined }, '')) }]} temizle={() => setD(temizle)} onPencere={setPencere} onAlan={setAcikAlan}
+        l={l} yazili={[{ ad: 'İfadede', yazi: tirnakli(simdi.q), kaldir: () => setD((x) => metinYaz({ ...x, metin: undefined }, '')) }, { ad: 'Yapı', yazi: simdi.yapi, kaldir: () => setD((x) => yapiYaz(x, '')) }]} temizle={() => setD(temizle)} onPencere={setPencere} onAlan={setAcikAlan}
         geri={d.geri.length ? () => setD(geriAl) : undefined} ileri={d.ileri.length ? () => setD(ileriAl) : undefined}
         pencere={<AlanKutulari l={l} bolumler={ARAMA_BOLUMLERI} dar={dar} setDar={(v) => (setDar(v), localStorage.setItem(DAR, JSON.stringify(v)))} bilgi={(id) => { const a = ARAMA_ALANI.get(id)?.aciklama; return a ? { soru: a, icerik: a } : undefined; }} />}
       />
@@ -148,7 +164,9 @@ export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: P
           {t && <span className="arama-sayi" title="Nesne sayısına değişken ve ana öğe üzerinden etkilenenler de girer. Boşluk ve harf farkı ayrı yazım sayılmaz."><b>{sayiYaz(t.kullanim)}</b> {gorunum === 'fn' ? 'kullanım' : 'koşul'}, <b>{sayiYaz(t.ifade)}</b> ifade, <b>{sayiYaz(t.nesne)}</b> nesne, <b>{sayiYaz(t.app)}</b> app, <b>{sayiYaz(t.yazim)}</b> farklı yazım</span>}
           {bekliyor && <span className="muted">{s ? 'Aranıyor…' : 'Arama dizini hazırlanıyor…'}</span>}
           {!!hazirlanan && <span className="muted">{hazirlanan} app'in ifadeleri hazırlanıyor, birazdan eklenir</span>}
+          {!!kalan && <span className="muted">{sayiYaz(kalan)} app'e daha bakılıyor…</span>}
         </div>
+        <YapiSorgusu yapi={simdi.yapi} yaz={(v) => setD((x) => yapiYaz(x, v))} sor={(x) => ifadeAra({ ortam, ...simdi, gorunum: 'fn', ...x })} agac={agac} setAgac={setAgac} kutular={kutular} setKutular={setKutular} />
         {!!eksikler.length && (
           <div className="arama-eksik">
             <Ikon ad="bilgi" boy={14} />Tamamı okunamayan ifadeler sayılara eksik girer:
@@ -157,7 +175,7 @@ export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: P
         )}
         {s && (
             <section className="arama-satirlar" aria-label={gorunum === 'fn' ? 'Kullanımlar' : 'Set koşulları'}>
-              {satirlar.map((x, i) => <Satir key={`${x.app.id}|${x.nesne.id}|${x.konum}|${x.bas}|${i}`} x={x} hubUrl={hubUrl} onNesne={onNesne} />)}
+              {satirlar.map((x, i) => <Satir key={`${x.app.id}|${x.nesne.id}|${x.konum}|${x.bas}|${i}`} x={x} hubUrl={hubUrl} onNesne={onNesne} onBenzer={benzer} />)}
               {!satirlar.length && !bekliyor && <div className="empty">Bu seçimlere uyan {gorunum === 'fn' ? 'kullanım' : 'set koşulu'} yok.</div>}
               {t && t.kullanim > satirlar.length && <button className="daha" onClick={() => void dahasi()}><Ikon ad="asagi" />{sayiYaz(t.kullanim - satirlar.length)} kayıt daha</button>}
             </section>
@@ -167,10 +185,25 @@ export function IfadeArama({ ortam, surum, d, setD, hubUrl, onHata, onNesne }: P
   );
 }
 
-function Satir({ x, hubUrl, onNesne }: { x: AramaSatiri; hubUrl?: string; onNesne: Props['onNesne'] }) {
+function Satir({ x, hubUrl, onNesne, onBenzer }: { onBenzer: (x: AramaSatiri) => void; x: AramaSatiri; hubUrl?: string; onNesne: Props['onNesne'] }) {
   const [acik, setAcik] = useState(false);
+  /** tıklanarak seçilen parça */
+  const [parca, setParca] = useState<[number, number]>();
+  const [bas, son] = parca ?? [x.bas, x.son];
   const k = kesit(x.metin, x.bas, x.son);
-  const g = acik ? x : k;
+  const kay = acik ? 0 : x.bas - k.bas;
+  const g = acik ? { metin: x.metin, bas, son } : { metin: k.metin, bas: Math.max(0, bas - kay), son: Math.min(k.metin.length, son - kay) };
+  const tikla = (e: React.MouseEvent<HTMLPreElement>) => {
+    const s = window.getSelection();
+    if (!s?.anchorNode || !s.isCollapsed || !e.currentTarget.contains(s.anchorNode)) return;
+    const r = document.createRange();
+    r.setStart(e.currentTarget, 0);
+    r.setEnd(s.anchorNode, s.anchorOffset);
+    const l = saranlar(x.metin, r.toString().length + kay);
+    const n = l.findIndex(([b, e]) => b === bas && e === son);
+    // seçili parçaya yeniden tıklanınca onu saran fonksiyona geçilir
+    if (l.length) setParca(l[(n + 1) % l.length]);
+  };
   const k2 = x.kosul;
   return (
     <article className="arama-satir">
@@ -180,12 +213,13 @@ function Satir({ x, hubUrl, onNesne }: { x: AramaSatiri; hubUrl?: string; onNesn
         <span>{x.nesne.baslik || x.nesne.id} <i className="muted">{x.nesne.tip}</i></span>
         <span className="muted">{x.yer}{x.konum && x.konum !== x.nesne.baslik && !x.konum.startsWith(x.yer) ? `: ${x.konum}` : x.konum?.startsWith(x.yer) ? x.konum.slice(x.yer.length) : ''}</span>
         <span className="arama-dugme">
+          {/[(<{]/.test(x.metin.slice(bas, son)) && <button className="kucuk" title="Sarı parçaya benzeyenleri bütün app'lerde bulur; hangi kısımların aynı kalacağı kutularda seçilir. Başka bir parça için önce ifadede ona tıklayın" onClick={() => onBenzer({ ...x, bas, son })}><Ikon ad="ara" boy={13} />Benzerini bul</button>}
           {x.kural && !x.cagiran && <button className="kucuk" title={`Bu nesnenin bulguları: ${x.kural.join(', ')}`} onClick={() => onNesne(x.app.id, x.nesne.id)}><Ikon ad="kural" boy={13} />Bulguları</button>}
           {hubUrl && !x.nesne.grup && <a href={nesneAdresi(hubUrl, x.app.id, x.nesne.id)} target="_blank" rel="noreferrer" title="Yalnız bu nesneyi Qlik'te açar"><Ikon ad="disari" boy={12} />Nesneyi aç</a>}
           <Kopyala metin={x.metin} />
         </span>
       </div>
-      <pre className="ifade"><Renkli metin={g.metin} bas={g.bas} son={g.son} /></pre>
+      <pre className="ifade" title="Bir fonksiyona tıklayınca o parça seçilir, yeniden tıklayınca onu saran" onClick={tikla}><Renkli metin={g.metin} bas={g.bas} son={g.son} /></pre>
       <div className="arama-not small">
         {k.kesik && <button className="kucuk" aria-expanded={acik} onClick={() => setAcik(!acik)}><Ikon ad={acik ? 'hepsiDar' : 'hepsiAc'} boy={13} />{acik ? 'Kısalt' : 'İfadenin tamamı'}</button>}
         {k2 && <span>{[k2.tur, ...k2.dtur].join(', ')}</span>}

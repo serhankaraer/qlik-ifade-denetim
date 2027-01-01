@@ -11,7 +11,7 @@ it('seçim adımları: geri, ileri; sunucunun düzeltmesi ve art arda yazma ayr�
   expect(ileriAl(geriAl(d)).simdi.secim).toEqual({ psay: ['3'] });
   d = metinYaz(metinYaz(d, 'a'), 'ag');
   expect([d.geri.length, d.simdi.q]).toEqual([3, 'ag']);
-  expect(temizle(d).simdi).toEqual({ secim: {}, q: '' });
+  expect(temizle(d).simdi).toEqual({ secim: {}, q: '', yapi: '' });
   expect(temizle(BOS_ARAMA)).toBe(BOS_ARAMA);
   expect(degerCevir(degerCevir(BOS_ARAMA, 'fn', 'Sum', false), 'fn', 'Sum', false).simdi.secim).toEqual({});
 });

@@ -11,6 +11,8 @@ import type { AppConfig } from '../config';
 import { VARSAYILAN_AYAR } from '../kural/denetle';
 import { kanitOku } from '../kural/kanit';
 import { ARAMA_ALANI } from '../ifade/arama-alanlari';
+import { KalipHatasi } from '../ifade/kalip';
+import { YapiSorgusu } from '../ifade/yapi';
 import { KURAL, KURALLAR, SINIF } from '../kural/katalog';
 import { APP_CONFIG, TaramaService, type Gorur } from '../tarama/tarama.service';
 import type { AppOzet, AppYetkisi, IfadeAramaIstegi, Sonuc } from '../tipler';
@@ -263,8 +265,18 @@ function aramaIstegi(b: Record<string, unknown>): IfadeAramaIstegi {
   const metinler = (x: unknown) => (Array.isArray(x) ? x : []).filter((y): y is string => typeof y === 'string').slice(0, 500);
   const son = b.son as { alan?: unknown; deger?: unknown } | undefined;
   const alan = yazi(son?.alan);
+  const yapi = typeof b.yapi === 'string' ? b.yapi.trim() : '';
+  if (yapi) {
+    if (yapi.length > 4000) throw new HttpException({ error: 'Yapı sorgusu çok uzun.' }, HttpStatus.BAD_REQUEST);
+    try {
+      new YapiSorgusu(yapi);
+    } catch (e) {
+      if (!(e instanceof KalipHatasi)) throw e;
+      throw new HttpException({ error: `Yapı sorgusu okunamadı: ${e.message} (${e.konum + 1}. karakter)` }, HttpStatus.BAD_REQUEST);
+    }
+  }
   return {
-    gorunum: b.gorunum === 'kosul' ? 'kosul' : 'fn', secim: Object.fromEntries(alanlar(b.secim).map(([id, v]) => [id, metinler(v)])), q: yazi(b.q), alanlar: metinler(b.alanlar),
+    gorunum: b.gorunum === 'kosul' ? 'kosul' : 'fn', secim: Object.fromEntries(alanlar(b.secim).map(([id, v]) => [id, metinler(v)])), q: yazi(b.q), yapi: yapi || undefined, alanlar: metinler(b.alanlar),
     ara: Object.fromEntries(alanlar(b.ara).map(([id, v]) => [id, yazi(v) ?? ''])), bas: Number(b.bas) || 0, enCok: typeof b.enCok === 'number' ? b.enCok : undefined,
     son: alan && ARAMA_ALANI.has(alan) && typeof son?.deger === 'string' ? { alan, deger: son.deger } : undefined,
   };
