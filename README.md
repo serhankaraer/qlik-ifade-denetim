@@ -1,6 +1,6 @@
 # qlik-ifade-denetim
 
-Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 100 kuralla denetler.
+Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 101 kuralla denetler.
 Her bulguda sorunlu parça, etkisi ve yapılacak iş yazar. Bulgular nesne, kural ve "modele taşınacak iş" bazında listelenir.
 Uygulama yalnız okur; Qlik'te hiçbir şeyi değiştirmez.
 
@@ -244,6 +244,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **H9, H10, H11** değişken açılmadan önceki yazıma bakar. H10 `Match` içinde ve sette yazılmaz: `1,5` orada iki değerlik liste olabilir. `$(#vOran)` önerilmez, testte ondalık virgülü düzeltmedi.
 - **I5:** biçimdeki tırnaklı ya da ters bölülü `%` yalnız yazı sayılır.
 - **I7** yazılan nesnede I1 yazılmaz.
+- **I8** (hesaplama koşulu yok, 1.14): I1 ve I7 yazılmayan, veri hesaplayan her nesnede; grafik, tablo ve KPI. Ağır hesap varsa (Aggr, Kritik hız bulgusu ya da toplam içinde metin birleştirme) I1, I7 ve I8 Kritik olur. Hangi alanların zorunlu olduğu bilinmediği için öneride alan adı yazılmaz, var olan koşulun eksik olup olmadığına bakılmaz. Sayfanın ya da kapsayıcının gösterme koşulu hesaplama koşulu sayılmaz.
 - **J6:** anahtar iki tabloda da tekrar ediyor **ve** bir grafiğin boyutu oradan geliyorsa.
 - **J8:** Qlik en küçük ve en büyük tarihi vermiyor. Adı tarih olan, saat söylemeyen ama etiketi saat taşıdığını gösteren alana bakılır.
 - **J9:** yalnız adı kod ile biten sayısal alan; değer okunmadığı için "kontrol edin" der. Yalnız baştaki sıfırlar için geçerlidir.

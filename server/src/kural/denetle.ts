@@ -2620,16 +2620,28 @@ class Denetim {
     if (!n.hiperkup || n.hesaplamaKosulu) return;
     const tablo = DUZ_TABLO.test(n.tip) || PIVOT.test(n.tip);
     const agir = [...this.bulgular.values()].filter((b) => b.nesneId === n.id && b.onem === 'kritik' && KURAL.get(b.kural)!.tur === 'hiz');
+    const ifadeler = this.ifadeler.filter((i) => i.nesne === n);
+    const aggr = ifadeler.some((i) => i.yer !== 'Hesaplama koşulu' && icerir(i.kok, (x) => fnMi(x, 'aggr')));
+    // ağır hesap: Aggr, Kritik hız bulgusu ya da toplam içinde metin birleştirme (B2)
+    const onem: Onem | undefined = aggr || agir.length || [...this.bulgular.values()].some((b) => b.nesneId === n.id && b.kural === 'B2') ? 'kritik' : undefined;
     const cok = tablo && n.kolon >= this.lim.tabloKolon;
     const enCok = tablo && this.model ? n.boyutlar.flatMap((b) => b.alanlar).map((a) => a.trim().replace(/^\[(.*)\]$/, '$1')).map((ad) => ({ ad, farkli: this.model!.farkli(ad) ?? 0 })).sort((a, b) => b.farkli - a.farkli)[0] : undefined;
     const buyuk = enCok && enCok.farkli >= this.lim.tabloDeger;
     if (tablo && buyuk && n.boyutlar.length >= this.lim.kayitBoyut && !this.kapali.has('I7')) {
-      this.ekle('I7', n.id, undefined, `${n.boyutlar.length} boyutlu liste`, `${n.boyutlar.length} boyut var ve ${enCok.ad} alanında ${say(enCok.farkli)} farklı değer var; her benzersiz satır bellekte kurulur. Hesaplama koşulu yok.`, { kimlik: `i7|${n.id}`, ...this.kosulOnerisi(n, true) });
+      this.ekle('I7', n.id, undefined, `${n.boyutlar.length} boyutlu liste`, `${n.boyutlar.length} boyut var ve ${enCok.ad} alanında ${say(enCok.farkli)} farklı değer var; her benzersiz satır bellekte kurulur. Hesaplama koşulu yok.`, { kimlik: `i7|${n.id}`, onem, ...this.kosulOnerisi(n, true) });
       return; // I1 aynı şeyi söylerdi
     }
-    if (!cok && !buyuk && !agir.length) return;
+    if (!cok && !buyuk && !agir.length) {
+      if (!n.boyutlar.length && !ifadeler.some((i) => icerir(i.kok, toplamMi))) return;
+      this.ekle('I8', n.id, undefined, 'Hesaplama koşulu yok', `Nesnede hesaplama koşulu yok${onem ? ' ve ağır hesap var' : ''}; seçim yapılmadan açılırsa bütün veri hesaplanır.`, {
+        kimlik: `i8|${n.id}`,
+        onem,
+        oneriYok: 'Hangi alanların seçilmesinin zorunlu olduğu app’ten okunamıyor. Zorunlu her alan için GetPossibleCount(Alan)=1 koşulu yaz, birden çoksa and ile bağla. Bazı düzeylerde seçilmeyen alanı koşula koyma, yoksa nesne o düzeyde boş kalır.',
+      });
+      return;
+    }
     const neden = [buyuk && `boyutundaki ${enCok.ad} alanında ${say(enCok.farkli)} farklı değer var ve satırlar tek çekirdekte belirlenir`, cok && `${n.kolon} kolonlu tablo`, agir.length && `${agir.length} kritik hız bulgusu (${[...new Set(agir.map((b) => b.kural))].join(', ')})`].filter(Boolean).join(', ');
-    this.ekle('I1', n.id, undefined, 'Hesaplama koşulu yok', `${neden}; hesaplama koşulu yok, seçim yapılmadan bütün veri hesaplanır.`, { kimlik: `i1|${n.id}`, ...this.kosulOnerisi(n, false) });
+    this.ekle('I1', n.id, undefined, 'Hesaplama koşulu yok', `${neden}; hesaplama koşulu yok, seçim yapılmadan bütün veri hesaplanır.`, { kimlik: `i1|${n.id}`, onem, ...this.kosulOnerisi(n, false) });
   }
 
   /** I6. Alanda hiç boş yoksa ve bütün ölçüler alanın tablosundansa gizlenecek satır da yoktur */
