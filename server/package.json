@@ -1,6 +1,6 @@
 {
   "name": "qid-server",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "private": true,
   "description": "qlik-ifade-denetim backend: app'leri veri yüklemeden okur, ifadeleri denetler, arayüzü sunar (NestJS)",
   "scripts": {

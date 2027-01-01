@@ -1563,6 +1563,219 @@
     }
    },
    "bellek": {}
+  },
+  {
+   "id": "k4",
+   "test": 1,
+   "ad": "Dar seçim ve gereksiz hesap testi",
+   "tarih": "2027-01-01",
+   "engine": "12.2386.21",
+   "satir": 10000000,
+   "not": "Yalnız P46-P50. Sonuç dosyasının ekran fotoğrafından aktarıldı.",
+   "dogruluk": {},
+   "hiz": {
+    "P46": {
+     "Düz toplam, dar seçim": {
+      "ms": 3,
+      "ilk": 3,
+      "enAz": 3,
+      "enCok": 5,
+      "sonuc": 2509725
+     },
+     "Düz toplam, set seçimi kaldırıyor": {
+      "ms": 21,
+      "ilk": 23,
+      "enAz": 20,
+      "enCok": 23,
+      "sonuc": 4999950000
+     },
+     "Metin birleştirme, dar seçim": {
+      "ms": 5,
+      "ilk": 6,
+      "enAz": 4,
+      "enCok": 6,
+      "sonuc": 900
+     },
+     "Metin birleştirme, set seçimi kaldırıyor": {
+      "ms": 5000,
+      "ilk": 5004,
+      "enAz": 4936,
+      "enCok": 5526,
+      "sonuc": 900000
+     },
+     "Aggr, dar seçim": {
+      "ms": 9,
+      "ilk": 9,
+      "enAz": 8,
+      "enCok": 9,
+      "sonuc": 6603.66
+     },
+     "Aggr, set seçimi kaldırıyor": {
+      "ms": 5566,
+      "ilk": 5445,
+      "enAz": 5445,
+      "enCok": 5673,
+      "sonuc": 6999.86
+     },
+     "Aggr, {1}": {
+      "ms": 1611,
+      "ilk": 5444,
+      "enAz": 1524,
+      "enCok": 5444,
+      "sonuc": 6999.86
+     }
+    },
+    "P47": {
+     "Dar seçim": {
+      "ms": 35,
+      "ilk": 38,
+      "enAz": 32,
+      "enCok": 38,
+      "sonuc": 49950,
+      "satir": 3
+     },
+     "Set seçimi kaldırıyor": {
+      "ms": 4591,
+      "ilk": 4618,
+      "enAz": 4520,
+      "enCok": 4645,
+      "sonuc": 49999.5,
+      "satir": 3
+     }
+    },
+    "P48": {
+     "Aynı tablo: seçim + ilk grafik": {
+      "ms": 8,
+      "ilk": 14,
+      "enAz": 7,
+      "enCok": 14,
+      "sonuc": 2534725,
+      "satir": 36
+     },
+     "Aynı tablo: aynı seçimde sonraki grafik": {
+      "ms": 8,
+      "ilk": 8,
+      "enAz": 6,
+      "enCok": 10,
+      "sonuc": 2489725,
+      "satir": 36
+     },
+     "Bağlı büyük tablo: seçim + ilk grafik": {
+      "ms": 33,
+      "ilk": 34,
+      "enAz": 31,
+      "enCok": 34,
+      "sonuc": 2500175,
+      "satir": 36
+     },
+     "Bağlı büyük tablo: aynı seçimde sonraki grafik": {
+      "ms": 7,
+      "ilk": 8,
+      "enAz": 6,
+      "enCok": 8,
+      "sonuc": 2500175,
+      "satir": 36
+     },
+     "Üç tablo öteden: seçim + ilk grafik": {
+      "ms": 26,
+      "ilk": 28,
+      "enAz": 24,
+      "enCok": 28,
+      "sonuc": 3980240,
+      "satir": 36
+     },
+     "Üç tablo öteden: aynı seçimde sonraki grafik": {
+      "ms": 7,
+      "ilk": 9,
+      "enAz": 6,
+      "enCok": 9,
+      "sonuc": 4036160,
+      "satir": 36
+     }
+    },
+    "P49": {
+     "Yalnız hafif": {
+      "ms": 6,
+      "ilk": 17,
+      "enAz": 6,
+      "enCok": 17,
+      "sonuc": 4999950000
+     },
+     "Yalnız ağır": {
+      "ms": 5674,
+      "ilk": 6084,
+      "enAz": 5405,
+      "enCok": 6084,
+      "sonuc": 6999.86
+     },
+     "Alt, hafif yeterli": {
+      "ms": 5484,
+      "ilk": 5879,
+      "enAz": 5357,
+      "enCok": 5879,
+      "sonuc": 4999950000
+     },
+     "Coalesce, hafif yeterli": {
+      "ms": 5471,
+      "ilk": 5568,
+      "enAz": 5371,
+      "enCok": 5568,
+      "sonuc": 4999949999.999999
+     },
+     "Match, ilk değer tutuyor": {
+      "ms": 5529,
+      "ilk": 5748,
+      "enAz": 5438,
+      "enCok": 5748,
+      "sonuc": 1
+     }
+    },
+    "P50": {
+     "Yalnız hafif": {
+      "ms": 6,
+      "ilk": 5,
+      "enAz": 5,
+      "enCok": 10,
+      "sonuc": 4999950000
+     },
+     "Yalnız ağır": {
+      "ms": 5502,
+      "ilk": 5581,
+      "enAz": 5348,
+      "enCok": 5798,
+      "sonuc": 6999.86
+     },
+     "Koşulla çarpma, hafif seçili": {
+      "ms": 5514,
+      "ilk": 5462,
+      "enAz": 5462,
+      "enCok": 5663,
+      "sonuc": 4999950000
+     },
+     "and, ilk koşul yanlış": {
+      "ms": 5512,
+      "ilk": 5512,
+      "enAz": 5329,
+      "enCok": 5756,
+      "sonuc": 0
+     },
+     "or, ilk koşul doğru": {
+      "ms": 5540,
+      "ilk": 5547,
+      "enAz": 5370,
+      "enCok": 5846,
+      "sonuc": 1
+     },
+     "$(=...) ile": {
+      "ms": 7,
+      "ilk": 7,
+      "enAz": 6,
+      "enCok": 8,
+      "sonuc": 4999950000
+     }
+    }
+   },
+   "bellek": {}
   }
  ]
 }

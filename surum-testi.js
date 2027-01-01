@@ -185,7 +185,7 @@ const ROL = {
 const ROL_AD = { h: 'hatali', d: 'dogru', r: 'referans' };
 const rol = (id, k, i, n) => (ROL[`${id}/${k}`] || ROL[id] || '')[i] || (i === 0 ? 'h' : i === n - 1 ? 'd' : 'r');
 /** Başka kuralın testi bu kuralı da dolaylı gösteriyor */
-const EK = { P04: ['A14'], P00: ['C3', 'G2'], T11: ['G3'], P13: ['I1'], T16: ['I6'], T33: ['H10'], P45: ['D7'] };
+const EK = { P04: ['A14'], P00: ['C3', 'G2'], T11: ['G3'], P13: ['I1'], T16: ['I6'], T33: ['H10'], P45: ['D7'], P48: ['D7'] };
 
 /** Örnek tablolar: ifadelerdeki ön ekten bulunur */
 const TABLO = {
