@@ -264,7 +264,10 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - Aggr'sız ölçüde önbellek yalnız nesnenin tamamı aynıysa tuttu: başka boyut, yandaki ölçü ya da sayı biçimi yeniden hesaplattı (P37, P39). Bu yüzden Aggr'sız ifadeyi hız için parçalamak önerilmez.
 - Ortak Aggr, grafiklerin boyutu farklı olsa da önbellekten geldi (P44: 5,4 sn yerine 0,15 sn). Yalnız boşluğu farklı yazılınca baştan hesaplandı. Aggr'sız iki ağır hesabın toplamı, parçaları önceden hesaplanmış olsa da baştan hesaplandı (P43).
 - Seçimden sonra kayıtları bulmak (P45): aynı tabloda yaklaşık 20 ms, 2,5 milyon satırlık bağlı tablodan 115 ms, üç küçük tablo öteden 20 ms. Belirleyici olan tablo sayısı değil, aradaki tablonun büyüklüğü.
-- Bu süreler geniş seçim içindir. Seçim kayıtları binlere indirdiğinde ne olduğunu P46 (ağır hesaplar ve seçimi kaldıran set'ler), P47 (pivotta `Pick`) ve P48 (kayıt bulma) ölçer; henüz çalıştırılmadı.
+- Bu süreler geniş seçim içindir. Seçim 10 milyon kayıttan yaklaşık 5.000'ini bıraktığında ağır hesaplar da ucuzladı, seçimi kaldıran set'ler ise bütün tablonun bedelini ödedi:
+  - Aggr 9 ms, set seçimi kaldırınca 5.566 ms; metin birleştirme 5 ve 5.000 ms; düz toplam 3 ve 21 ms (P46). Pivotta `Pick` 35 ve 4.591 ms (P47).
+  - `{1}` ile yazılan Aggr ilk seçimde 5,4 sn, sonraki seçimlerde yaklaşık 1,5 sn sürdü: sonucun bir kısmı önbellekten geliyor.
+  - Kayıt bulma kısaldı: aynı tabloda ölçülemeyecek kadar kısa, bağlı büyük tablodan yaklaşık 26, üç tablo öteden yaklaşık 19 ms (P48).
 
 **Range, Alt, Coalesce ve benzerleri, A15 (1.11, 1.13):**
 
@@ -278,7 +281,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
   - Hesaplar farklı ama toplanabiliyorsa özet tablo taslağı, toplanamıyorsa nedeni.
   - Detaydaki bir hesap toplamda aynı şekilde yoksa ya da yazımı farklıysa bulgu bunu da söyler.
   - Ölçüldü: detaydaki formülleri toplamda birebir yeniden yazmanın ek yükü %4 (P41); yalnız filtreyle ayrılan satırlarda düz toplam 2 kat hızlı (P42). Asıl kazanç, detaydaki `Pick`'i kaldıran model önerisindedir; o kazanç ölçülmedi.
-- **Range'e benzeyenler** (1.13): hepsinin gereksiz hesabı da çalıştırdığı düşünülüyor ama ölçülmedi, bulgu bunu yazar. Ölçecek testler P49 ve P50. Ölçülene kadar önemleri Bilgi, içlerinde Aggr varsa Uyarı.
+- **Range'e benzeyenler** (1.13): gerekmeyen hesabı da çalıştırdıkları ölçüldü (P49, P50: hafif hesap 6 ms, bu yazımların hepsi yaklaşık 5,5 sn, `$(=…)` ile 7 ms). Önemleri Uyarı, içlerinde Aggr varsa Kritik (1.13.1). `MixMatch` ve `WildMatch` ayrıca ölçülmedi, `Match` gibi sayılır.
   - `Alt`, `Coalesce`: yedek değerleri de hesap olanlar. Aggr yoksa ayardaki sınırdan, Aggr varsa ya da her değer kendi koşuluna bağlıysa 2 hesaptan sonra yazılır. `Alt(Sum(X), 0)` yazılmaz.
   - `Match`, `MixMatch`, `WildMatch`: karşılaştırılan değerleri hesap olanlar.
   - Koşulla çarparak seçme: `(v=1)*Sum(A)+(v=2)*Sum(B)`. Qlik'te doğru -1 olduğu için `$(=If(…))` önerisi işareti korur.

@@ -26,6 +26,15 @@
    "engine": "12.2386.21",
    "satir": 10000000,
    "not": "Yalnız P40-P45. Sonuç dosyasının ekran fotoğrafından aktarıldı."
+  },
+  {
+   "id": "k4",
+   "test": 1,
+   "ad": "Dar seçim ve gereksiz hesap testi",
+   "tarih": "2027-01-01",
+   "engine": "12.2386.21",
+   "satir": 10000000,
+   "not": "Yalnız P46-P50. Sonuç dosyasının ekran fotoğrafından aktarıldı."
   }
  ],
  "kurallar": {
@@ -920,7 +929,7 @@
     "yanlis": "RangeSum(Sum({<Durum={'Açık'}>} Tutar), Sum({<Durum={'Kapalı'}>} Tutar))",
     "dogru": "Sum({<Durum={'Açık','Kapalı'}>} Tutar)"
    },
-   "sonuc": "Tamamen farklı üç hesapta RangeSum, aynı hesapları + ile toplamakla aynı sürdü: RangeSum'ın kendi yükü yok, içindeki bütün hesaplar çalışıyor (P40). Pivotta toplam satırı için detaydaki formülleri aynen yeniden yazmak süreyi yalnız %4 artırdı (P41). Satırlar yalnız filtreyle ayrılınca bu yazım düz toplamdan 2,1 kat uzun sürdü (P42). RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Ara toplam satırı ölçülmedi. Alt, Coalesce, Match, koşulla çarpma ve and/or henüz ölçülmedi (testleri P49 ve P50).",
+   "sonuc": "Tamamen farklı üç hesapta RangeSum, aynı hesapları + ile toplamakla aynı sürdü: RangeSum'ın kendi yükü yok, içindeki bütün hesaplar çalışıyor (P40). Pivotta toplam satırı için detaydaki formülleri aynen yeniden yazmak süreyi yalnız %4 artırdı (P41). Satırlar yalnız filtreyle ayrılınca bu yazım düz toplamdan 2,1 kat uzun sürdü (P42). RangeOnly, koşulu tutmayan ağır hesabı da çalıştırdı; $(=...) ile yazınca süre yüzlerce kat kısaldı (P34). Ara toplam satırı ölçülmedi. Hafif hesap yeterliyken Alt hafif hesabın kendisinden 914 kat, Coalesce 912 kat uzun sürdü; Match, koşulla çarpma, and ve or da ağır hesabın süresi kadar sürdü (P49, P50). $(=...) ile yazınca koşulla çarpma 788 kat hızlandı. MixMatch ve WildMatch ayrıca ölçülmedi.",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -1058,6 +1067,145 @@
        "enAzMs": 24,
        "enCokMs": 24,
        "kat": 2.083
+      }
+     ],
+     "yorum": ""
+    },
+    {
+     "kosu": "k4",
+     "test": "P49",
+     "ad": "Alt, Coalesce ve Match gereksiz hesabı da çalıştırıyor mu",
+     "tur": "hiz",
+     "kosul": "",
+     "satirlar": [
+      {
+       "rol": "referans",
+       "ad": "Yalnız hafif",
+       "ifade": "Sum(B_Tutar)",
+       "sonuc": "4.999.950.000",
+       "ms": 6,
+       "ilkMs": 17,
+       "enAzMs": 6,
+       "enCokMs": 17
+      },
+      {
+       "rol": "referans",
+       "ad": "Yalnız ağır",
+       "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
+       "sonuc": "6.999,86",
+       "ms": 5674,
+       "ilkMs": 6084,
+       "enAzMs": 5405,
+       "enCokMs": 6084,
+       "kat": 0.001057
+      },
+      {
+       "rol": "referans",
+       "ad": "Alt, hafif yeterli",
+       "ifade": "Alt(Sum(B_Tutar), Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)))",
+       "sonuc": "4.999.950.000",
+       "ms": 5484,
+       "ilkMs": 5879,
+       "enAzMs": 5357,
+       "enCokMs": 5879,
+       "kat": 0.001094
+      },
+      {
+       "rol": "referans",
+       "ad": "Coalesce, hafif yeterli",
+       "ifade": "Coalesce(Sum(B_Tutar), Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)))",
+       "sonuc": "4.999.949.999,999999",
+       "ms": 5471,
+       "ilkMs": 5568,
+       "enAzMs": 5371,
+       "enCokMs": 5568,
+       "kat": 0.001097
+      },
+      {
+       "rol": "referans",
+       "ad": "Match, ilk değer tutuyor",
+       "ifade": "Match($(vSecim), 1, Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy)))",
+       "sonuc": "1",
+       "ms": 5529,
+       "ilkMs": 5748,
+       "enAzMs": 5438,
+       "enCokMs": 5748,
+       "kat": 0.001085
+      }
+     ],
+     "yorum": ""
+    },
+    {
+     "kosu": "k4",
+     "test": "P50",
+     "ad": "Koşulla çarpma ve and/or gereksiz hesabı da çalıştırıyor mu",
+     "tur": "hiz",
+     "kosul": "",
+     "satirlar": [
+      {
+       "rol": "referans",
+       "ad": "Yalnız hafif",
+       "ifade": "Sum(B_Tutar)",
+       "sonuc": "4.999.950.000",
+       "ms": 6,
+       "ilkMs": 5,
+       "enAzMs": 5,
+       "enCokMs": 10
+      },
+      {
+       "rol": "referans",
+       "ad": "Yalnız ağır",
+       "ifade": "Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
+       "sonuc": "6.999,86",
+       "ms": 5502,
+       "ilkMs": 5581,
+       "enAzMs": 5348,
+       "enCokMs": 5798,
+       "kat": 0.001091
+      },
+      {
+       "rol": "referans",
+       "ad": "Koşulla çarpma, hafif seçili",
+       "ifade": "-($(vSecim)=1)*Sum(B_Tutar)-($(vSecim)=2)*Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))",
+       "sonuc": "4.999.950.000",
+       "ms": 5514,
+       "ilkMs": 5462,
+       "enAzMs": 5462,
+       "enCokMs": 5663,
+       "kat": 0.001088
+      },
+      {
+       "rol": "referans",
+       "ad": "and, ilk koşul yanlış",
+       "ifade": "If($(vSecim)=2 and Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))>0, 1, 0)",
+       "sonuc": "0",
+       "ms": 5512,
+       "ilkMs": 5512,
+       "enAzMs": 5329,
+       "enCokMs": 5756,
+       "kat": 0.001089
+      },
+      {
+       "rol": "referans",
+       "ad": "or, ilk koşul doğru",
+       "ifade": "If($(vSecim)=1 or Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))>0, 1, 0)",
+       "sonuc": "1",
+       "ms": 5540,
+       "ilkMs": 5547,
+       "enAzMs": 5370,
+       "enCokMs": 5846,
+       "kat": 0.001083
+      },
+      {
+       "rol": "referans",
+       "ad": "$(=...) ile",
+       "ifade": "$(=If(vSecim=1,'Sum(B_Tutar)','Max(Aggr(Sum(B_Tutar), B_MusteriNo, B_YilAy))'))",
+       "sonuc": "4.999.950.000",
+       "ms": 7,
+       "ilkMs": 7,
+       "enAzMs": 6,
+       "enCokMs": 8,
+       "kat": 1
       }
      ],
      "yorum": ""
@@ -2922,7 +3070,7 @@
     "yanlis": "Boyut Siparis tablosundan (2,5 milyon satır), ölçü SiparisDetay tablosundan",
     "dogru": "Script: Kanal alanını ApplyMap ile detay tablosuna getir"
    },
-   "sonuc": "2,5 milyon satırlık tablodan gelen boyut, aynı tablodakinden 14 kat, 5.000 satırlık tablodan gelenden 6,2 kat uzun sürdü. Seçimde de aynısı görüldü: seçim ve ilk grafik, büyük tablodan seçince üç küçük tablo öteden seçmeye göre 3,6 kat uzun sürdü (P45).",
+   "sonuc": "2,5 milyon satırlık tablodan gelen boyut, aynı tablodakinden 14 kat, 5.000 satırlık tablodan gelenden 6,2 kat uzun sürdü. Seçimde de aynısı görüldü: seçim ve ilk grafik, büyük tablodan seçince üç küçük tablo öteden seçmeye göre 3,6 kat uzun sürdü (P45). Seçim kayıtları binlere indirince iki süre de kısaldı, aradaki fark neredeyse kapandı (P48).",
    "veri": "Hız ve bellek, 10.000.000 satırlık örnek hareket tablosunda ölçüldü.",
    "tablolar": [],
    "kanit": [
@@ -3079,6 +3227,99 @@
        "ilkMs": 19,
        "enAzMs": 19,
        "enCokMs": 23,
+       "kat": 1
+      }
+     ],
+     "yorum": ""
+    },
+    {
+     "kosu": "k4",
+     "test": "P48",
+     "ad": "Kayıtları binlere indiren seçimde kayıt bulma süresi",
+     "tur": "hiz",
+     "kosul": "",
+     "satirlar": [
+      {
+       "rol": "referans",
+       "ad": "Aynı tablo: seçim + ilk grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.534.725 (36 satır)",
+       "ms": 8,
+       "ilkMs": 14,
+       "enAzMs": 7,
+       "enCokMs": 14
+      },
+      {
+       "rol": "referans",
+       "ad": "Aynı tablo: aynı seçimde sonraki grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.489.725 (36 satır)",
+       "ms": 8,
+       "ilkMs": 8,
+       "enAzMs": 6,
+       "enCokMs": 10,
+       "kat": 1
+      },
+      {
+       "rol": "referans",
+       "ad": "Bağlı büyük tablo: seçim + ilk grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.500.175 (36 satır)",
+       "ms": 33,
+       "ilkMs": 34,
+       "enAzMs": 31,
+       "enCokMs": 34,
+       "kat": 0.2424
+      },
+      {
+       "rol": "referans",
+       "ad": "Bağlı büyük tablo: aynı seçimde sonraki grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "2.500.175 (36 satır)",
+       "ms": 7,
+       "ilkMs": 8,
+       "enAzMs": 6,
+       "enCokMs": 8,
+       "kat": 1
+      },
+      {
+       "rol": "referans",
+       "ad": "Üç tablo öteden: seçim + ilk grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "3.980.240 (36 satır)",
+       "ms": 26,
+       "ilkMs": 28,
+       "enAzMs": 24,
+       "enCokMs": 28,
+       "kat": 0.3077
+      },
+      {
+       "rol": "referans",
+       "ad": "Üç tablo öteden: aynı seçimde sonraki grafik",
+       "ifade": "Sum(B_Tutar)",
+       "boyutlar": [
+        "B_YilAy"
+       ],
+       "sonuc": "4.036.160 (36 satır)",
+       "ms": 7,
+       "ilkMs": 9,
+       "enAzMs": 6,
+       "enCokMs": 9,
        "kat": 1
       }
      ],
