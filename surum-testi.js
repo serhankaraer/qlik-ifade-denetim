@@ -25,7 +25,7 @@ const bin = (n) => Number(n).toLocaleString('tr-TR');
 const sayi = (x) => (x === null || x === undefined ? 'boş' : typeof x === 'number' ? x.toLocaleString('tr-TR', { maximumFractionDigits: 6 }) : String(x));
 const sure = (x) => (x >= 1000 ? `${(x / 1000).toFixed(1).replace('.', ',')} sn` : `${x} ms`);
 const boyut = (x) => (x === null ? 'bildirilmedi' : x >= 1024 ? `${bin(Math.round(x / 1024))} MB` : `${x} KB`);
-const kurallar = (t) => t.kural.split(',').map((k) => k.trim().replace(/^yeni /, '')).filter((k) => /^[A-J]\d+$/.test(k));
+const kurallar = (t) => t.kural.split(',').map((k) => k.trim().replace(/^yeni /, '')).filter((k) => /^[A-K]\d+$/.test(k));
 
 /* ---------- Karşılaştırma ---------- */
 const esit = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)) : a === b);

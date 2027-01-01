@@ -31,7 +31,7 @@ const olcu = (x: string, v?: Record<string, string>) => bul(nesne('n', { olcu: x
 const boyut = (x: string) => bul(nesne('n', { boyutlar: [{ alanlar: [`=${x}`] }], ifadeler: [{ yer: 'Boyut', metin: `=${x}` }] }));
 const oneri = (x: string, kural: string, v?: Record<string, string>) => olcu(x, v).find((b) => b.kural === kural)?.oneri;
 
-it('katalogda 101 kural var', () => expect(KURALLAR.length).toBe(101));
+it('katalogda 117 kural var', () => expect(KURALLAR.length).toBe(117));
 
 describe('ölçü kuralları', () => {
   it.each<[string, string]>([
