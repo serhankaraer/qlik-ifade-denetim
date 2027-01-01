@@ -113,6 +113,10 @@ describe('pivot toplamı: Dimensionality() ile Range', () => {
     expect(m(x(C))).toHaveLength(1);
     expect(x(B.replace('{<', '{ <')).aciklama).toContain('farklı yazılmış');
     expect(x(B).aciklama).not.toMatch(/farklı yazılmış|aynı şekilde yok/);
+    // birebir aynı hesap: asıl maliyet detaydaki Pick
+    expect(x(B).aciklama).toContain('asıl maliyet');
+    expect(x(B).oneriler!.at(-1)!.uyari).toContain('kazanç küçük olabilir');
+    expect(x(C).aciklama).not.toContain('asıl maliyet');
   });
   describe('ara toplam düzeyleri', () => {
     const R = `RangeSum(${A}, ${B})`;

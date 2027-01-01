@@ -1305,9 +1305,14 @@ class Denetim {
     }
     const birlesen = gruplar.filter((x) => x.g.birlesen.length);
     const uzak = gruplar.map((x) => x.g.uzak).find((x) => x !== 'Rakam aynı kalır.') ?? 'Rakam aynı kalır.';
+    const ham = (x: Dugum) => i.acik.metin.slice(yalin(x).s, yalin(x).e).trim();
+    const hamlar = new Set(hesap.map(ham));
+    // Ölçüldü (P36, P41): aynı ifadede birebir tekrarlanan Aggr yeniden çalışmıyor
+    const detayHam = new Set(satirlar.map((x) => ham(x.x)));
+    const birebir = [...hamlar].every((x) => detayHam.has(x));
     if (birlesen.length && !(kirilim && oneriler.length)) {
       const sonra = gruplar.reduce((a, x) => a + (x.g.birlesen.length ? x.g.gruplar.length : x.t.l.length), 0);
-      oneriler.push({ niyet: 'Model değişmeden', parcalar: [{ metin: this.degistir(d, i, birlesen.map((x) => ({ s: x.t.r.s, e: x.t.r.e, yeni: x.g.yazi }))) }], uyari: `${konum} ${gruplar.reduce((a, x) => a + x.t.l.length, 0)} hesap ${sonra} hesaba iner; detay hesapları yine her satırda çalışır. ${uzak}` });
+      oneriler.push({ niyet: 'Model değişmeden', parcalar: [{ metin: this.degistir(d, i, birlesen.map((x) => ({ s: x.t.r.s, e: x.t.r.e, yeni: x.g.yazi }))) }], uyari: `${konum} ${gruplar.reduce((a, x) => a + x.t.l.length, 0)} hesap ${sonra} hesaba iner; detay hesapları yine her satırda çalışır.${birebir ? ' Bu hesaplar detayda da birebir aynı yazıldığı için kazanç küçük olabilir.' : ''} ${uzak}` });
     }
     // satır adı → filtre değeri eşlemesi modele taşınınca ne Pick ne Dimensionality gerekir; her düzey aynı satırları toplamalı
     const tek = gruplar.every((x) => x.g.gruplar.length === 1) ? gruplar[0].g.gruplar[0] : undefined;
@@ -1344,14 +1349,12 @@ class Denetim {
     const duzeyler = [...new Set(toplamlar.flatMap((t) => [...t.duzey].map((x) => Number(x.split(',')[0]))))].sort((x, y) => x - y);
     const ayniToplam = toplamlar.length > 1 && new Set(toplamlar.map((t) => this.anlam(t.x, i))).size === 1;
     const tekKosul = ayniToplam && !hepsi.ikinci && duzeyler.every((x, n) => x === n) ? ` Aynı toplam ${toplamlar.length} dalda yazılmış; Dimensionality()<${duzeyler.length} koşuluyla tek dal yeter.` : '';
-    const ham = (x: Dugum) => i.acik.metin.slice(yalin(x).s, yalin(x).e).trim();
-    const hamlar = new Set(hesap.map(ham));
     const farkliYazim = sh?.secici && !eksik.length && satirlar.some((x) => !hamlar.has(ham(x.x)));
     this.bulgu('A15', i, d, [
-      `${satir} için ${hesap.length} hesap ${r.ozgunAd} içinde yeniden yazılmış. If ve Pick seçilmeyen hesabı da çalıştırdığı için bunlar detay satırlarında da çalışır.`,
+      `${satir} için ${hesap.length} hesap ${r.ozgunAd} içinde yeniden yazılmış.${birebir ? ' Detaydakilerle birebir aynı olduğu için toplamın ek yükü küçüktür; asıl maliyet, satır adına göre seçen Pick ya da If’in her satırda bütün hesapları çalıştırmasıdır.' : ' If ve Pick seçilmeyen hesabı da çalıştırdığı için bunlar detay satırlarında da çalışır.'}`,
       eksik.length && ` Detaydaki ${eksik.length} hesap toplamda aynı şekilde yok (${kes(this.kaynak(eksik[0].x, i))}); toplam, satırların toplamını tutmayabilir.`,
       tekKosul,
-      farkliYazim && ' Aynı hesaplar detayda ve toplamda farklı yazılmış; ikisini de aynı değişkenden alın ki zamanla birbirinden ayrılmasınlar.',
+      farkliYazim && ' Aynı hesaplar detayda ve toplamda farklı yazılmış; ikisini de aynı değişkenden alın. Birebir aynı yazılan Aggr aynı ifadede ikinci kez hesaplanmaz.',
     ].filter(Boolean).join(''), { onem: aggr ? 'kritik' : undefined, oneriler: oneriler.length ? oneriler : undefined, oneriYok: neden, is });
     return true;
   }
@@ -2473,7 +2476,7 @@ class Denetim {
     }
     for (const l of aggr.values()) {
       const n = new Set(l.map((x) => x.i.nesne.id));
-      // Ölçüldü (P35, P38): birebir aynı yazılan Aggr, başka bir ifadenin içinde de yeniden hesaplanmıyor. Yazım farkı bunu bozar.
+      // Ölçüldü (P35, P38, P44): birebir aynı yazılan Aggr, başka bir ifadenin içinde de yeniden hesaplanmıyor. Yazım farkı bunu bozar.
       const yazim = new Map<string, number>();
       for (const { i, d } of l) yazim.set(this.kaynak(d, i), (yazim.get(this.kaynak(d, i)) ?? 0) + 1);
       const farkli = yazim.size > 1 && new Set(l.map((x) => x.i.anlam)).size > 1;
@@ -2487,7 +2490,7 @@ class Denetim {
                 { ad: 'Değişken vOrtakAggr', metin: ortak },
                 { ad: 'İfadede', metin: this.degistir({ s: 0, e: i.acik.metin.length }, i, [{ s: d.s, e: d.e, yeni: '$(vOrtakAggr)' }]).replace(/^=\s*/, '') },
               ],
-              uyari: 'Rakam değişmez. Değişkeni başına = koymadan tanımlayın ve bu Aggr’ı kullanan bütün nesnelerde kullanın; Aggr’ın dışındaki hesap her nesnede farklı olabilir. Önbellek kazancı aynı seçimde geçerlidir ve boyutsuz nesnede ölçüldü.',
+              uyari: 'Rakam değişmez. Değişkeni başına = koymadan tanımlayın ve bu Aggr’ı kullanan bütün nesnelerde kullanın; Aggr’ın dışındaki hesap her nesnede farklı olabilir. Önbellek kazancı aynı seçimde geçerlidir; grafiklerin boyutu farklı olsa da tutar.',
             }];
       const ek = farkli ? ` ${yazim.size} farklı yazımı var. Yazım birebir aynı olsaydı Qlik ara tabloyu bir kez kurup öteki nesnelerde önbellekten alabilirdi.` : '';
       for (const { i, d } of l) this.bulgu('C3', i, d, `Aynı Aggr ${n.size} nesnede ${farkli ? 'kullanılıyor.' : 'hesaplanıyor.'}${ek}`, { oneriler: oneri(i, d), ilgili: [...n].filter((x) => x !== i.nesne.id), is: { tur: 'Özet tablo', not: 'Hesap seçimden bağımsız: script’te Group By ile özet tablo kur.', alanlar: this.aggrBoyutlari(d), toplam: d } });

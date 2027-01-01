@@ -99,8 +99,10 @@ function karsilastir(referans) {
     const y = oku(SONUC[no]);
     if (!y.bitti) throw new Error(`${no}. test sonuna kadar çalışmamış; karşılaştırılmadı.`);
     const gecmis = referans.kosular.filter((k) => k.test === no);
-    const e = gecmis.at(-1);
-    const eh = gecmis.filter((k) => Object.keys(k.hiz || {}).length).at(-1);
+    // Son tam koşu esastır. Yalnız bazı testlerin çalıştırıldığı koşular, aynı Engine ve satır sayısındaysa ona eklenir
+    const e = gecmis.filter((k) => Object.keys(k.dogruluk).length).at(-1);
+    const tam = gecmis.filter((k) => Object.keys(k.dogruluk).length && Object.keys(k.hiz || {}).length).at(-1);
+    const eh = tam && { ...tam, hiz: Object.assign({}, ...gecmis.filter((k) => k === tam || (!Object.keys(k.dogruluk).length && k.engine === tam.engine && k.satir === tam.satir)).map((k) => k.hiz)) };
     yaz(`${no}. test: önceki Engine ${e.engine} (${e.tarih}), yeni Engine ${y.engine} (${y.tarih})`);
     if (e.engine === y.engine) yaz('   Engine sürümü aynı: fark çıkarsa nedeni sürüm değil, ayar ya da sunucudur.');
     const ekle = (t, tur, fark) => {
@@ -174,7 +176,7 @@ function onayla(referans) {
 /* ---------- Kanıt dosyası (uygulamanın bilgi ekranı okur) ---------- */
 /** Ölçülerin rolü, sırayla: h hatalı ya da yavaş yazım, d doğru yazım, r karşılaştırma için, - bu kuralda gösterme */
 const ROL = {
-  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', P39: 'rrrr', P40: 'rrrrr', P41: 'hr', P43: 'rrr', P44: 'rrrrr', P45: 'rrrrrrr', // davranış ölçümü, hatalı/doğru yazım yok
+  P35: 'rrr', P36: 'rr', P37: 'rrrr', P38: 'rr', P39: 'rrrr', P40: 'rrrrr', P41: 'hr', P43: 'rrr', P44: 'rdddh', P45: 'rrrrrrr', // davranış ölçümü, hatalı/doğru yazım yok
  
   T01: 'hd', T02: 'rh', T04: 'rhd', T05: 'dh', T06: 'hh', T10: 'hhhh', T11: 'dh', T13: 'hdr', T14: 'hdrr', T15b: 'd', T20: 'hr', T22: 'dhrr', T24: 'hdr', T26: 'hdr', T27: 'hdd', T29: 'rh', T31: 'd',
   T34: 'dh', T36: 'rhr', 'T37/A8': 'hd-', 'T37/A9': '--h', T40: 'rhd', T45: 'hrd', T47: 'd', T48: 'hr', T49: 'hdd', T51: 'hdr', T53: 'hdr', T59: 'hhhd', 'T11/G3': 'd-', 'T16/I6': 'r',
@@ -183,7 +185,7 @@ const ROL = {
 const ROL_AD = { h: 'hatali', d: 'dogru', r: 'referans' };
 const rol = (id, k, i, n) => (ROL[`${id}/${k}`] || ROL[id] || '')[i] || (i === 0 ? 'h' : i === n - 1 ? 'd' : 'r');
 /** Başka kuralın testi bu kuralı da dolaylı gösteriyor */
-const EK = { P04: ['A14'], P00: ['C3', 'G2'], T11: ['G3'], P13: ['I1'], T16: ['I6'], T33: ['H10'] };
+const EK = { P04: ['A14'], P00: ['C3', 'G2'], T11: ['G3'], P13: ['I1'], T16: ['I6'], T33: ['H10'], P45: ['D7'] };
 
 /** Örnek tablolar: ifadelerdeki ön ekten bulunur */
 const TABLO = {
@@ -301,7 +303,8 @@ function kanitUret(referans) {
   for (const r of Object.values(cikti.kurallar))
     for (const t of r.kanit) {
       const olcut = /ilk hesaptan/.test(t.yorum) ? 'enCokMs' : 'ms';
-      const temel = t.satirlar.find((s) => s.rol === 'hatali' && s[olcut] != null);
+      // hatalı yazımı olmayan davranış ölçümünde ilk satır esas alınır
+      const temel = t.satirlar.find((s) => s.rol === 'hatali' && s[olcut] != null) ?? (t.tur === 'hiz' && t.satirlar.every((s) => s.rol === 'referans') ? t.satirlar[0] : undefined);
       if (temel) for (const s of t.satirlar) if (s !== temel && s[olcut] != null) s.kat = kat(temel[olcut], s[olcut]) === null ? 1 : Number((temel[olcut] / Math.max(s[olcut], 1)).toPrecision(4));
     }
   fs.writeFileSync(yol('kural-kanit.json'), `${JSON.stringify(cikti, null, 1)}\n`, 'utf8');
