@@ -243,6 +243,7 @@ async function adim(ad, f) {
 "I5": {"olcum": "olculmedi", "aciklama": "Yüzde biçimi değeri zaten 100 ile çarpıp gösterir. İfadede ayrıca *100 varsa sonuç yüz kat büyür.", "yanlis": "Sum(Kar)/Sum(Ciro)*100, biçim 0,0%", "dogru": "Sum(Kar)/Sum(Ciro), biçim 0,0%", "sonuc": "Ölçülmedi: etki ekrandaki biçimdedir, test yalnız ifade sonuçlarına bakıyor."},
 "I6": {"olcum": "olculdu", "aciklama": "\"Boş değerleri göster\" kapalıyken boyut değeri boş olan kayıtlar yalnız satırlardan değil, genel toplamdan da düşer. Aynı ölçü başka grafikte farklı görünür.", "yanlis": "Boyut Sehir, boş değerler gizli", "dogru": "Script'te boş şehre 'Tanımsız' yaz ya da boş değerleri göster", "sonuc": "Boş değer görünürken toplam {T16|toplam}, gizlenince {T17|toplam} çıktı."},
 "I7": {"olcum": "olculdu", "aciklama": "Çok boyutlu ve kayıt düzeyindeki tablo, her benzersiz satırı bellekte kurar. Kullanıcı yalnız ilk 50 satıra baksa da bütün tablo hesaplanır.", "yanlis": "Müşteri, tarih, ürün, durum ve kod boyutlu liste", "dogru": "Hesaplama koşulu ve daha az boyut", "sonuc": "10 milyon satırlık liste, iki boyutlu özetten {P13|5 boyut, kayıt düzeyi/2 boyut} uzun sürdü."},
+"I8": {"olcum": "olculmedi", "aciklama": "Hesaplama koşulu olmayan nesne, seçimler gelmeden açılırsa bütün veri için hesaplanır. Koşul, zorunlu seçimler yapılana kadar hesabı bekletir. Tablo büyükse ya da Kritik hız bulgusu varsa aynı eksik I1 veya I7'de yazılır. Hangi alanın zorunlu olduğu app'ten anlaşılmadığı için alan adı önerilmez; var olan koşulun eksik olup olmadığına da bakılmaz.", "yanlis": "Hesaplama koşulu boş", "dogru": "Hesaplama koşulu: GetPossibleCount(Yil)=1 and GetPossibleCount(Sube)=1", "sonuc": "Ölçülmedi: kazanç, nesnenin seçimden önce açılıp açılmadığına bağlıdır."},
 "J1": {"olcum": "olculdu", "aciklama": "Qlik her alanın farklı değerlerini bir kez saklar. Tarih ile saat aynı alandaysa neredeyse her kayıt ayrı değer olur; ayrı alanlarda ise en çok gün sayısı kadar tarih ve 86.400 saat değeri kalır.", "yanlis": "IslemZamani = 31.12.2026 14:05:12", "dogru": "Script: Floor(IslemZamani) as Tarih ve ayrı bir Saat alanı", "sonuc": "Tek alan {M01|Tek alan}, iki alan toplam {M01|İki alan} yer tuttu."},
 "J2": {"olcum": "olculmedi", "aciklama": "Hiçbir ifadede geçmeyen alan yine bellekte durur ve yüklemeyi uzatır. Silmeden önce mashup, NPrinting ve başka app'lerdeki kullanım denetlenmelidir.", "yanlis": "Modelde duran ama hiç kullanılmayan Aciklama alanı", "dogru": "Alan script'ten çıkarılmış", "sonuc": "Ölçülmedi: kazanç alanın kendi boyutuna eşittir, app'e göre değişir."},
 "J3": {"olcum": "kismen", "aciklama": "Metin anahtarın her farklı değeri bellekte yazıyla saklanır. AutoNumber anahtarı sıra numarasına çevirir; bağ aynı kalır, metin saklanmaz.", "yanlis": "SubeKod & '|' & MusteriNo as Anahtar", "dogru": "AutoNumber(SubeKod & '|' & MusteriNo) as Anahtar", "sonuc": "Metin anahtar {M03|Metin} yer tuttu. AutoNumber alanı için Qlik bayt bildirmedi, kazanç hesaplanamadı."},
@@ -7093,6 +7094,18 @@ async function adim(ad, f) {
     }
    ]
   },
+  "I8": {
+   "olcum": "olculmedi",
+   "aciklama": "Hesaplama koşulu olmayan nesne, seçimler gelmeden açılırsa bütün veri için hesaplanır. Koşul, zorunlu seçimler yapılana kadar hesabı bekletir. Tablo büyükse ya da Kritik hız bulgusu varsa aynı eksik I1 veya I7'de yazılır. Hangi alanın zorunlu olduğu app'ten anlaşılmadığı için alan adı önerilmez; var olan koşulun eksik olup olmadığına da bakılmaz.",
+   "ornek": {
+    "yanlis": "Hesaplama koşulu boş",
+    "dogru": "Hesaplama koşulu: GetPossibleCount(Yil)=1 and GetPossibleCount(Sube)=1"
+   },
+   "sonuc": "Ölçülmedi: kazanç, nesnenin seçimden önce açılıp açılmadığına bağlıdır.",
+   "veri": "",
+   "tablolar": [],
+   "kanit": []
+  },
   "J1": {
    "olcum": "olculdu",
    "aciklama": "Qlik her alanın farklı değerlerini bir kez saklar. Tarih ile saat aynı alandaysa neredeyse her kayıt ayrı değer olur; ayrı alanlarda ise en çok gün sayısı kadar tarih ve 86.400 saat değeri kalır.",
@@ -9853,13 +9866,13 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package-lock.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "qlik-ifade-denetim",
-      "version": "1.13.1",
+      "version": "1.14.0",
       "license": "UNLICENSED",
       "workspaces": [
         "web",
@@ -16681,7 +16694,7 @@ function askHidden(q) {
     },
     "server": {
       "name": "qid-server",
-      "version": "1.13.1",
+      "version": "1.14.0",
       "dependencies": {
         "@nestjs/common": "^11.2.12",
         "@nestjs/core": "^11.2.12",
@@ -16729,7 +16742,7 @@ function askHidden(q) {
     },
     "web": {
       "name": "qid-web",
-      "version": "1.13.1",
+      "version": "1.14.0",
       "dependencies": {
         "react": "^19.3.1",
         "react-dom": "^19.3.1"
@@ -17488,7 +17501,7 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: package.json >>>>>>>>>>
 {
   "name": "qlik-ifade-denetim",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "private": true,
   "description": "Qlik Sense app'lerindeki ifadeleri veri yüklemeden okur, ayrıştırır ve 100 kuralla denetler",
   "license": "UNLICENSED",
@@ -17510,7 +17523,7 @@ function askHidden(q) {
 <<<<<<<<<< BUNDLE FILE: README.md >>>>>>>>>>
 # qlik-ifade-denetim
 
-Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 100 kuralla denetler.
+Qlik Sense (on-prem) app'lerindeki ifadeleri **veri yüklemeden** okur, ayrıştırır ve 101 kuralla denetler.
 Her bulguda sorunlu parça, etkisi ve yapılacak iş yazar. Bulgular nesne, kural ve "modele taşınacak iş" bazında listelenir.
 Uygulama yalnız okur; Qlik'te hiçbir şeyi değiştirmez.
 
@@ -17754,6 +17767,7 @@ Kural listesinde net olmayan yerlerde yapılan seçimler:
 - **H9, H10, H11** değişken açılmadan önceki yazıma bakar. H10 `Match` içinde ve sette yazılmaz: `1,5` orada iki değerlik liste olabilir. `$(#vOran)` önerilmez, testte ondalık virgülü düzeltmedi.
 - **I5:** biçimdeki tırnaklı ya da ters bölülü `%` yalnız yazı sayılır.
 - **I7** yazılan nesnede I1 yazılmaz.
+- **I8** (hesaplama koşulu yok, 1.14): I1 ve I7 yazılmayan, veri hesaplayan her nesnede; grafik, tablo ve KPI. Ağır hesap varsa (Aggr, Kritik hız bulgusu ya da toplam içinde metin birleştirme) I1, I7 ve I8 Kritik olur. Hangi alanların zorunlu olduğu bilinmediği için öneride alan adı yazılmaz, var olan koşulun eksik olup olmadığına bakılmaz. Sayfanın ya da kapsayıcının gösterme koşulu hesaplama koşulu sayılmaz.
 - **J6:** anahtar iki tabloda da tekrar ediyor **ve** bir grafiğin boyutu oradan geliyorsa.
 - **J8:** Qlik en küçük ve en büyük tarihi vermiyor. Adı tarih olan, saat söylemeyen ama etiketi saat taşıdığını gösteren alana bakılır.
 - **J9:** yalnız adı kod ile biten sayısal alan; değer okunmadığı için "kontrol edin" der. Yalnız baştaki sıfırlar için geçerlidir.
@@ -17917,7 +17931,7 @@ QMC > Certificates > Export (Platform-independent PEM, şifresiz) ile alınan `r
 <<<<<<<<<< BUNDLE FILE: server/package.json >>>>>>>>>>
 {
   "name": "qid-server",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "private": true,
   "description": "qlik-ifade-denetim backend: app'leri veri yüklemeden okur, ifadeleri denetler, arayüzü sunar (NestJS)",
   "scripts": {
@@ -22759,16 +22773,28 @@ class Denetim {
     if (!n.hiperkup || n.hesaplamaKosulu) return;
     const tablo = DUZ_TABLO.test(n.tip) || PIVOT.test(n.tip);
     const agir = [...this.bulgular.values()].filter((b) => b.nesneId === n.id && b.onem === 'kritik' && KURAL.get(b.kural)!.tur === 'hiz');
+    const ifadeler = this.ifadeler.filter((i) => i.nesne === n);
+    const aggr = ifadeler.some((i) => i.yer !== 'Hesaplama koşulu' && icerir(i.kok, (x) => fnMi(x, 'aggr')));
+    // ağır hesap: Aggr, Kritik hız bulgusu ya da toplam içinde metin birleştirme (B2)
+    const onem: Onem | undefined = aggr || agir.length || [...this.bulgular.values()].some((b) => b.nesneId === n.id && b.kural === 'B2') ? 'kritik' : undefined;
     const cok = tablo && n.kolon >= this.lim.tabloKolon;
     const enCok = tablo && this.model ? n.boyutlar.flatMap((b) => b.alanlar).map((a) => a.trim().replace(/^\[(.*)\]$/, '$1')).map((ad) => ({ ad, farkli: this.model!.farkli(ad) ?? 0 })).sort((a, b) => b.farkli - a.farkli)[0] : undefined;
     const buyuk = enCok && enCok.farkli >= this.lim.tabloDeger;
     if (tablo && buyuk && n.boyutlar.length >= this.lim.kayitBoyut && !this.kapali.has('I7')) {
-      this.ekle('I7', n.id, undefined, `${n.boyutlar.length} boyutlu liste`, `${n.boyutlar.length} boyut var ve ${enCok.ad} alanında ${say(enCok.farkli)} farklı değer var; her benzersiz satır bellekte kurulur. Hesaplama koşulu yok.`, { kimlik: `i7|${n.id}`, ...this.kosulOnerisi(n, true) });
+      this.ekle('I7', n.id, undefined, `${n.boyutlar.length} boyutlu liste`, `${n.boyutlar.length} boyut var ve ${enCok.ad} alanında ${say(enCok.farkli)} farklı değer var; her benzersiz satır bellekte kurulur. Hesaplama koşulu yok.`, { kimlik: `i7|${n.id}`, onem, ...this.kosulOnerisi(n, true) });
       return; // I1 aynı şeyi söylerdi
     }
-    if (!cok && !buyuk && !agir.length) return;
+    if (!cok && !buyuk && !agir.length) {
+      if (!n.boyutlar.length && !ifadeler.some((i) => icerir(i.kok, toplamMi))) return;
+      this.ekle('I8', n.id, undefined, 'Hesaplama koşulu yok', `Nesnede hesaplama koşulu yok${onem ? ' ve ağır hesap var' : ''}; seçim yapılmadan açılırsa bütün veri hesaplanır.`, {
+        kimlik: `i8|${n.id}`,
+        onem,
+        oneriYok: 'Hangi alanların seçilmesinin zorunlu olduğu app’ten okunamıyor. Zorunlu her alan için GetPossibleCount(Alan)=1 koşulu yaz, birden çoksa and ile bağla. Bazı düzeylerde seçilmeyen alanı koşula koyma, yoksa nesne o düzeyde boş kalır.',
+      });
+      return;
+    }
     const neden = [buyuk && `boyutundaki ${enCok.ad} alanında ${say(enCok.farkli)} farklı değer var ve satırlar tek çekirdekte belirlenir`, cok && `${n.kolon} kolonlu tablo`, agir.length && `${agir.length} kritik hız bulgusu (${[...new Set(agir.map((b) => b.kural))].join(', ')})`].filter(Boolean).join(', ');
-    this.ekle('I1', n.id, undefined, 'Hesaplama koşulu yok', `${neden}; hesaplama koşulu yok, seçim yapılmadan bütün veri hesaplanır.`, { kimlik: `i1|${n.id}`, ...this.kosulOnerisi(n, false) });
+    this.ekle('I1', n.id, undefined, 'Hesaplama koşulu yok', `${neden}; hesaplama koşulu yok, seçim yapılmadan bütün veri hesaplanır.`, { kimlik: `i1|${n.id}`, onem, ...this.kosulOnerisi(n, false) });
   }
 
   /** I6. Alanda hiç boş yoksa ve bütün ölçüler alanın tablosundansa gizlenecek satır da yoktur */
@@ -23421,13 +23447,14 @@ export const KURALLAR: Kural[] = [
   {"id": "H9", "grup": "Doğruluk ve bakım", "ad": "Değişken parantezsiz kullanılmış", "onem": "kritik", "tur": "dogruluk", "ornek": "1000-$(vFark), vFark = Sum(Tutar)-100", "etki": "Değişken metin olarak açılır, işlem yalnız ucundaki terime uygulanır", "aksiyon": "Parantez içine al: 1000-($(vFark)). Kalıcı çözüm: parantezi değişkenin tanımına yaz"},
   {"id": "H10", "grup": "Doğruluk ve bakım", "ad": "Ondalık virgüllü değişken", "onem": "kritik", "tur": "dogruluk", "ornek": "RangeSum(10,$(vOran)), vOran = 0,5", "etki": "0,5 iki ayrı sayı gibi okunur: 10,5 yerine 15 çıkar ya da ifade hata verir", "aksiyon": "$(=Replace(vOran,',','.')) yaz"},
   {"id": "H11", "grup": "Doğruluk ve bakım", "ad": "Değişkene fazla parametre gönderiliyor", "onem": "kritik", "tur": "dogruluk", "ornek": "$(vDurumlu('Açık','Kapalı')), tanımda yalnız $1", "etki": "İkinci değer ayrı parametre sayılıp düşer", "aksiyon": "Her değere ayrı parametre tanımla ya da seti doğrudan yaz"},
-  {"id": "I1", "grup": "Nesne ayarları", "ad": "Hesaplama koşulu olmayan ağır tablo", "onem": "uyari", "tur": "hiz", "ornek": "10 ve üzeri kolonlu ya da boyutunda 100.000 farklı değer olan tablo; Kritik bulgusu olan nesne (sınırlar ayarlanabilir)", "etki": "Seçim yapılmadan bütün veri için hesaplanır", "aksiyon": "Hesaplama koşulu ekle: GetSelectedCount(Sube)=1 or GetPossibleCount(Sube)=1"},
+  {"id": "I1", "grup": "Nesne ayarları", "ad": "Hesaplama koşulu olmayan ağır tablo (ağır hesap varsa Kritik)", "onem": "uyari", "tur": "hiz", "ornek": "10 ve üzeri kolonlu ya da boyutunda 100.000 farklı değer olan tablo; Kritik bulgusu olan nesne (sınırlar ayarlanabilir)", "etki": "Seçim yapılmadan bütün veri için hesaplanır", "aksiyon": "Hesaplama koşulu ekle: GetSelectedCount(Sube)=1 or GetPossibleCount(Sube)=1"},
   {"id": "I2", "grup": "Nesne ayarları", "ad": "Hesaplama ya da gösterme koşulunda toplam (Aggr varsa Kritik)", "onem": "bilgi", "tur": "hiz", "ornek": "Count(distinct MusteriNo)<1000", "etki": "Ağır hesabı önlemesi gereken koşulun kendisi veri üzerinde hesap yapar", "aksiyon": "Seçim fonksiyonu kullan: GetPossibleCount(MusteriNo)<1000"},
   {"id": "I3", "grup": "Nesne ayarları", "ad": "Renk ifadesinde hesap tekrarı", "onem": "uyari", "tur": "hiz", "ornek": "renk If(Sum(X)>0, Green(), Red()), ölçü Sum(X)", "etki": "Renk ifadesi de ayrıca hesaplanır; bir örnekte ölçüler birkaç milisaniye, renk yarım saniyeden uzun sürdü", "aksiyon": "Hazır ölçü kolonunu kullan: If(Column(1)>0, Green(), Red())"},
   {"id": "I4", "grup": "Nesne ayarları", "ad": "Toplanamayan ölçüde toplam türü “Toplam”", "onem": "kritik", "tur": "dogruluk", "ornek": "Count(distinct Musteri), toplam türü: Toplam", "etki": "Aynı müşteri her satırda yeniden sayılır; oranlar üst üste toplanır", "aksiyon": "Toplam türünü “Otomatik” yap"},
   {"id": "I5", "grup": "Nesne ayarları", "ad": "Yüzde biçimli ölçüde ayrıca *100", "onem": "kritik", "tur": "dogruluk", "ornek": "Sum(Kar)/Sum(Ciro)*100, biçim 0,0%", "etki": "%12 yerine %1.200 görünür", "aksiyon": "*100’ü kaldır, biçimi yüzde bırak"},
   {"id": "I6", "grup": "Nesne ayarları", "ad": "Boyutun boş değerleri gizli", "onem": "uyari", "tur": "dogruluk", "ornek": "“Boş değerleri göster” kapalı", "etki": "Karşılığı olmayan tutar görünmez; genel toplam başka grafikle tutmaz", "aksiyon": "Script’te boş değere “Tanımsız” yaz ya da boş değerleri göster"},
-  {"id": "I7", "grup": "Nesne ayarları", "ad": "Kayıt düzeyinde geniş liste", "onem": "uyari", "tur": "hiz", "ornek": "5 ve daha çok boyut, birinde 100.000 farklı değer (sınırlar ayarlanabilir)", "etki": "Her benzersiz satır bellekte kurulur: testte 10 milyon satırlık liste 9,5 sn, iki boyutlu özet 0,03 sn sürdü", "aksiyon": "Hesaplama koşulu koy, boyut sayısını azalt"},
+  {"id": "I7", "grup": "Nesne ayarları", "ad": "Kayıt düzeyinde geniş liste (ağır hesap varsa Kritik)", "onem": "uyari", "tur": "hiz", "ornek": "5 ve daha çok boyut, birinde 100.000 farklı değer (sınırlar ayarlanabilir)", "etki": "Her benzersiz satır bellekte kurulur: testte 10 milyon satırlık liste 9,5 sn, iki boyutlu özet 0,03 sn sürdü", "aksiyon": "Hesaplama koşulu koy, boyut sayısını azalt"},
+  {"id": "I8", "grup": "Nesne ayarları", "ad": "Nesnede hesaplama koşulu yok (ağır hesap varsa Kritik)", "onem": "uyari", "tur": "hiz", "ornek": "Hesaplama koşulu boş bırakılmış grafik, tablo ya da KPI", "etki": "Seçimler gelmeden açılırsa bütün veri için hesaplanır; zorunlu seçimlerin yapıldığını da kimse denetlemez", "aksiyon": "Zorunlu seçimleri koşula yaz: GetPossibleCount(Alan)=1, birden çoksa and ile bağla"},
   {"id": "J1", "grup": "Veri modeli", "ad": "Alan gerektiğinden ayrıntılı", "onem": "uyari", "tur": "hiz", "ornek": "IslemZamani her ifadede Floor(IslemZamani)", "etki": "Alanın her farklı değeri bellekte ayrı yer kaplar; hiç gösterilmeyen ayrıntı belleği büyütür ve çevirme her hesapta yinelenir", "aksiyon": "Alanı script’te kullanıldığı ayrıntıya indir. Saat de gerekiyorsa tarih ve saati ayrı iki alana böl"},
   {"id": "J2", "grup": "Veri modeli", "ad": "Kullanılmayan alan", "onem": "bilgi", "tur": "hiz", "ornek": "hiçbir ifadede, boyutta ve yer iminde geçmeyen alan", "etki": "Kullanılmadığı halde bellekte yer kaplar ve yüklemeyi uzatır", "aksiyon": "Silmeye aday. Önce mashup filtrelerinde, section access’te, NPrinting’de ve başka app’lerde kullanılmadığını doğrula, sonra script’ten çıkar"},
   {"id": "J3", "grup": "Veri modeli", "ad": "AutoNumber yapılmamış anahtar", "onem": "uyari", "tur": "hiz", "ornek": "SubeKod|MusteriNo metin anahtarı", "etki": "Metin anahtarın her farklı değeri bellekte saklanır; AutoNumber ile üretilen sayılar saklanmaz", "aksiyon": "App’in son yüklemesinde anahtarı bütün tablolarda aynı AutoNumber ile üret. AutoNumber değerini QVD’ye yazma: her yüklemede değişebilir"},
@@ -27057,13 +27084,13 @@ const nesne = (id: string, o: Partial<HamNesne> & { olcu?: string; olculer?: [st
 const ic = (nesneler: HamNesne[], degisken: Record<string, string> = {}, model: Model | undefined = MODEL): AppIcerik => ({
   nesneler, degiskenler: Object.entries(degisken).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [], model,
 });
-const bul = (n: HamNesne | HamNesne[], v?: Record<string, string>, ayar?: DenetimAyari) => denetle(ic([n].flat(), v), ayar).bulgular;
+const bul = (n: HamNesne | HamNesne[], v?: Record<string, string>, ayar?: DenetimAyari) => denetle(ic([n].flat(), v), ayar).bulgular.filter((b) => b.kural !== 'I8'); // örnek nesnelerin koşulu yok; I8'in kendi testi var
 const kurallar = (n: HamNesne | HamNesne[], v?: Record<string, string>) => [...new Set(bul(n, v).map((b) => b.kural))].sort();
 const olcu = (x: string, v?: Record<string, string>) => bul(nesne('n', { olcu: x }), v);
 const boyut = (x: string) => bul(nesne('n', { boyutlar: [{ alanlar: [`=${x}`] }], ifadeler: [{ yer: 'Boyut', metin: `=${x}` }] }));
 const oneri = (x: string, kural: string, v?: Record<string, string>) => olcu(x, v).find((b) => b.kural === kural)?.oneri;
 
-it('katalogda 100 kural var', () => expect(KURALLAR.length).toBe(100));
+it('katalogda 101 kural var', () => expect(KURALLAR.length).toBe(101));
 
 describe('ölçü kuralları', () => {
   it.each<[string, string]>([
@@ -27200,9 +27227,21 @@ describe('nesne ve model', () => {
     const k = bul(nesne('n', { hesaplamaKosulu: true, yer: 'Hesaplama koşulu', olcu: 'Count(distinct MusteriNo)<1000' }));
     expect(k.map((x) => [x.kural, x.oneri])).toEqual([['I2', 'GetPossibleCount(MusteriNo)']]);
   });
+  it('I8: koşulu olmayan her nesne; I1 yazılan nesnede çıkmaz, ağır hesapta Kritik', () => {
+    const k = (o: Parameters<typeof nesne>[1], ayar?: DenetimAyari) => denetle(ic([nesne('n', o)]), ayar).bulgular.filter((b) => ['I1', 'I7', 'I8'].includes(b.kural)).map((b) => [b.kural, b.onem]);
+    expect(k({ olcu: 'Sum(X)' })).toEqual([['I8', 'uyari']]);
+    expect(k({ tip: 'kpi', olcu: 'Max(Aggr(Sum(X), Sube))' })).toEqual([['I8', 'kritik']]);
+    expect(k({ olcu: 'Count(distinct Ad&Soyad)' })).toEqual([['I8', 'kritik']]);
+    expect(k({ tip: 'table', kolon: 12, olcu: 'Sum(X)' })).toEqual([['I1', 'uyari']]);
+    expect(k({ tip: 'table', kolon: 12, olcu: 'Max(Aggr(Sum(X), Sube))' })).toEqual([['I1', 'kritik']]);
+    expect(k({ olcu: "Sum(If(Durum='a', X))" })).toEqual([['I1', 'kritik']]);
+    for (const o of [{ olcu: 'Sum(X)', hesaplamaKosulu: true }, { olcu: "'metin'" }, { olcu: 'Sum(X)', hiperkup: false }]) expect(k(o)).toEqual([]);
+    const b = denetle(ic([nesne('n', { boyutlar: [{ alanlar: ['Sube'] }], olcu: 'Sum(X)' })])).bulgular.find((x) => x.kural === 'I8')!;
+    expect([b.oneriler, b.oneriYok?.includes('Sube')]).toEqual([undefined, false]);
+  });
   it('model yoksa modele bağlı kurallar atlanır', () => {
     const s = denetle({ ...ic([nesne('n', { boyutlar: [{ alanlar: ['Urun'] }], olcu: 'Sum(SiparisTutari*Yok)' })]), model: undefined });
-    expect(s.bulgular.map((b) => [b.kural, b.onem])).toEqual([['D1', 'bilgi']]);
+    expect(s.bulgular.map((b) => [b.kural, b.onem])).toEqual([['D1', 'bilgi'], ['I8', 'uyari']]);
   });
 });
 
@@ -27236,7 +27275,7 @@ describe('nesneler arası', () => {
       expect(kurallar(kut)).toEqual([]);
       expect(kurallar(['a', 'b', 'c'].map((i) => n(i, '$(v)', i)), { v: A })).toEqual([]);
       // biri elle yazılmışsa yalnız o
-      expect(denetle({ ...ic([...kut, n('d', A, 'd')]), anaOlculer: [{ id: 'm', ad: 'M', ifade: A }] }).bulgular.map((b) => [b.kural, b.nesneId])).toEqual([['G2', 'd']]);
+      expect(denetle({ ...ic([...kut, n('d', A, 'd')]), anaOlculer: [{ id: 'm', ad: 'M', ifade: A }] }).bulgular.filter((b) => b.kural !== 'I8').map((b) => [b.kural, b.nesneId])).toEqual([['G2', 'd']]);
     });
   });
   it('G3 kalıp', () => expect(kurallar([n('a', "Sum({<Durum={'Açık'}>} X)", 'a'), n('b', "Sum({<Durum={'Kapalı'}>} X)", 'b')])).toEqual(['G3']));
@@ -27406,7 +27445,7 @@ describe('J: model alanları', () => {
     const t = (tip: string, kosul = false) => denetle({ ...ic([nesne('n', { tip, hesaplamaKosulu: kosul, boyutlar: [{ alanlar: ['[Zaman]'] }], olcu: 'Sum(Tutar)' })], {}, M) }).bulgular.map((b) => b.kural);
     expect(t('table')).toEqual(['I1']);
     expect(t('table', true)).toEqual([]);
-    expect(t('barchart')).toEqual([]);
+    expect(t('barchart')).toEqual(['I8']);
   });
 });
 
@@ -29523,7 +29562,7 @@ if (written + skipped === 0) {
 <<<<<<<<<< BUNDLE FILE: web/package.json >>>>>>>>>>
 {
   "name": "qid-web",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "private": true,
   "type": "module",
   "scripts": {

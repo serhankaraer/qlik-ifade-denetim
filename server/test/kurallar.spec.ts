@@ -25,13 +25,13 @@ const nesne = (id: string, o: Partial<HamNesne> & { olcu?: string; olculer?: [st
 const ic = (nesneler: HamNesne[], degisken: Record<string, string> = {}, model: Model | undefined = MODEL): AppIcerik => ({
   nesneler, degiskenler: Object.entries(degisken).map(([ad, tanim]) => ({ ad, tanim })), anaOlculer: [], anaBoyutlar: [], yerImleri: [], model,
 });
-const bul = (n: HamNesne | HamNesne[], v?: Record<string, string>, ayar?: DenetimAyari) => denetle(ic([n].flat(), v), ayar).bulgular;
+const bul = (n: HamNesne | HamNesne[], v?: Record<string, string>, ayar?: DenetimAyari) => denetle(ic([n].flat(), v), ayar).bulgular.filter((b) => b.kural !== 'I8'); // örnek nesnelerin koşulu yok; I8'in kendi testi var
 const kurallar = (n: HamNesne | HamNesne[], v?: Record<string, string>) => [...new Set(bul(n, v).map((b) => b.kural))].sort();
 const olcu = (x: string, v?: Record<string, string>) => bul(nesne('n', { olcu: x }), v);
 const boyut = (x: string) => bul(nesne('n', { boyutlar: [{ alanlar: [`=${x}`] }], ifadeler: [{ yer: 'Boyut', metin: `=${x}` }] }));
 const oneri = (x: string, kural: string, v?: Record<string, string>) => olcu(x, v).find((b) => b.kural === kural)?.oneri;
 
-it('katalogda 100 kural var', () => expect(KURALLAR.length).toBe(100));
+it('katalogda 101 kural var', () => expect(KURALLAR.length).toBe(101));
 
 describe('ölçü kuralları', () => {
   it.each<[string, string]>([
@@ -168,9 +168,21 @@ describe('nesne ve model', () => {
     const k = bul(nesne('n', { hesaplamaKosulu: true, yer: 'Hesaplama koşulu', olcu: 'Count(distinct MusteriNo)<1000' }));
     expect(k.map((x) => [x.kural, x.oneri])).toEqual([['I2', 'GetPossibleCount(MusteriNo)']]);
   });
+  it('I8: koşulu olmayan her nesne; I1 yazılan nesnede çıkmaz, ağır hesapta Kritik', () => {
+    const k = (o: Parameters<typeof nesne>[1], ayar?: DenetimAyari) => denetle(ic([nesne('n', o)]), ayar).bulgular.filter((b) => ['I1', 'I7', 'I8'].includes(b.kural)).map((b) => [b.kural, b.onem]);
+    expect(k({ olcu: 'Sum(X)' })).toEqual([['I8', 'uyari']]);
+    expect(k({ tip: 'kpi', olcu: 'Max(Aggr(Sum(X), Sube))' })).toEqual([['I8', 'kritik']]);
+    expect(k({ olcu: 'Count(distinct Ad&Soyad)' })).toEqual([['I8', 'kritik']]);
+    expect(k({ tip: 'table', kolon: 12, olcu: 'Sum(X)' })).toEqual([['I1', 'uyari']]);
+    expect(k({ tip: 'table', kolon: 12, olcu: 'Max(Aggr(Sum(X), Sube))' })).toEqual([['I1', 'kritik']]);
+    expect(k({ olcu: "Sum(If(Durum='a', X))" })).toEqual([['I1', 'kritik']]);
+    for (const o of [{ olcu: 'Sum(X)', hesaplamaKosulu: true }, { olcu: "'metin'" }, { olcu: 'Sum(X)', hiperkup: false }]) expect(k(o)).toEqual([]);
+    const b = denetle(ic([nesne('n', { boyutlar: [{ alanlar: ['Sube'] }], olcu: 'Sum(X)' })])).bulgular.find((x) => x.kural === 'I8')!;
+    expect([b.oneriler, b.oneriYok?.includes('Sube')]).toEqual([undefined, false]);
+  });
   it('model yoksa modele bağlı kurallar atlanır', () => {
     const s = denetle({ ...ic([nesne('n', { boyutlar: [{ alanlar: ['Urun'] }], olcu: 'Sum(SiparisTutari*Yok)' })]), model: undefined });
-    expect(s.bulgular.map((b) => [b.kural, b.onem])).toEqual([['D1', 'bilgi']]);
+    expect(s.bulgular.map((b) => [b.kural, b.onem])).toEqual([['D1', 'bilgi'], ['I8', 'uyari']]);
   });
 });
 
@@ -204,7 +216,7 @@ describe('nesneler arası', () => {
       expect(kurallar(kut)).toEqual([]);
       expect(kurallar(['a', 'b', 'c'].map((i) => n(i, '$(v)', i)), { v: A })).toEqual([]);
       // biri elle yazılmışsa yalnız o
-      expect(denetle({ ...ic([...kut, n('d', A, 'd')]), anaOlculer: [{ id: 'm', ad: 'M', ifade: A }] }).bulgular.map((b) => [b.kural, b.nesneId])).toEqual([['G2', 'd']]);
+      expect(denetle({ ...ic([...kut, n('d', A, 'd')]), anaOlculer: [{ id: 'm', ad: 'M', ifade: A }] }).bulgular.filter((b) => b.kural !== 'I8').map((b) => [b.kural, b.nesneId])).toEqual([['G2', 'd']]);
     });
   });
   it('G3 kalıp', () => expect(kurallar([n('a', "Sum({<Durum={'Açık'}>} X)", 'a'), n('b', "Sum({<Durum={'Kapalı'}>} X)", 'b')])).toEqual(['G3']));
@@ -374,6 +386,6 @@ describe('J: model alanları', () => {
     const t = (tip: string, kosul = false) => denetle({ ...ic([nesne('n', { tip, hesaplamaKosulu: kosul, boyutlar: [{ alanlar: ['[Zaman]'] }], olcu: 'Sum(Tutar)' })], {}, M) }).bulgular.map((b) => b.kural);
     expect(t('table')).toEqual(['I1']);
     expect(t('table', true)).toEqual([]);
-    expect(t('barchart')).toEqual([]);
+    expect(t('barchart')).toEqual(['I8']);
   });
 });
