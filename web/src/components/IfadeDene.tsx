@@ -5,6 +5,7 @@ import type { AppOzet, Kural, Sonuc } from '../tipler';
 import { kisaAd } from './AppGorunum';
 import { BulguDetay } from './BulguDetay';
 import { Onemli, Renkli, Sayilar } from './Parcalar';
+import { Ikon } from './Ikon';
 
 /** Yapıştırılan ifade app'in değişkenleri ve modeliyle denetlenir; sonuç saklanmaz */
 export function IfadeDene({ ortam, app, kural, onKural, onNesne, onKapat }: { ortam: string; app: AppOzet; kural: Map<string, Kural>; onKural: (id: string) => void; onNesne: (id: string) => void; onKapat: () => void }) {
@@ -48,7 +49,7 @@ export function IfadeDene({ ortam, app, kural, onKural, onNesne, onKapat }: { or
             <h2>İfade dene</h2>
             <span className="muted">{app.ad} · bu app'in değişkenleri, veri modeli ve öteki ifadeleriyle denetlenir. Hesaplanmaz, saklanmaz.</span>
           </div>
-          <button onClick={onKapat}>Kapat</button>
+          <button onClick={onKapat}><Ikon ad="kapat" />Kapat</button>
         </div>
         <div className="dene-giris">
           <textarea
@@ -58,7 +59,7 @@ export function IfadeDene({ ortam, app, kural, onKural, onNesne, onKapat }: { or
           <div className="row">
             <div className="seg">{(['Ölçü', 'Boyut'] as const).map((x) => <button key={x} className={x === yer ? 'on' : ''} aria-pressed={x === yer} onClick={() => setYer(x)}>{x}</button>)}</div>
             <input value={boyut} onChange={(e) => setBoyut(e.target.value)} placeholder={yer === 'Boyut' ? 'Grafiğin öteki boyutları, virgülle (isteğe bağlı)' : 'Grafiğin boyutları, virgülle (isteğe bağlı)'} aria-label="Grafiğin boyutları" title="Boyut yazılırsa ölçü ile boyutun ilişkisine bakan kurallar da çalışır" />
-            <button className="primary" disabled={mesgul || !ifade.trim()} onClick={denetle} title="Ctrl+Enter">{mesgul ? 'Denetleniyor…' : 'Denetle'}</button>
+            <button className="primary" disabled={mesgul || !ifade.trim()} onClick={denetle} title="Ctrl+Enter"><Ikon ad="dene" />{mesgul ? 'Denetleniyor…' : 'Denetle'}</button>
           </div>
           {hata && <p className="red">{hata}</p>}
           {s?.modelHata && <p className="muted small">Bu app'in veri modeli okunamadı; alan adları ve modele bakan kurallar denetlenmedi.</p>}

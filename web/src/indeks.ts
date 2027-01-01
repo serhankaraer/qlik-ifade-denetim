@@ -1,4 +1,4 @@
-import { APP_ALANLARI, appUyan, kucuk, ONEMLER, sifir, SINIF_ALANLARI, suzgecVar, TR, type AppAlani, type AppSuzgeci, type OnemSayisi, type SinifAlani, type Suzgec } from './suz';
+import { APP_ALANLARI, appSirala, appUyan, BOS_SUZGEC, kucuk, ONEMLER, sifir, SINIF_ALANLARI, suzgecVar, TR, type AppAlani, type AppSuzgeci, type OnemSayisi, type SinifAlani, type Suzgec } from './suz';
 import type { AppOzet, AramaDizini, AramaNesnesi, Kural } from './tipler';
 
 /**
@@ -194,14 +194,45 @@ export function dizinKurallari(l: AramaSatiri[], f: Suzgec, kural: Map<string, K
     }
   return [...m.values()].map(({ sonApp: _, sonNesne: __, ...g }) => g).sort((a, b) => ONEMLER.reduce((t, o) => t || b.sayi[o] - a.sayi[o], 0));
 }
-export function dizinAppleri(l: AramaSatiri[]): Map<string, { nesne: number; hemen: number; sayi: OnemSayisi }> {
-  const m = new Map<string, { nesne: number; hemen: number; sayi: OnemSayisi }>();
+export interface AppSayisi {
+  nesne: number;
+  hemen: number;
+  bekleyen: number;
+  sayi: OnemSayisi;
+}
+export function dizinAppleri(l: AramaSatiri[]): Map<string, AppSayisi> {
+  const m = new Map<string, AppSayisi>();
   for (const r of l) {
     let g = m.get(r.app.id);
-    if (!g) m.set(r.app.id, (g = { nesne: 0, hemen: 0, sayi: sifir() }));
+    if (!g) m.set(r.app.id, (g = { nesne: 0, hemen: 0, bekleyen: 0, sayi: sifir() }));
     g.nesne++;
+    for (const b of r.b) g.bekleyen += b[3];
     g.hemen += r.hemen;
     for (const o of ONEMLER) g.sayi[o] += r.sayi[o];
   }
   return m;
+}
+
+/**
+ * App listesine uygulanabilen süzgeç. Açık app'in arama kutusu ifade metninde de arar; dizinde ifade metni yoktur, bu yüzden
+ * öbür app'lere uygulanmaz. Onaylı bilinçliler dizinin sayılarına zaten girmez.
+ */
+export const listeSuzgeci = (f: Suzgec, appAcik: boolean): Suzgec => ({ ...f, q: appAcik ? '' : f.q, onayliHaric: BOS_SUZGEC.onayliHaric });
+
+export interface SuzulmusListe {
+  /** süzgece uyan app'ler, sayıları süzgece göre */
+  appler: AppOzet[];
+  /** uyan nesneler */
+  satirlar: AramaSatiri[];
+  say: Map<string, AppSayisi>;
+}
+/** Sol listenin ve "Tüm app'ler" ekranının ortak listesi. Dizin gelene kadar app özetindeki sayılar kullanılır */
+export function listeSuz(d: AramaDizini | undefined, tumu: AppOzet[], suz: AppSuzgeci, f: Suzgec, kural: Map<string, Kural>): SuzulmusListe {
+  const uyan = appUyan(tumu, suz);
+  if (!d) return { appler: appSirala(uyan, suz.sira), satirlar: [], say: new Map() };
+  const satirlar = dizinSuz(d, uyan, f, kural);
+  const say = dizinAppleri(satirlar);
+  if (!suzgecVar(f)) return { appler: appSirala(uyan, suz.sira), satirlar, say };
+  const appler = uyan.flatMap((a) => { const x = say.get(a.id); return x ? [{ ...a, sayilar: { ...x.sayi, bekleyen: x.bekleyen, bilincli: a.sayilar?.bilincli ?? 0 } }] : []; });
+  return { appler: appSirala(appler, suz.sira), satirlar, say };
 }

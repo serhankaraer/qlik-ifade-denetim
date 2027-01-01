@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DURUM_AD, type Deger } from '../secim';
 import { kucuk, sayiYaz } from '../suz';
+import { Ikon } from './Ikon';
 
 /** Bundan çok değeri olan listenin üstünde arama kutusu çıkar */
 const ARAMA_ESIGI = 10;
@@ -54,13 +55,13 @@ export const Degerler = ({ l, sec }: { l: Deger[]; sec: (v: string) => void }) =
   l.map((d) => (
     <button key={d.deger} type="button" role="checkbox" aria-checked={d.durum === 'secili'} className={`deger ${d.durum} ${d.uymuyor ? 'uymuyor' : ''}`} title={`${d.ad} (${DURUM_AD[d.durum]}${d.durum === 'secili' && d.uymuyor ? ', öbür süzgeçlere uymuyor' : ''})`} onClick={() => sec(d.deger)}>
       <span>{d.ad}</span>
-      {d.durum === 'secili' && <b>✓</b>}
+      {d.durum === 'secili' && <Ikon ad="tamam" boy={14} />}
       {d.sayi !== undefined && <i>{sayiYaz(d.sayi)}</i>}
     </button>
   ));
 
 /** Alanın bütün değerleri: arama, temizle, liste */
-export function DegerListesi({ l, sec, temizle, baslik }: { l: Deger[]; sec: (v: string) => void; temizle: () => void; /** pencerede alanın adı */ baslik?: React.ReactNode }) {
+export function DegerListesi({ l, sec, temizle, baslik, dar }: { /** yalnız başlık görünür */ dar?: boolean; l: Deger[]; sec: (v: string) => void; temizle: () => void; /** pencerede alanın adı */ baslik?: React.ReactNode }) {
   const [q, setQ] = useState('');
   // imleç listedeyken sıra değişmez: tıklanan değer altından kaçmasın. Renkler hemen, sıra imleç çıkınca değişir
   const icinde = useRef(false);
@@ -75,13 +76,13 @@ export function DegerListesi({ l, sec, temizle, baslik }: { l: Deger[]; sec: (v:
     <>
       <div className="msel-head">
         {baslik ?? (ara || <span className="muted small">{secili ? `${secili} seçili` : `${l.length} değer`}</span>)}
-        <button type="button" className="link small" disabled={!secili} onClick={temizle}>temizle</button>
+        <button type="button" className="kucuk" disabled={!secili} title="Bu alanın seçimini temizle" onClick={temizle}><Ikon ad="temizle" boy={13} />Temizle</button>
       </div>
-      {baslik && ara && <div className="msel-head">{ara}</div>}
-      <div className="msel-list" onPointerEnter={() => (icinde.current = true)} onPointerLeave={() => ((icinde.current = false), yenile((x) => x + 1))}>
+      {!dar && baslik && ara && <div className="msel-head">{ara}</div>}
+      {!dar && <div className={`msel-list ${baslik && ara ? 'sabit' : ''}`} onPointerEnter={() => (icinde.current = true)} onPointerLeave={() => ((icinde.current = false), yenile((x) => x + 1))}>
         <Degerler l={uyan} sec={sec} />
         {!uyan.length && <div className="muted small pad">Değer yok</div>}
-      </div>
+      </div>}
     </>
   );
 }
@@ -94,7 +95,7 @@ export function DegerKutusu({ ad, yazi, genislik = EN_AZ, onAcik, ...liste }: { 
     <>
       <button ref={btn} type="button" className="msel" aria-haspopup="true" aria-expanded={open} title={liste.l.filter((d) => d.durum === 'secili').map((d) => d.ad).join('\n')} onClick={() => setOpen(!open)}>
         <span>{yazi}</span>
-        <i>▾</i>
+        <i><Ikon ad="asagi" boy={13} /></i>
       </button>
       {open && createPortal(<div ref={pop} className="msel-pop" style={pos} role="group" aria-label={ad}><DegerListesi {...liste} /></div>, document.body)}
     </>

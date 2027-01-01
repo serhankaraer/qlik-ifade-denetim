@@ -114,6 +114,8 @@ export function say(l: Bulgu[]): OnemSayisi {
   for (const b of l) if (!onayli(b)) s[b.onem]++;
   return s;
 }
+/** Satır ve başlıkların zemin rengi: içindeki en ağır önem */
+export const tonu = (s?: OnemSayisi) => { const o = s && ONEMLER.find((x) => s[x]); return o ? `t-${o}` : ''; };
 /** Dinamik ifade hata değildir, toplama girmez */
 export const toplam = (s: OnemSayisi) => ONEMLER.reduce((t, o) => t + (o === 'dinamik' ? 0 : s[o] ?? 0), 0);
 const sira = (a: OnemSayisi, b: OnemSayisi) => ONEMLER.reduce((t, o) => t || (b[o] ?? 0) - (a[o] ?? 0), 0);
@@ -318,14 +320,15 @@ export function appUyan(l: AppOzet[], f: AppSuzgeci): AppOzet[] {
   const k = kelime(f.q);
   return l.filter((a) => uyar(a, f, k));
 }
-export function appSuz(l: AppOzet[], f: AppSuzgeci): AppOzet[] {
-  return appUyan(l, f).sort((a, b) =>
-      f.sira === 'ad' ? a.ad.localeCompare(b.ad, 'tr')
-      : f.sira === 'yukleme' ? (b.sonYukleme ?? '').localeCompare(a.sonYukleme ?? '')
-      : f.sira === 'toplam' && a.sayilar && b.sayilar && toplam(a.sayilar) !== toplam(b.sayilar) ? toplam(b.sayilar) - toplam(a.sayilar)
-      : (b.sayilar?.kritik ?? -1) - (a.sayilar?.kritik ?? -1) || (b.sayilar?.uyari ?? -1) - (a.sayilar?.uyari ?? -1) || a.ad.localeCompare(b.ad, 'tr'),
-    );
+export function appSirala(l: AppOzet[], sira: AppSira): AppOzet[] {
+  return [...l].sort((a, b) =>
+    sira === 'ad' ? a.ad.localeCompare(b.ad, 'tr')
+    : sira === 'yukleme' ? (b.sonYukleme ?? '').localeCompare(a.sonYukleme ?? '')
+    : sira === 'toplam' && a.sayilar && b.sayilar && toplam(a.sayilar) !== toplam(b.sayilar) ? toplam(b.sayilar) - toplam(a.sayilar)
+    : (b.sayilar?.kritik ?? -1) - (a.sayilar?.kritik ?? -1) || (b.sayilar?.uyari ?? -1) - (a.sayilar?.uyari ?? -1) || a.ad.localeCompare(b.ad, 'tr'),
+  );
 }
+export const appSuz = (l: AppOzet[], f: AppSuzgeci): AppOzet[] => appSirala(appUyan(l, f), f.sira);
 export const appSuzgeciVar = (f: AppSuzgeci) => !!f.q.trim() || APP_ALANLARI.some((k) => f[k].length);
 
 export const zaman = (x?: string) => (x ? new Date(x).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');

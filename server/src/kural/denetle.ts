@@ -179,9 +179,9 @@ class Denetim {
   }
 
   calistir(): DenetimCiktisi {
-    const nesneler = [...this.ic.nesneler];
+    const nesneler = this.ic.nesneler.map((n) => this.degiskenliBoyutlar(n));
     for (const n of nesneler) this.nesne(n);
-    const ek = [...this.kullanilmayanAnaOgeler(nesneler), ...this.degiskenNesneleri(), ...this.yerImiNesneleri()];
+    const ek = [...this.kullanilmayanAnaOgeler(nesneler).map((n) => this.degiskenliBoyutlar(n)), ...this.degiskenNesneleri(), ...this.yerImiNesneleri()];
     for (const n of ek) this.nesne(n);
     nesneler.push(...ek);
     this.nesnelerArasi();
@@ -192,6 +192,7 @@ class Denetim {
     const ozetle = (n: HamNesne): NesneOzet => ({
       id: n.id, tip: n.tip, baslik: this.duzBaslik(n.baslik), sayfaId: n.sayfaId, sayfa: n.sayfa, anaNesne: n.anaNesne, grup: n.grup,
       boyutlar: n.boyutlar.map((b) => b.etiket || b.alanlar.join(' / ')),
+      boyutTanim: this.boyutTanimlari(n),
       ifadeSayisi: ifSay.get(n.id) ?? 0,
       ozellik: n.boyutlar.length || n.hiperkup ? { Boyutlar: n.boyutlar.flatMap((b) => b.alanlar).join(', '), 'Ölçü sayısı': String(n.ifadeler.filter((i) => i.yer === 'Ölçü').length) } : undefined,
     });
@@ -205,6 +206,24 @@ class Denetim {
       cozulemeyen: this.cozulemeyen,
       degiskenTanimlari: this.degiskenTanimlari,
     };
+  }
+
+  /** = ile başlamayan ama değişken içeren boyut ($(vBoyut), [$(vAlan)]) da ifade olarak okunur; değişken açılınca alan adı ya da hesap çıkar */
+  private degiskenliBoyutlar(n: HamNesne): HamNesne {
+    const l = n.boyutlar.flatMap((b, x) => b.alanlar.filter((a) => a.includes('$(') && !a.trimStart().startsWith('=')).map((a) => ({ yer: 'Boyut' as const, metin: a, konum: n.grup ? undefined : `Boyut ${x + 1}: ${b.etiket ?? a}`, etiket: b.etiket, kutuphane: b.kutuphane })));
+    return l.length ? { ...n, ifadeler: [...n.ifadeler, ...l] } : n;
+  }
+  /** Değişken içeren boyutların yazımı; ekranda katman katman açılır */
+  private boyutTanimlari(n: HamNesne): NesneOzet['boyutTanim'] {
+    const l = n.boyutlar.flatMap((b) => b.alanlar.filter((a) => a.includes('$(')).map((a) => ({ ad: b.etiket || a, tanim: a })));
+    l.forEach((x) => this.tanimTopla(x.tanim));
+    return l.length ? l : undefined;
+  }
+  /** Ekranın metni açabilmesi için kullandığı değişkenlerin tanımları */
+  private tanimTopla(metin: string): string[][] {
+    const ad = metin.includes('$(') ? katmanlar(metin, this.tanimlar).ad : [];
+    for (const v of ad.flat()) this.degiskenTanimlari[v] = this.tanimlar.get(v)!;
+    return ad;
   }
 
   /**
@@ -234,8 +253,10 @@ class Denetim {
     for (const b of this.ic.anaBoyutlar) b.alanlar.forEach((a) => tanimda(`boyut:${b.id}`, a));
 
     const m = new Map(ozetler.map((n) => [n.id, n]));
-    const oge = (id: string, o: Pick<NesneOzet, 'tip' | 'baslik' | 'sayfa' | 'grup'>, ek: Partial<NesneOzet>, kul?: Set<string>) =>
+    const oge = (id: string, o: Pick<NesneOzet, 'tip' | 'baslik' | 'sayfa' | 'grup'>, ek: Partial<NesneOzet>, kul?: Set<string>) => {
+      this.tanimTopla(ek.tanim ?? '');
       m.set(id, { boyutlar: [], ifadeSayisi: 0, ...m.get(id), id, ...o, ...ek, kullanan: [...(kul ?? [])].filter((x) => x !== id) });
+    };
     for (const o of this.ic.anaOlculer) oge(`olcu:${o.id}`, { tip: 'ana ölçü', baslik: o.ad, sayfa: 'Ana ölçüler', grup: 'anaOlcu' }, { tanim: o.ifade }, olcu.get(o.ad));
     for (const b of this.ic.anaBoyutlar) oge(`boyut:${b.id}`, { tip: 'ana boyut', baslik: b.ad, sayfa: 'Ana boyutlar', grup: 'anaBoyut' }, { tanim: b.alanlar.join('\n') }, boyut.get(b.ad));
     for (const n of ozetler) if (n.grup === 'anaNesne') m.set(n.id, { ...n, kullanan: [...(gorsel.get(n.id) ?? [])] });
@@ -505,11 +526,8 @@ class Denetim {
       const no = this.ifadeOzet.length;
       const gosterim = goster(acik.metin, acik.yt);
       const oz: IfadeOzet = { nesneId: n.id, yer: h.yer, etiket: h.etiket, konum: h.konum, metin: h.metin, kutuphane: h.kutuphane, acik: gosterim !== h.metin ? gosterim : undefined, degiskenler: acik.degiskenler.length ? acik.degiskenler : undefined };
-      if (h.metin.includes('$(')) {
-        const kat = katmanlar(h.metin, this.tanimlar).ad;
-        if (kat.length) oz.katman = kat.length;
-        for (const v of kat.flat()) this.degiskenTanimlari[v] = this.tanimlar.get(v)!;
-      }
+      const kat = this.tanimTopla(h.metin);
+      if (kat.length) oz.katman = kat.length;
       const dayandigi = this.girenDegiskenler(h.metin, acik.degiskenler);
       if (dayandigi.length) {
         oz.dayandigi = dayandigi;
@@ -522,6 +540,7 @@ class Denetim {
         const s = acik.metin.indexOf(`\uE000${y}\uE001`);
         this.bulgu('H1', i, { s, e: s + String(y).length + 2 }, `"${v}" adında bir değişken yok.`, { oneri: 'Değişken adını düzelt ya da değişkeni tanımla.' });
       }
+      if (h.yer === 'Boyut' && this.alanAdiBoyut(i)) continue;
       // ondalık virgül noktaya çevrilir ki ifade ayrıştırılıp öbür kurallardan da geçebilsin
       const virgullu = this.ondalikDegisken(i);
       this.parantezsizDegisken(i);
@@ -552,6 +571,18 @@ class Denetim {
       if (!engine && acik.yt.length) this.acilimlar(i, oz);
     }
     this.renkTekrari(n);
+  }
+
+  /** = ile başlamayan boyut alan adıdır ("Müşteri Adı" gibi boşluklu da olabilir), kurallardan geçecek bir hesap yoktur. Açılmışı hesap gibi duruyorsa ifade sayılır */
+  private alanAdiBoyut(i: Ifade): boolean {
+    const x = i.acik.metin.trim();
+    if (!x || x.startsWith('=') || x.includes('\uE000')) return false;
+    const ad = x.replace(/^\[(.*)\]$/, '$1');
+    const var_ = !!this.model?.var(ad);
+    if (!var_ && ad === x && /[()+*&'"]/.test(x)) return false;
+    if (this.model && !var_) this.bulgu('H1', i, { s: 0, e: i.acik.metin.length }, `"${ad}" alanı modelde yok${i.nesne.grup === 'yerImi' ? '; yer iminin bu seçimi uygulanmaz' : ''}.`, { kimlik: `alan|${ad}` });
+    this.kullanim.ham(ad, i.nesne.id);
+    return true;
   }
 
   /**
@@ -2101,10 +2132,12 @@ class Denetim {
     const out = new Set<string>();
     for (const b of n.boyutlar)
       for (const a of b.alanlar) {
-        if (!a.startsWith('=')) out.add(a.replace(/^\[(.*)\]$/, '$1'));
+        const m = a.includes('$(') ? ac(a, this.tanimlar).metin.trim() : a;
+        const ad = m.replace(/^\[(.*)\]$/, '$1');
+        if (!m.startsWith('=') && (m === a || this.model?.var(ad))) out.add(ad);
         else {
           try {
-            for (const x of this.alanlar(ayristir(ac(a, this.tanimlar).metin))) out.add(x.ad);
+            for (const x of this.alanlar(ayristir(m))) out.add(x.ad);
           } catch {
             /* boyut ifadesi ayrı raporlanır */
           }

@@ -10,9 +10,12 @@ import { Login } from './components/Login';
 import { SecimCubugu } from './components/SecimCubugu';
 import { Yayimsiz } from './components/Yayimsiz';
 import { BOS_SECIM, secimSayilari, type Kapsam, type Secim } from './secim';
-import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, zaman } from './suz';
+import { useGecmis } from './gecmis';
+import { listeSuz, listeSuzgeci } from './indeks';
+import { BOS_APP_SUZGECI, BOS_SUZGEC, bulguSuz, suzgecVar, zaman } from './suz';
 import type { AppListesi, AramaDizini, Bulgu, Sonuc } from './tipler';
 import { CollapsedStrip, PanelBtns, Splitter, useLayout } from './ui/Layout';
+import { Ikon } from './components/Ikon';
 
 const oku = (): Record<string, string> => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 
@@ -36,7 +39,7 @@ export default function App() {
   const [sekme, setSekme] = useState<Sekme>('nesne');
   const [f, setF] = useState(BOS_SUZGEC);
   const [duzen, setDuzen] = useState<Duzen>({ sira: 'kritik', sayfali: true });
-  const [dizin, setDizin] = useState<{ ortam: string; d: AramaDizini }>();
+  const [dizin, setDizin] = useState<{ ortam: string; surum: string; d: AramaDizini }>();
   const [git, setGit] = useState(0);
   const [suz, setSuz] = useState(BOS_APP_SUZGECI);
   const [ayarAcik, setAyarAcik] = useState(false);
@@ -128,16 +131,19 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app, ortam, sonucSurum, zorla, !!liste]);
 
-  // bütün app'lerde arama dizini: yalnız o ekran açıkken, liste değişince
+  // bütün app'lerin dizini: "Tüm app'ler" ekranı ve süzülmüş sol liste için; liste değişince yenilenir
   const listeSurum = liste?.surum;
+  const fl = useMemo(() => listeSuzgeci(f, !!app), [f, app]);
+  const dizinGerek = !app || suzgecVar(fl);
+  const dizinTaze = dizin?.ortam === ortam && dizin.surum === listeSurum;
   useEffect(() => {
-    if (app || !ortam || !listeSurum) return;
+    if (!dizinGerek || dizinTaze || !ortam || !listeSurum) return;
     let iptal = false;
-    fetchArama(ortam).then((d) => !iptal && setDizin({ ortam, d }), (e) => !iptal && hataIsle(e));
+    fetchArama(ortam).then((d) => !iptal && setDizin({ ortam, surum: listeSurum, d }), (e) => !iptal && hataIsle(e));
     return () => {
       iptal = true;
     };
-  }, [app, ortam, listeSurum, hataIsle]);
+  }, [dizinGerek, dizinTaze, ortam, listeSurum, hataIsle]);
 
   useEffect(() => {
     const p = new URLSearchParams({ ...(ortam ? { ortam } : {}), ...(app ? { app } : {}), ...(app && secili ? { bulgu: secili } : {}) });
@@ -146,7 +152,9 @@ export default function App() {
 
   const kural = useMemo(() => new Map(bilgi?.kurallar.map((k) => [k.id, k])), [bilgi]);
   // seçim listeleri: değerler veriden, durumları ve sayıları o anki süzgeçlerden
-  const kapsam = useMemo((): Kapsam => ({ appler: liste?.appler ?? [], ...(app ? { sonuc } : { dizin: dizin?.ortam === ortam ? dizin.d : undefined }) }), [liste, app, sonuc, dizin, ortam]);
+  const d = dizin?.ortam === ortam ? dizin.d : undefined;
+  const kapsam = useMemo((): Kapsam => ({ appler: liste?.appler ?? [], ...(app ? { sonuc, dizin: sonuc && d } : { dizin: d }) }), [liste, app, sonuc, d]);
+  const suzulmus = useMemo(() => listeSuz(d, liste?.appler ?? [], suz, fl, kural), [d, liste, suz, fl, kural]);
   const evren = useMemo(() => secimSayilari(kapsam, BOS_SECIM, kural), [kapsam, kural]);
   const sayilar = useMemo(() => (kapsam.sonuc || kapsam.dizin ? secimSayilari(kapsam, { suz, f }, kural) : undefined), [kapsam, suz, f, kural]);
   const appSec = (id: string) => {
@@ -179,6 +187,8 @@ export default function App() {
 
   const suzgecler = { secim: { suz, f }, setSecim: (s: Secim) => (setSuz(s.suz), setF(s.f)), kapsam, kural, evren, sayilar };
 
+  const { geri, ileri } = useGecmis({ suz, f }, suzgecler.setSecim, ortam);
+
   if (giris) return <Login mode={giris.mode} onDone={async () => location.reload()} />;
   if (!me || !bilgi) return <div className="empty">{hata ?? 'Yükleniyor…'}</div>;
   const t = liste?.tarama;
@@ -207,31 +217,31 @@ export default function App() {
           {t && (
             <>
               Qlik: <b>{zaman(t.sonOkuma) || 'okunuyor'}</b> <span className="muted">{t.dakika ? `${t.dakika} dakikada bir, yalnız değişen app'ler` : 'yalnız açılışta'}</span>
-              {t.uyari && <div className="muted" title={t.uyari}>nesne değişiklik zamanı yerine app'inki kullanılıyor ⓘ</div>}
+              {t.uyari && <div className="muted" title={t.uyari}>nesne değişiklik zamanı yerine app'inki kullanılıyor <Ikon ad="bilgi" boy={12} /></div>}
               {!!t.hesaplanan && <div className="muted">{t.hesaplanan} app'in bulguları hazırlanıyor, sayıları birazdan görünür</div>}
               {t.kalan > 0 && <div className="warnc">{t.kalan} app okunuyor ya da sırada{t.okunan.length ? `: ${t.okunan.join(', ')}` : ''}</div>}
             </>
           )}
         </div>
-        <button onClick={() => setRehber('')}>Kural rehberi</button>
-        <button onClick={() => setAyarAcik(true)}>Kural ayarları</button>
+        <button onClick={() => setRehber('')}><Ikon ad="kitap" />Kural rehberi</button>
+        <button onClick={() => setAyarAcik(true)}><Ikon ad="ayar" />Kural ayarları</button>
         {me.user && (
           <div className="user">
-            {me.user} <button className="link" onClick={() => logout().then(cikis, hataIsle)}>Çıkış</button>
+            {me.user} <button className="kucuk" onClick={() => logout().then(cikis, hataIsle)}><Ikon ad="cikis" boy={13} />Çıkış</button>
           </div>
         )}
       </header>
       {liste?.yetkiHata && <div className="banner">Qlik'teki yetkiniz alınamadı, liste eksik ya da eski olabilir: {liste.yetkiHata}</div>}
       {hata && <div className="banner">Sunucudan yanıt alınamadı: {hata}</div>}
       {t?.hata && <div className="banner">Qlik okunamadı{t.sonOkuma ? ', eski veri gösteriliyor' : ''}: {t.hata}</div>}
-      {liste && <SecimCubugu {...suzgecler} onRehber={() => setRehber(SINIF_BOLUMU)} />}
+      {liste && <SecimCubugu {...suzgecler} geri={geri} ileri={ileri} onRehber={() => setRehber(SINIF_BOLUMU)} />}
       <div className="upper">
         {liste && (lay.left.col ? (
           <CollapsedStrip title="App'ler" side="left" onOpen={() => open('left')} />
         ) : (
           <div className="panel left" style={{ width: lay.left.size }}>
             <PanelBtns side="left" tam={lay.max === 'left'} onCollapse={() => toggle('left')} onTam={() => maximize('left')} />
-            <AppListe liste={liste} suz={suz} setSuz={setSuz} secili={app} onSec={appSec} onYayimsiz={() => setYayimsizAcik(true)} />
+            <AppListe liste={liste} l={suzulmus.appler} acik={ozet} suzgecli={suzgecVar(fl)} suz={suz} setSuz={setSuz} secili={app} onSec={appSec} onYayimsiz={() => setYayimsizAcik(true)} />
           </div>
         ))}
         {liste && <Splitter dir="v" size={lay.left.size} sign={1} collapsed={lay.left.col} onResize={(n) => resize('left', n)} onToggle={() => toggle('left')} title="App listesi" />}
@@ -241,11 +251,11 @@ export default function App() {
           ) : !liste ? (
             <div className="empty">{hata ? '' : "App'ler getiriliyor…"}</div>
           ) : !app ? (
-            <TumAppler liste={liste} suz={suz} dizin={dizin?.ortam === ortam ? dizin.d : undefined} f={f} setF={setF} kural={kural} onSec={(id, nesne) => (nesne && (setSekme(nesne.startsWith('alan:') ? 'alan' : 'nesne'), setF({ ...f, q: nesne })), appSec(id))} />
+            <TumAppler liste={liste} suzulmus={suzulmus} dizin={d} f={f} setF={setF} kural={kural} onSec={(id, nesne) => (nesne && (setSekme(nesne.startsWith('alan:') ? 'alan' : 'nesne'), setF({ ...f, q: nesne })), appSec(id))} />
           ) : sonuc && sonuc.app.id === app ? (
             <AppGorunum key={app} s={sonuc} kural={kural} sekme={sekme} setSekme={setSekme} f={f} setF={setF} duzen={duzen} setDuzen={setDuzen} git={git} onKural={setRehber} secili={secili} hubUrl={liste.hubUrl} onSec={(b) => (setSecili(b.id), open('right'))} tam={lay.max === 'canvas'} onTam={() => maximize('canvas')} ozet={ozet} onOku={() => void okut(app)} onDene={() => setDeneAcik(true)} />
           ) : (
-            <div className="empty">{sonucHata ?? 'Yükleniyor…'}{ozet?.durum === 'hata' && <>&nbsp;<button onClick={() => void okut(app)}>Yeniden oku</button></>}</div>
+            <div className="empty">{sonucHata ?? 'Yükleniyor…'}{ozet?.durum === 'hata' && <>&nbsp;<button onClick={() => void okut(app)}><Ikon ad="yenile" />Yeniden oku</button></>}</div>
           )}
         </main>
         {sag && <Splitter dir="v" size={lay.right.size} sign={-1} collapsed={lay.right.col} onResize={(n) => resize('right', n)} onToggle={() => toggle('right')} title="Ayrıntı" />}

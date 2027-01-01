@@ -4,6 +4,7 @@ import { baytYaz, FAYDA_AD, kanitGrupla, katYaz, KOLAYLIK_AD, ONEM_AD, SINIF_AD,
 import type { KanitDosyasi, KanitSatiri, Kural } from '../tipler';
 import { Onemli, Renkli } from './Parcalar';
 import { SinifRehberi } from './SinifAciklamasi';
+import { Ikon } from './Ikon';
 
 /** Kural yerine sınıflandırma bölümünü açar */
 export const SINIF_BOLUMU = 'siniflandirma';
@@ -43,11 +44,11 @@ export function KuralRehberi({ bilgi, ilk, onKapat }: { bilgi: KuralBilgisi; ilk
       <div className="modal-ic rehber" role="dialog" aria-label="Kural rehberi">
         <div className="baslik">
           <h2>Kural rehberi</h2>
-          <button onClick={onKapat}>Kapat</button>
+          <button onClick={onKapat}><Ikon ad="kapat" />Kapat</button>
         </div>
         <div className="rehber-ic">
           <div className="rehber-liste">
-            <button className={`sinif-bilgi ${sinif ? 'on' : ''}`} onClick={() => setId(SINIF_BOLUMU)}>Sınıflandırma: önem, etki, fayda, kolaylık, öncelik</button>
+            <button className={`sinif-bilgi ${sinif ? 'on' : ''}`} onClick={() => setId(SINIF_BOLUMU)}><Ikon ad="bilgi" />Sınıflandırma: önem, etki, fayda, kolaylık, öncelik</button>
             <input type="search" placeholder="Kural ara" aria-label="Kural ara" value={q} onChange={(e) => setQ(e.target.value)} />
             <div className="onemler" role="group" aria-label="Kural türü">
               {(Object.keys(TUR_AD) as Kural['tur'][]).map((t) => (

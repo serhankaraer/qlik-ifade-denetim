@@ -2,7 +2,7 @@ import {
   ALAN_AD, APP_ALANLARI, appUyan, BOS_APP_SUZGECI, BOS_SUZGEC, bulguSinifSay, bulguSuz, onayli, SINIF_AD, SINIF_ALANLARI, sinifDegerleri, suzgecVar,
   type AppAlani, type AppSuzgeci, type SinifAlani, type Suzgec,
 } from './suz';
-import { dizinSay, dizinSuz } from './indeks';
+import { dizinSay, dizinSuz, listeSuzgeci } from './indeks';
 import type { AppOzet, AramaDizini, Kural, Sonuc } from './tipler';
 
 /** Qlik Sense'teki çağrışımlı seçim: bir alanın değerleri öbür süzgeçlere göre mümkün ya da dışlanmıştır. */
@@ -18,7 +18,7 @@ export interface Secim {
   f: Suzgec;
 }
 export const BOS_SECIM: Secim = { suz: BOS_APP_SUZGECI, f: BOS_SUZGEC };
-/** Açık app'in sonucu, app açık değilse bütün app'lerin arama dizini; gelmediyse ikisi de yok */
+/** Bütün app'lerin arama dizini ve app açıksa onun sonucu. sonuc varsa bulgu alanları ona, app alanları dizine bakar */
 export interface Kapsam {
   appler: AppOzet[];
   sonuc?: Sonuc;
@@ -31,7 +31,7 @@ export const alanYaz = (s: Secim, id: AlanId, v: string[]): Secim => (appMi(id) 
 
 /**
  * "kural:A1" → bulgu, "tip:kpi" → nesne, "stream:X" → app sayısı; her alan kendi dışındaki süzgeçlere göre. Anahtarı olmayan
- * değer dışlanmıştır; 0 yalnız onaylı bilinçlisi olandır. Açık app'te app alanları yalnız sol listenin süzgeçlerine bağlıdır.
+ * değer dışlanmıştır; 0 yalnız onaylı bilinçlisi olandır. Açık app'te bulgu alanları o app'e, app alanları bütün app'lere bakar.
  */
 export function secimSayilari(k: Kapsam, s: Secim, kural: Map<string, Kural>): Map<string, number> {
   const { f, suz } = s;
@@ -42,6 +42,11 @@ export function secimSayilari(k: Kapsam, s: Secim, kural: Map<string, Kural>): M
     for (const b of bulguSuz(k.sonuc, { ...f, kural: [] }, kural)) ekle(`kural:${b.kural}`, onayli(b) ? 0 : 1);
     const n = new Set(bulguSuz(k.sonuc, { ...f, tip: [] }, kural).map((b) => b.nesneId));
     for (const x of k.sonuc.nesneler) if (n.has(x.id)) ekle(`tip:${x.tip}`);
+  }
+  const fl = listeSuzgeci(f, true);
+  if (k.dizin && suzgecVar(fl)) {
+    for (const [x, n] of dizinSay(k.dizin, k.appler, suz, fl, kural)) if (appMi(x.slice(0, x.indexOf(':')) as AlanId)) m.set(x, n);
+    return m;
   }
   for (const id of APP_ALANLARI)
     for (const a of appUyan(k.appler, { ...suz, [id]: [] })) {
@@ -79,7 +84,8 @@ export function degerler(id: AlanId, s: Secim, evren: Map<string, number>, sayil
 function sonucVar(k: Kapsam, s: Secim, id: AlanId, kural: Map<string, Kural>): boolean {
   if (k.sonuc && !appMi(id)) return bulguSuz(k.sonuc, s.f, kural).length > 0;
   const l = appUyan(k.appler, s.suz);
-  return !!l.length && (!k.dizin || !!k.sonuc || !suzgecVar(s.f) || dizinSuz(k.dizin, l, s.f, kural, 1).length > 0);
+  const f = listeSuzgeci(s.f, !!k.sonuc);
+  return !!l.length && (!k.dizin || !suzgecVar(f) || dizinSuz(k.dizin, l, f, kural, 1).length > 0);
 }
 
 /**

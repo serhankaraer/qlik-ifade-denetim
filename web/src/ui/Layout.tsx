@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Ikon } from '../components/Ikon';
 
 /** Panel yerleşimi: sol (listeler), sağ (ayrıntı), alt (çalışmalar). Boyut, küçültme ve tam ekran localStorage'da saklanır. */
 export interface LayoutState {
@@ -100,10 +101,10 @@ export function Splitter({ dir, size, sign, collapsed, onResize, onToggle, title
 
 /** Küçültülmüş panel: başlık şeridi; tıklayınca açılır */
 export function CollapsedStrip({ title, side, onOpen, badge }: { title: string; side: PanelKey; onOpen: () => void; badge?: string }) {
-  const arrow = side === 'left' ? '»' : side === 'right' ? '«' : '▴';
+  const arrow = side === 'left' ? 'saga' : 'sola';
   return (
     <button className={`side-strip ${side}`} onClick={onOpen} title={`${title} panelini aç`}>
-      <span className="side-strip-arrow">{arrow}</span>
+      <span className="side-strip-arrow"><Ikon ad={arrow} /></span>
       <span className="side-strip-title">{title}</span>
       {badge && <span className="side-strip-badge">{badge}</span>}
     </button>
@@ -111,18 +112,18 @@ export function CollapsedStrip({ title, side, onOpen, badge }: { title: string; 
 }
 
 /**
- * Script Designer'daki gibi panel düğmeleri: panelin sağ üst köşesinde tam ekran (⛶ / ⤡) ve daralt (« / »).
+ * Script Designer'daki gibi panel düğmeleri: panelin sağ üst köşesinde tam ekran ve daralt.
  * Alt panelde daralt düğmesi döndürülmüş oktur.
  */
 export function PanelBtns({ side, tam, onCollapse, onTam }: { side: PanelKey; tam: boolean; onCollapse: () => void; onTam: () => void }) {
   return (
     <div className={`pbtns ${side}`}>
       <button className="pbtn" onClick={onTam} title={tam ? 'Tam ekrandan çık (Esc)' : 'Tam ekran'}>
-        {tam ? '⤡' : '⛶'}
+        <Ikon ad={tam ? 'kucult' : 'buyut'} />
       </button>
       {!tam && (
         <button className="pbtn" onClick={onCollapse} title="Daralt">
-          <span className={side === 'bottom' ? 'rot' : ''}>{side === 'right' ? '»' : '«'}</span>
+          <span className={side === 'bottom' ? 'rot' : ''}><Ikon ad={side === 'right' ? 'saga' : 'sola'} /></span>
         </button>
       )}
     </div>

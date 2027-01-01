@@ -3,6 +3,7 @@ import { fetchYayimsiz } from '../api';
 import { kucuk, sayiYaz, zaman } from '../suz';
 import type { AdayApp } from '../tipler';
 import { Liste } from './Parcalar';
+import { Ikon } from './Ikon';
 
 /** Taramaya girmeyen yayımlanmamış app'ler; seçilen app hemen okunur */
 export function Yayimsiz({ ortam, onKapat, onSec }: { ortam: string; onKapat: () => void; onSec: (id: string) => Promise<void> }) {
@@ -25,7 +26,7 @@ export function Yayimsiz({ ortam, onKapat, onSec }: { ortam: string; onKapat: ()
       <div className="modal-ic yayimsiz-ic" role="dialog" aria-label="Yayımlanmamış app denetle">
         <div className="baslik">
           <h2>Yayımlanmamış app denetle</h2>
-          <button onClick={onKapat}>Kapat</button>
+          <button onClick={onKapat}><Ikon ad="kapat" />Kapat</button>
         </div>
         <div className="aciklama">
           <p className="muted">Qlik'te görebildiğiniz yayımlanmamış app'ler listelenir. Seçtiğiniz app veri yüklenmeden okunur ve sol listeye eklenir. Kendiliğinden yenilenmez, 7 gün yeniden okunmazsa listeden düşer.</p>
@@ -45,7 +46,7 @@ export function Yayimsiz({ ortam, onKapat, onSec }: { ortam: string; onKapat: ()
                       <td><b>{a.ad}</b></td>
                       <td className="nw">{a.sahip}</td>
                       <td className="nw">{zaman(a.degisti)}</td>
-                      <td className="r"><button disabled={mesgul} onClick={() => { setMesgul(true); void onSec(a.id); }}>Şimdi denetle</button></td>
+                      <td className="r"><button disabled={mesgul} onClick={() => { setMesgul(true); void onSec(a.id); }}><Ikon ad="yenile" />Şimdi denetle</button></td>
                     </tr>
                   )}
                 />
