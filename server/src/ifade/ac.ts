@@ -91,9 +91,17 @@ export function yorumsuz(x: string, desen = PARCALAR): string {
   return y.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|\[(?:[^\]]|\]\])*\]|\s{2,}|\s+$/g, (m) => (/^\s/.test(m) ? (m.includes('\n') ? '\n' : ' ') : m)).trim();
 }
 
+/** Bir app'in binlerce ifadesi aynı tanımlarla açılır */
+const KUCUK = new WeakMap<DegiskenTanimlari, { n: number; m: Map<string, string> }>();
+function kucukAdlar(t: DegiskenTanimlari): Map<string, string> {
+  let x = KUCUK.get(t);
+  if (x?.n !== t.size) KUCUK.set(t, (x = { n: t.size, m: new Map([...t.keys()].map((k) => [k.toLowerCase(), k])) }));
+  return x!.m;
+}
+
 /** Değişkenleri ($(v), $(v(a,b))) metin olarak açar; hesaplanan genişletmelerin yerine yer tutucu koyar. Açıklamalar atılır. */
 export function ac(ozgun: string, tanimlar: DegiskenTanimlari): Acilmis {
-  const kucuk = new Map([...tanimlar.keys()].map((k) => [k.toLowerCase(), k]));
+  const kucuk = kucukAdlar(tanimlar);
   const r: Acilmis = { ozgun: yorumsuz(ozgun), metin: '', yt: [], parcalar: [], degiskenler: [], tanimsiz: [], fazla: [], eksik: [] };
   const koy = (y: YerTutucu) => `${YT_BAS}${r.yt.push(y) - 1}${YT_SON}`;
 

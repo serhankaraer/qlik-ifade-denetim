@@ -59,9 +59,18 @@ export interface IfadeKullanimi {
   /** değişken ve ana öğe tanımı: kaç ifadede kullanılıyor, hangi nesnelerde */
   cagiran?: number;
   nesneler?: number[];
+  /** ifade değil, düz alan adı */
+  duz?: true;
   f: FnSatiri[];
 }
+/** Yapı sorgusu ifadeleri yeniden ayrıştırır; değişken ve alan adlarını bunlarla tanır */
+export interface KullanimBaglami {
+  degiskenler: [ad: string, tanim: string][];
+  alanlar: [ad: string, sayisal?: boolean | null][];
+  acikta: string[];
+}
 export interface AppKullanimi {
+  baglam: KullanimBaglami;
   nesneler: { id: string; baslik: string; tip: string; sayfa?: string; grup?: true }[];
   ifadeler: IfadeKullanimi[];
 }
@@ -104,7 +113,7 @@ function ozetle(x: string): number {
 }
 
 /** Bir ifadenin toplanan satırları */
-interface Toplam {
+export interface Toplam {
   f: FnSatiri[];
   fnler: Set<string>;
   alan: Set<string>;
@@ -121,19 +130,23 @@ interface Baglam {
   sarma?: true;
 }
 
-class Cikarici {
-  private readonly tanimlar: DegiskenTanimlari;
+/** Ağaç gezilirken her düğüm buna da sorulur. satir: düğümün kendi satırı ya da içindeki ilk, yoksa onu saran fonksiyonun satırı */
+export type Gozcu = (d: Dugum, a: Acilmis, g: Gezgin, satir?: FnSatiri) => void;
+
+export class Cikarici {
+  readonly tanimlar: DegiskenTanimlari;
   private readonly adlar: Map<string, string>;
   private readonly modelde: Set<string>;
   private readonly sayisal: Map<string, boolean | undefined>;
   /** tanımı tek başına okunamayan değişkenler: içlerindekiler kullanıldıkları yerde sayılır */
-  private readonly acikta = new Set<string>();
+  readonly acikta: Set<string>;
 
-  constructor(ic: AppIcerik) {
-    this.tanimlar = new Map(ic.degiskenler.map((d) => [d.ad, d.tanim]));
-    this.adlar = new Map(ic.degiskenler.map((d) => [d.ad.toLowerCase(), d.ad]));
-    this.modelde = new Set(ic.model?.alanlar.map((a) => a.ad));
-    this.sayisal = new Map(ic.model?.alanlar.map((a) => [a.ad, a.sayisal]));
+  constructor(b: KullanimBaglami, readonly gozcu?: Gozcu) {
+    this.tanimlar = new Map(b.degiskenler);
+    this.adlar = new Map(b.degiskenler.map(([ad]) => [ad.toLowerCase(), ad]));
+    this.modelde = new Set(b.alanlar.map(([ad]) => ad));
+    this.sayisal = new Map(b.alanlar.map(([ad, s]) => [ad, s ?? undefined]));
+    this.acikta = new Set(b.acikta);
   }
 
   ifade(metin: string): Toplam {
@@ -143,7 +156,7 @@ class Cikarici {
   }
 
   /** Değişken tanımı: ifade, set ya da set koşulu olabilir. undefined: ifadeye benzemiyor */
-  tanim(d: HamDegisken): Toplam | undefined {
+  tanim(d: Pick<HamDegisken, 'ad' | 'tanim'>): Toplam | undefined {
     const metin = yorumsuz(d.tanim);
     const yeni = (): Toplam => ({ f: [], fnler: new Set(), alan: new Set(), degisken: new Set() });
     let t = yeni();
@@ -247,7 +260,7 @@ class Cikarici {
 }
 
 /** Ayrıştırılmış tek metnin ağacını gezer */
-class Gezgin {
+export class Gezgin {
   constructor(
     private readonly a: Acilmis,
     private readonly t: Toplam,
@@ -280,40 +293,61 @@ class Gezgin {
     return { degisken: l.flatMap((p) => p.degisken ?? []), acilim: l.some((p) => p.degisken === undefined && this.a.metin[p.s] === '\uE000') };
   }
 
-  gez(d: Dugum, ust: string[], sarma = false) {
+  gez(d: Dugum, ust: string[], sarma = false, saran?: FnSatiri) {
+    const { gozcu } = this.c;
+    if (!gozcu || sarma) return this.gezic(d, ust, sarma, saran);
+    const n = this.t.f.length;
+    const kendi = this.gezic(d, ust, sarma, saran);
+    gozcu(d, this.a, this, kendi ?? (d.k === 'fn' ? saran : this.t.f[n] ?? saran));
+  }
+  private gezic(d: Dugum, ust: string[], sarma: boolean, saran?: FnSatiri): FnSatiri | undefined {
     if (d.k === 'alan') {
       const v = this.c.degiskenAdi(d);
       if (v === undefined) this.t.alan.add(d.ad);
       else if (v[0] !== '$') this.t.degisken.add(v);
     }
-    if (d.k === 'kumeli') this.kumeli(d.kume, d, ust);
+    let kendi: FnSatiri | undefined;
+    if (d.k === 'kumeli') kendi = this.kumeli(d.kume, d, ust);
     if (d.k === 'fn') {
       if (sarma) {
-        if (d.kume) this.kumeli(d.kume, { s: d.kume.s, e: d.kume.e }, ust);
+        if (d.kume) {
+          const k = { k: 'kumeli' as const, kume: d.kume, s: d.kume.s, e: d.kume.e, x: { k: 'bos' as const, s: d.kume.e, e: d.kume.e } };
+          kendi = this.kumeli(d.kume, k, ust);
+          this.c.gozcu?.(k, this.a, this, kendi);
+        }
         d.a.slice(0, -1).forEach((x) => this.gez(x, ust));
-        return;
+        return undefined;
       }
       this.t.fnler.add(ad(d));
       const v = this.degiskende(d);
       if (v === undefined || this.c.aciktaMi(v)) {
         // set içindeki aramanın fonksiyonları kendisinden sonra gelsin
         const n = this.t.f.length;
-        this.t.f.splice(n, 0, this.satir(d, ust));
+        this.t.f.splice(n, 0, (kendi = this.satir(d, ust)));
       }
       else this.kumeGez(d.kume);
-      return d.a.forEach((x) => this.gez(x, [...ust, ad(d)]));
+      d.a.forEach((x) => this.gez(x, [...ust, ad(d)], false, kendi ?? saran));
+      return kendi;
     }
-    cocuklar(d).forEach((x) => this.gez(x, ust));
+    cocuklar(d).forEach((x) => this.gez(x, ust, false, saran));
+    return kendi;
   }
 
-  private kumeli(k: Kume, d: { s: number; e: number }, ust: string[]) {
+  private kumeli(k: Kume, d: { s: number; e: number }, ust: string[]): FnSatiri | undefined {
     const v = this.degiskende(k);
-    if (v !== undefined && !this.c.aciktaMi(v)) return this.kumeGez(k);
+    if (v !== undefined && !this.c.aciktaMi(v)) return void this.kumeGez(k);
     const [bas, son] = this.yer({ s: Math.max(d.s, 0), e: d.e });
-    this.t.f.push({ fn: DIS_SET, tur: DIS_SET, kaynak: this.b.kaynak, derin: ust.length + 1, dis: dolu(tekil(ust)), ...this.set(k), bas: Math.max(0, bas), son, yazim: ozetle(this.yazi(k)) });
+    const x: FnSatiri = { fn: DIS_SET, tur: DIS_SET, kaynak: this.b.kaynak, derin: ust.length + 1, dis: dolu(tekil(ust)), ...this.set(k), bas: Math.max(0, bas), son, yazim: ozetle(this.yazi(k)) };
+    this.t.f.push(x);
+    return x;
   }
 
   private satir(d: Fn, ust: string[]): FnSatiri {
+    // yapı sorgusunda satırın kendisi değil sırası gerekir; set içindeki aramalar yine gezilir
+    if (this.c.gozcu) {
+      this.kumeGez(d.kume);
+      return { fn: '', tur: '', kaynak: '', derin: 0, bas: 0, son: 0, yazim: 0 };
+    }
     const ic = new Set<string>();
     const alan = new Set<string>();
     const degisken = new Set<string>();
@@ -389,7 +423,7 @@ class Gezgin {
     }));
   }
   private oge(x: KumeOge, kosulDegiskeni?: string): { tur: string[]; yazim: string; deger: string; dinamik: boolean } {
-    const deger = this.yazi(x);
+    const deger = this.c.gozcu ? '' : this.yazi(x);
     if (x.t === 'pe') {
       if (x.alan) this.t.alan.add(x.alan);
       return { tur: [x.fn === 'p' ? 'P() olası değerler' : 'E() dışlananlar'], yazim: 'süslü parantezsiz', deger, dinamik: true };
@@ -431,7 +465,8 @@ const ad = (d: Fn) => fnYazimi(d.ad) ?? d.ozgunAd;
 
 /** App'in bütün ifadelerindeki fonksiyon kullanımları ve set koşulları. Değişken ve ana öğe, tanımında bir kez sayılır */
 export function kullanimCikar(ic: AppIcerik, c: { ifadeler: IfadeOzet[]; nesneler: Pick<NesneOzet, 'id' | 'baslik'>[]; bulgular: Bulgu[] }): AppKullanimi {
-  const cik = new Cikarici(ic);
+  const baglam: KullanimBaglami = { degiskenler: ic.degiskenler.map((d) => [d.ad, d.tanim]), alanlar: ic.model?.alanlar.map((a) => (a.sayisal === undefined ? [a.ad] : [a.ad, a.sayisal])) ?? [], acikta: [] };
+  const cik = new Cikarici(baglam);
   const basliklar = new Map(c.nesneler.map((n) => [n.id, n.baslik]));
   const nesneler: AppKullanimi['nesneler'] = [];
   const nesneNo = new Map<string, number>();
@@ -471,7 +506,7 @@ export function kullanimCikar(ic: AppIcerik, c: { ifadeler: IfadeOzet[]; nesnele
   const fnleri = new Map(tanimlar.map(({ d, t }) => [d.ad, t?.fnler]));
 
   const ifadeler: (IfadeKullanimi & { /** kendisi bir tanımsa anahtarı */ oge?: string })[] = [];
-  const ekle = (x: Pick<IfadeKullanimi, 'nesne' | 'yer' | 'konum' | 'metin'> & { durum?: string; kural?: Set<string>; oge?: string }, t: Toplam) => {
+  const ekle = (x: Pick<IfadeKullanimi, 'nesne' | 'yer' | 'konum' | 'metin' | 'duz'> & { durum?: string; kural?: Set<string>; oge?: string }, t: Toplam) => {
     const degisken = kapanis(t.degisken);
     degisken.forEach((v) => fnleri.get(v)?.forEach((y) => t.fnler.add(y)));
     if (!t.f.length) t.f.push({ fn: FN_YOK, tur: FN_YOK, kaynak: DUZ, derin: 0, alan: dolu([...t.alan]), degisken: dolu([...t.degisken]), bas: 0, son: x.metin.length, yazim: ozetle(x.metin.replace(/\s+/g, '')) });
@@ -514,7 +549,7 @@ export function kullanimCikar(ic: AppIcerik, c: { ifadeler: IfadeOzet[]; nesnele
   for (const n of ic.nesneler) n.boyutlar.forEach((b, x) => {
     const no = nesne(n.id, n.tip, n.baslik, n.sayfa, n.grup && true);
     if (b.kutuphane !== undefined && anaBoyut.has(b.kutuphane)) return b.alanlar.every(duzAlan) ? cagir(`b:${b.kutuphane}`, no) : undefined;
-    for (const a of b.alanlar) if (duzAlan(a)) ekle({ nesne: no, yer: 'Boyut', konum: `Boyut ${x + 1}: ${b.etiket ?? a}`, metin: a }, alanSatiri(a));
+    for (const a of b.alanlar) if (duzAlan(a)) ekle({ nesne: no, yer: 'Boyut', konum: `Boyut ${x + 1}: ${b.etiket ?? a}`, metin: a, duz: true }, alanSatiri(a));
   });
   for (const o of ic.anaOlculer) {
     const metin = yorumsuz(o.ifade);
@@ -522,7 +557,7 @@ export function kullanimCikar(ic: AppIcerik, c: { ifadeler: IfadeOzet[]; nesnele
   }
   for (const b of ic.anaBoyutlar) for (const a of b.alanlar) {
     const metin = yorumsuz(a);
-    if (metin.trim()) ekle({ nesne: nesne(`boyut:${b.id}`, 'ana boyut', b.ad, 'Ana boyutlar', true), yer: 'Ana boyut tanımı', konum: b.ad, metin, durum: durumlar.get(`b:${b.ad}`), kural: kurallar.get(`b:${b.ad}`), oge: `b:${b.ad}` }, duzAlan(a) ? alanSatiri(a) : cik.ifade(metin));
+    if (metin.trim()) ekle({ nesne: nesne(`boyut:${b.id}`, 'ana boyut', b.ad, 'Ana boyutlar', true), yer: 'Ana boyut tanımı', konum: b.ad, metin, durum: durumlar.get(`b:${b.ad}`), kural: kurallar.get(`b:${b.ad}`), oge: `b:${b.ad}`, ...(duzAlan(a) && { duz: true }) }, duzAlan(a) ? alanSatiri(a) : cik.ifade(metin));
   }
   for (const { d, t } of tanimlar) {
     // düz metin ya da sayı tutan değişkende aranacak ifade yoktur
@@ -533,6 +568,7 @@ export function kullanimCikar(ic: AppIcerik, c: { ifadeler: IfadeOzet[]; nesnele
     ekle({ nesne: nesne(`degisken:${d.ad}`, 'değişken', d.ad, 'Değişkenler', true), yer: 'Değişken tanımı', konum: d.ad, metin, durum: durumlar.get(`v:${d.ad}`) ?? (t ? undefined : OKUNAMADI), kural: kurallar.get(`v:${d.ad}`), oge: `v:${d.ad}` }, t ?? { f: [], fnler: new Set(), alan: new Set(), degisken: new Set() });
   }
   return {
+    baglam: { ...baglam, acikta: [...cik.acikta] },
     nesneler,
     ifadeler: ifadeler.sort((a, b) => a.nesne - b.nesne).map(({ oge, ...x }) => {
       if (oge === undefined) return x;
